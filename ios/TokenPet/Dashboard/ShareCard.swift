@@ -9,9 +9,9 @@ enum ShareKind: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var name: String {
         switch self {
-        case .saved: String(localized: "省钱")
-        case .appetite: String(localized: "饭量")
-        case .profile: String(localized: "名片")
+        case .saved: String(localized: "省钱", bundle: AppLang.bundle)
+        case .appetite: String(localized: "饭量", bundle: AppLang.bundle)
+        case .profile: String(localized: "名片", bundle: AppLang.bundle)
         }
     }
 }
@@ -27,13 +27,13 @@ enum PayoffBadge {
 
     static func tier(_ m: Double) -> Tier {
         switch m {
-        case 99...: Tier(rank: 6, title: String(localized: "传说级"), size: 30)
-        case 30...: Tier(rank: 5, title: String(localized: "羊毛战神"), size: 27)
-        case 10...: Tier(rank: 4, title: String(localized: "薅麻了"), size: 24)
-        case 5...: Tier(rank: 3, title: String(localized: "血赚"), size: 21)
-        case 2...: Tier(rank: 2, title: String(localized: "小赚"), size: 18)
-        case 1...: Tier(rank: 1, title: String(localized: "回本"), size: 16)
-        default: Tier(rank: 0, title: String(localized: "热身中"), size: 13)
+        case 99...: Tier(rank: 6, title: String(localized: "传说级", bundle: AppLang.bundle), size: 30)
+        case 30...: Tier(rank: 5, title: String(localized: "羊毛战神", bundle: AppLang.bundle), size: 27)
+        case 10...: Tier(rank: 4, title: String(localized: "薅麻了", bundle: AppLang.bundle), size: 24)
+        case 5...: Tier(rank: 3, title: String(localized: "血赚", bundle: AppLang.bundle), size: 21)
+        case 2...: Tier(rank: 2, title: String(localized: "小赚", bundle: AppLang.bundle), size: 18)
+        case 1...: Tier(rank: 1, title: String(localized: "回本", bundle: AppLang.bundle), size: 16)
+        default: Tier(rank: 0, title: String(localized: "热身中", bundle: AppLang.bundle), size: 13)
         }
     }
 
@@ -248,7 +248,7 @@ struct ShareCard: View {
     }
 
     private func savedLabel(ahead: Bool) -> String {
-        ahead ? String(localized: "近 30 天，订阅帮我省下") : String(localized: "近 30 天，离回本还差")
+        ahead ? String(localized: "近 30 天，订阅帮我省下", bundle: AppLang.bundle) : String(localized: "近 30 天，离回本还差", bundle: AppLang.bundle)
     }
 
     private func payoffBadge(_ m: Double) -> some View { PayoffBadgeView(multiple: m, theme: theme) }
@@ -283,22 +283,22 @@ struct ShareCard: View {
     }
 
     private func quip(_ m: Double?) -> String {
-        guard let m else { return String(localized: "按 API 价算，用掉了这么多") }
-        if hideMoney { return m >= 1 ? String(localized: "订阅费早就吃回来了") : String(localized: "还没吃回本，接着用") }
+        guard let m else { return String(localized: "按 API 价算，用掉了这么多", bundle: AppLang.bundle) }
+        if hideMoney { return m >= 1 ? String(localized: "订阅费早就吃回来了", bundle: AppLang.bundle) : String(localized: "还没吃回本，接着用", bundle: AppLang.bundle) }
         // 倍数已经在角标上了，这里不再重复
         switch m {
-        case 20...: return String(localized: "订阅费早就吃回来了")
-        case 5...: return String(localized: "这订阅值")
-        case 1...: return String(localized: "已经回本，接着吃")
-        default: return String(localized: "才用了订阅费的 \(Int((m * 100).rounded()))%，接着用")
+        case 20...: return String(localized: "订阅费早就吃回来了", bundle: AppLang.bundle)
+        case 5...: return String(localized: "这订阅值", bundle: AppLang.bundle)
+        case 1...: return String(localized: "已经回本，接着吃", bundle: AppLang.bundle)
+        default: return String(localized: "才用了订阅费的 \(Int((m * 100).rounded()))%，接着用", bundle: AppLang.bundle)
         }
     }
 
     private var savedFootnote: String {
         if let c = snapshot.cacheReadShare, c > 0.05 {
-            return String(localized: "API 价按各家公开标价折算，其中 \(Int((c * 100).rounded()))% 的 token 是缓存读取、已按缓存价算。只用来比订阅值不值，不是实际扣费。")
+            return String(localized: "API 价按各家公开标价折算，其中 \(Int((c * 100).rounded()))% 的 token 是缓存读取、已按缓存价算。只用来比订阅值不值，不是实际扣费。", bundle: AppLang.bundle)
         }
-        return String(localized: "API 价按各家公开标价折算。只用来比订阅值不值，不是实际扣费。")
+        return String(localized: "API 价按各家公开标价折算。只用来比订阅值不值，不是实际扣费。", bundle: AppLang.bundle)
     }
 
     // MARK: 饭量
@@ -365,9 +365,9 @@ struct ShareCard: View {
             Spacer(minLength: 8)
 
             statRow([
-                (stats.streak >= 1 ? String(localized: "\(stats.streak) 天") : "—", String(localized: "连续开工")),
-                (Fmt.tokens(totals.todayTokens), String(localized: "今天吃了")),
-                (topModel ?? "—", String(localized: "主力模型")),
+                (stats.streak >= 1 ? String(localized: "\(stats.streak) 天", bundle: AppLang.bundle) : "—", String(localized: "连续开工", bundle: AppLang.bundle)),
+                (Fmt.tokens(totals.todayTokens), String(localized: "今天吃了", bundle: AppLang.bundle)),
+                (topModel ?? "—", String(localized: "主力模型", bundle: AppLang.bundle)),
             ])
             .padding(.bottom, 14)
         }
@@ -395,7 +395,7 @@ struct ShareCard: View {
     /// 2026-11-18 → 11 月 18 日
     private static func dayText(_ key: String) -> String {
         let p = key.split(separator: "-").compactMap { Int($0) }
-        return p.count == 3 ? String(localized: "\(p[1]) 月 \(p[2]) 日") : key
+        return p.count == 3 ? String(localized: "\(p[1]) 月 \(p[2]) 日", bundle: AppLang.bundle) : key
     }
 
     // MARK: 名片
@@ -428,15 +428,15 @@ struct ShareCard: View {
             }
             .frame(height: 6)
             .padding(.top, 8)
-            Text(lv.next.map { String(localized: "再吃 \(Fmt.tokens(max(0, $0 - stats.totalTokens))) token 升 LV.\(lv.lv + 1)") } ?? String(localized: "已经满级"))
+            Text(lv.next.map { String(localized: "再吃 \(Fmt.tokens(max(0, $0 - stats.totalTokens))) token 升 LV.\(lv.lv + 1)", bundle: AppLang.bundle) } ?? String(localized: "已经满级", bundle: AppLang.bundle))
                 .font(.system(size: 9.5))
                 .foregroundStyle(theme.dim)
                 .padding(.top, 5)
 
             statRow([
-                (Fmt.tokens(stats.totalTokens), String(localized: "累计吃掉 token")),
-                (stats.streak >= 1 ? String(localized: "\(stats.streak) 天") : "—", String(localized: "连续开工")),
-                ("\(got.count) / \(Growth.badges.count)", String(localized: "成就")),
+                (Fmt.tokens(stats.totalTokens), String(localized: "累计吃掉 token", bundle: AppLang.bundle)),
+                (stats.streak >= 1 ? String(localized: "\(stats.streak) 天", bundle: AppLang.bundle) : "—", String(localized: "连续开工", bundle: AppLang.bundle)),
+                ("\(got.count) / \(Growth.badges.count)", String(localized: "成就", bundle: AppLang.bundle)),
             ])
             .padding(.top, 16)
 
@@ -637,13 +637,13 @@ struct ShareSheet: View {
         Haptics.shared.button()
         PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
             guard status == .authorized || status == .limited else {
-                DispatchQueue.main.async { note = String(localized: "没有相册权限，到系统设置里给 Tokling 打开「添加照片」") }
+                DispatchQueue.main.async { note = String(localized: "没有相册权限，到系统设置里给 Tokling 打开「添加照片」", bundle: AppLang.bundle) }
                 return
             }
             PHPhotoLibrary.shared().performChanges {
                 PHAssetChangeRequest.creationRequestForAsset(from: ui)
             } completionHandler: { ok, _ in
-                DispatchQueue.main.async { note = ok ? String(localized: "已存到相册") : String(localized: "没存成，再试一次") }
+                DispatchQueue.main.async { note = ok ? String(localized: "已存到相册", bundle: AppLang.bundle) : String(localized: "没存成，再试一次", bundle: AppLang.bundle) }
             }
         }
     }

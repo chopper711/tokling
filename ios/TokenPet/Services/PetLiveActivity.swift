@@ -153,12 +153,12 @@ final class PetLiveActivity {
         if level != "detail" { t.action?.summary = nil }
         switch s.state {
         case "working":
-            if level == "tool" && s.phase == "tool" { return String(localized: "用工具") }
+            if level == "tool" && s.phase == "tool" { return String(localized: "用工具", bundle: AppLang.bundle) }
             return clip(SessionText.phase(t))
         case "needsAction":
             let base = SessionText.phase(t)
             if level != "tool", s.need == "permission" || s.need == nil, t.action != nil {
-                return clip(String(localized: "\(base)：\(SessionText.action(t.action))"))
+                return clip(String(localized: "\(base)：\(SessionText.action(t.action))", bundle: AppLang.bundle))
             }
             return base
         default:
@@ -182,21 +182,21 @@ final class PetLiveActivity {
             let short = ud.double(forKey: SessionAlerts.Key.shortSec)
             if ev.quiet == true && short > 0 { return nil }
             if short > 0, let d = s.last?.durationSec, d < short { return nil }
-            var body = s.last.map { String(localized: "用时 \(SessionText.duration($0.durationSec))") } ?? String(localized: "这一轮跑完了")
+            var body = s.last.map { String(localized: "用时 \(SessionText.duration($0.durationSec))", bundle: AppLang.bundle) } ?? String(localized: "这一轮跑完了", bundle: AppLang.bundle)
             if let tk = s.last?.tokens, tk > 0 { body += " · " + Fmt.tokenCount(tk) }
-            return AlertConfiguration(title: "\(String(localized: "\(name) 完成了"))", body: "\(body)", sound: .default)
+            return AlertConfiguration(title: "\(String(localized: "\(name) 完成了", bundle: AppLang.bundle))", body: "\(body)", sound: .default)
         case "needsAction":
             if s.need == "reply" { return nil } // 低把握的推测只改表情
             var t = s
             if level != "detail" { t.action?.summary = nil }
             let what = level == "tool" ? nil : t.action.map { SessionText.action($0) }
-            let title = s.need == "choice" ? String(localized: "\(name) 在问你问题")
-                : s.isGuess ? (what.map { String(localized: "\(name) 可能在等你批准：\($0)") } ?? String(localized: "\(name) 可能在等你批准"))
-                : (what.map { String(localized: "\(name) 等你批准：\($0)") } ?? String(localized: "\(name) 等你批准"))
-            return AlertConfiguration(title: "\(title)", body: "\(String(localized: "回电脑上处理"))", sound: .default)
+            let title = s.need == "choice" ? String(localized: "\(name) 在问你问题", bundle: AppLang.bundle)
+                : s.isGuess ? (what.map { String(localized: "\(name) 可能在等你批准：\($0)", bundle: AppLang.bundle) } ?? String(localized: "\(name) 可能在等你批准", bundle: AppLang.bundle))
+                : (what.map { String(localized: "\(name) 等你批准：\($0)", bundle: AppLang.bundle) } ?? String(localized: "\(name) 等你批准", bundle: AppLang.bundle))
+            return AlertConfiguration(title: "\(title)", body: "\(String(localized: "回电脑上处理", bundle: AppLang.bundle))", sound: .default)
         case "failed":
             let reason = s.last?.reason ?? ""
-            return AlertConfiguration(title: "\(String(localized: "\(name) 停了"))", body: "\(reason.isEmpty ? String(localized: "回电脑上看看") : reason)", sound: .default)
+            return AlertConfiguration(title: "\(String(localized: "\(name) 停了", bundle: AppLang.bundle))", body: "\(reason.isEmpty ? String(localized: "回电脑上看看", bundle: AppLang.bundle) : reason)", sound: .default)
         default:
             return nil
         }
@@ -223,7 +223,7 @@ final class PetLiveActivity {
         case "needs":
             lead?.state = "needsAction"; lead?.need = "permission"; waiting = 1; running = 1
         case "failed":
-            lead?.state = "failed"; lead?.last = SessionLast(outcome: "failed", endedAt: iso.string(from: now), durationSec: 300, tokens: 9e4, reason: String(localized: "额度用完"))
+            lead?.state = "failed"; lead?.last = SessionLast(outcome: "failed", endedAt: iso.string(from: now), durationSec: 300, tokens: 9e4, reason: String(localized: "额度用完", bundle: AppLang.bundle))
             running = 1
         case "idle":
             lead = nil; running = 0
@@ -239,13 +239,13 @@ final class PetLiveActivity {
     /// 手机亮着屏、应用在前台时，苹果没写清楚提醒会不会送到手表，只能真机试。
     /// 返回 nil 表示已排上，返回字符串是失败原因
     func testAlert(_ s: Snapshot, style: String, themeId: String, after secs: Double) -> String? {
-        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return String(localized: "系统里关掉了实时活动：设置 → Tokling → 实时活动") }
+        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return String(localized: "系统里关掉了实时活动：设置 → Tokling → 实时活动", bundle: AppLang.bundle) }
         if current == nil {
             let content = ActivityContent(state: PetActivityAttributes.ContentState(snapshot: s), staleDate: Date().addingTimeInterval(Self.staleAfter))
             do {
                 _ = try Activity.request(attributes: PetActivityAttributes(style: style, themeId: themeId), content: content, pushType: nil)
             } catch {
-                return String(localized: "实时卡片没开起来，过一会儿再试")
+                return String(localized: "实时卡片没开起来，过一会儿再试", bundle: AppLang.bundle)
             }
         }
         Task { @MainActor in
@@ -253,8 +253,8 @@ final class PetLiveActivity {
             guard let a = self.current else { return }
             var state = self.lastState ?? PetActivityAttributes.ContentState(snapshot: s)
             state.todayTokens += 1 // 内容要有变化，系统才当成一次新更新
-            let alert = AlertConfiguration(title: "\(String(localized: "video-studio · Claude 完成了"))",
-                                           body: "\(String(localized: "用时 3 分 12 秒（测试提醒）"))",
+            let alert = AlertConfiguration(title: "\(String(localized: "video-studio · Claude 完成了", bundle: AppLang.bundle))",
+                                           body: "\(String(localized: "用时 3 分 12 秒（测试提醒）", bundle: AppLang.bundle))",
                                            sound: .default)
             await a.update(ActivityContent(state: state, staleDate: Date().addingTimeInterval(Self.staleAfter)), alertConfiguration: alert)
             self.lastState = state

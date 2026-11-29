@@ -20,12 +20,12 @@ enum Privacy {
         return alias(a)
     }
 
-    static func host(_ name: String) -> String { on ? String(localized: "我的电脑") : name }
+    static func host(_ name: String) -> String { on ? String(localized: "我的电脑", bundle: AppLang.bundle) : name }
 
     /// 存的是字母代号，显示时按当前语言加前缀（旧版本存过“项目 A”整串，去掉前缀再用）
     private static func alias(_ stored: String) -> String {
         let letter = stored.hasPrefix("项目 ") ? String(stored.dropFirst(3)) : stored
-        return String(localized: "项目 \(letter)")
+        return String(localized: "项目 \(letter)", bundle: AppLang.bundle)
     }
 
     /// 0 → A，25 → Z，26 → AA

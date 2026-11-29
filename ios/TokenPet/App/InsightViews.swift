@@ -103,13 +103,13 @@ struct QuotaDetailSheet: View {
     }
 
     private func verdict(pace: Pace?, elapsed: Double?) -> String {
-        if let out = pace?.runOut { return String(localized: "照现在的速度，\(Self.dayTime.string(from: out)) 左右用完，会比重置早。") }
+        if let out = pace?.runOut { return String(localized: "照现在的速度，\(Self.dayTime.string(from: out)) 左右用完，会比重置早。", bundle: AppLang.bundle) }
         if let e = elapsed, e > 1 {
             let end = min(100, window.usedPercent / e * 100) // 照现在速度到重置时会用到多少
-            if pace?.leftover == true || end < 70 { return String(localized: "照现在的速度用不完，重置时大约还剩 \(Int(100 - end))%，可以放开用。") }
-            return window.usedPercent > e ? String(localized: "比匀速用得快一点，但到重置前应该够。") : String(localized: "用得比匀速慢，很宽裕。")
+            if pace?.leftover == true || end < 70 { return String(localized: "照现在的速度用不完，重置时大约还剩 \(Int(100 - end))%，可以放开用。", bundle: AppLang.bundle) }
+            return window.usedPercent > e ? String(localized: "比匀速用得快一点，但到重置前应该够。", bundle: AppLang.bundle) : String(localized: "用得比匀速慢，很宽裕。", bundle: AppLang.bundle)
         }
-        return String(localized: "暂时算不出速度。")
+        return String(localized: "暂时算不出速度。", bundle: AppLang.bundle)
     }
 
     private var chart: some View {

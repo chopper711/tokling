@@ -18,7 +18,7 @@ case "${1:-}" in
   code)
     MSG=${2:-"更新"}
     [[ -z "$(git status --porcelain)" ]] || { echo "✗ 工作区有没提交的改动，先提交" >&2; exit 1; }
-    git fetch -q "$REMOTE" main:refs/remotes/public/main 2>/dev/null || true
+    git fetch -q "$REMOTE" +main:refs/remotes/public/main 2>/dev/null || true  # 加 + 号：本机旧记录和远端分叉时也要更新，否则会误判成第一次发布而强推覆盖
     PARENT=()
     # 公开 main 是我们之前发布的快照就接在后面；否则（第一次）从头开始
     if git rev-parse -q --verify refs/remotes/public/main >/dev/null && git cat-file -e "refs/remotes/public/main:helper/package.json" 2>/dev/null; then

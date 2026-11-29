@@ -9,7 +9,7 @@ import { activityText, Chats, settledActivity } from "../src/control/chats";
 import { describeTool } from "../src/control/describe";
 import { clientName, openOnPc } from "../src/control/pc-log";
 import { deviceLang, recentLang } from "../src/devices";
-import { currentLang, detached, localized, parseLang, relabel, requestLang, setFallbackLang, systemLang, tr, withLang } from "../src/i18n";
+import { currentLang, detached, localized, parseLang, relabel, requestLang, setChosenLang, setFallbackLang, systemLang, tr, withLang } from "../src/i18n";
 import { LEVEL_TEXT } from "../src/status";
 import { SERVICE_INFO, toolInstall } from "../src/services";
 
@@ -36,6 +36,20 @@ describe("语言解析", () => {
     expect(systemLang()).toBe("en");
     process.env.TOKENPET_LANG = old;
     expect(systemLang()).toBe("zh");
+  });
+
+  test("面板上手动选的语言盖过系统语言，选回跟随系统就恢复", () => {
+    const old = process.env.TOKENPET_LANG;
+    delete process.env.TOKENPET_LANG;
+    try {
+      setChosenLang("en");
+      expect(systemLang()).toBe("en");
+      setChosenLang("zh");
+      expect(systemLang()).toBe("zh");
+    } finally {
+      setChosenLang(null);
+      process.env.TOKENPET_LANG = old;
+    }
   });
 });
 

@@ -63,16 +63,16 @@ final class Reminders: NSObject {
                 // 1. 重置那一刻：用掉一小半以上才值得说
                 if on(Self.resetKey), w.usedPercent >= 30 {
                     add("reset.\(key)", at: reset,
-                        title: String(localized: "\(name) 额度重置了"),
-                        body: String(localized: "上一轮用掉 \(Int(w.usedPercent))%，现在满血，可以接着干活了。"))
+                        title: String(localized: "\(name) 额度重置了", bundle: AppLang.bundle),
+                        body: String(localized: "上一轮用掉 \(Int(w.usedPercent))%，现在满血，可以接着干活了。", bundle: AppLang.bundle))
                 }
                 // 2. 快重置还剩一大截：周额度提前约 20 小时，5 小时额度提前约 36 分钟
                 if on(Self.leftoverKey), let len = w.windowLength, remain >= 40 {
                     let at = reset.addingTimeInterval(-len * 0.12)
                     if at > now.addingTimeInterval(60) {
                         add("leftover.\(key)", at: at,
-                            title: String(localized: "\(name) 还剩 \(remain)% 没用"),
-                            body: String(localized: "\(Fmt.resetIn(reset, now: at))，到时候没用完的就清零了。"))
+                            title: String(localized: "\(name) 还剩 \(remain)% 没用", bundle: AppLang.bundle),
+                            body: String(localized: "\(Fmt.resetIn(reset, now: at))，到时候没用完的就清零了。", bundle: AppLang.bundle))
                     }
                 }
                 // 3. 照现在的速度撑不到重置：提前半小时说；已经来不及就立刻说，每一轮只说一次
@@ -81,8 +81,8 @@ final class Reminders: NSObject {
                     if !UserDefaults.standard.bool(forKey: onceKey) {
                         let at = max(now.addingTimeInterval(5), out.addingTimeInterval(-30 * 60))
                         add("runout.\(key)", at: at,
-                            title: String(localized: "\(name) 照这个速度约 \(Fmt.clock(out)) 用完"),
-                            body: String(localized: "已经用掉 \(Int(w.usedPercent))%，离重置还有 \(Fmt.remaining(reset))。省着点，或者换一家先用。"))
+                            title: String(localized: "\(name) 照这个速度约 \(Fmt.clock(out)) 用完", bundle: AppLang.bundle),
+                            body: String(localized: "已经用掉 \(Int(w.usedPercent))%，离重置还有 \(Fmt.remaining(reset))。省着点，或者换一家先用。", bundle: AppLang.bundle))
                         if at.timeIntervalSince(now) < 10 { UserDefaults.standard.set(true, forKey: onceKey) }
                     }
                 }
@@ -108,12 +108,12 @@ final class Reminders: NSObject {
                 let reset = w.resetDate.map { Fmt.resetIn($0, now: now) } ?? ""
                 if top >= 100 {
                     add("level.\(p.id).\(w.id)", at: nil,
-                        title: String(localized: "\(name) 用光了"),
-                        body: reset.isEmpty ? String(localized: "先换一家用，或者等它重置。") : String(localized: "\(reset)，这之前先换一家用。"))
+                        title: String(localized: "\(name) 用光了", bundle: AppLang.bundle),
+                        body: reset.isEmpty ? String(localized: "先换一家用，或者等它重置。", bundle: AppLang.bundle) : String(localized: "\(reset)，这之前先换一家用。", bundle: AppLang.bundle))
                 } else {
                     add("level.\(p.id).\(w.id)", at: nil,
-                        title: String(localized: "\(name) 已经用到 \(Int(used.rounded()))%"),
-                        body: reset.isEmpty ? String(localized: "还剩 \(100 - Int(used.rounded()))%。") : String(localized: "还剩 \(100 - Int(used.rounded()))%，\(reset)。")) // 两个数加起来正好 100
+                        title: String(localized: "\(name) 已经用到 \(Int(used.rounded()))%", bundle: AppLang.bundle),
+                        body: reset.isEmpty ? String(localized: "还剩 \(100 - Int(used.rounded()))%。", bundle: AppLang.bundle) : String(localized: "还剩 \(100 - Int(used.rounded()))%，\(reset)。", bundle: AppLang.bundle)) // 两个数加起来正好 100
                 }
             }
         }
@@ -131,10 +131,10 @@ final class Reminders: NSObject {
             }
             guard !d.bool(forKey: key) else { continue }
             d.set(true, forKey: key)
-            let fix = p.isBalance ? String(localized: "在电脑上打开 Tokling 小助手面板，在「服务」里重新粘贴 Key") : String(localized: "在电脑的小助手面板里，点这个服务旁边的修复按钮重新登录")
+            let fix = p.isBalance ? String(localized: "在电脑上打开 Tokling 小助手面板，在「服务」里重新粘贴 Key", bundle: AppLang.bundle) : String(localized: "在电脑的小助手面板里，点这个服务旁边的修复按钮重新登录", bundle: AppLang.bundle)
             add("auth.\(p.id)", at: nil,
-                title: String(localized: "\(p.name) 读不到额度了"),
-                body: String(localized: "登录过期或 Key 失效，额度数字会停在上一次。\(fix)。"))
+                title: String(localized: "\(p.name) 读不到额度了", bundle: AppLang.bundle),
+                body: String(localized: "登录过期或 Key 失效，额度数字会停在上一次。\(fix)。", bundle: AppLang.bundle))
         }
     }
 

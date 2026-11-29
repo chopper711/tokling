@@ -1,7 +1,7 @@
 // 本机控制面板：Mac 菜单栏应用和 Windows 托盘打开的都是这一页
 // 只接受本机访问；手机走 /v1 那一套，碰不到这里
 import { autostartEnabled, autostartSupported, setAutostart } from "./autostart";
-import { normalizeLayout, PANEL_MODULES, REFRESH_CHOICES, type PanelLayout } from "./config";
+import { normalizeLayout, PANEL_LANGS, PANEL_MODULES, REFRESH_CHOICES, type PanelLang, type PanelLayout } from "./config";
 import { staleDuplicates } from "./devices";
 import type { Control } from "./control/index";
 import { lanAddresses, runningFromTemp } from "./hostinfo";
@@ -27,6 +27,9 @@ export interface PanelHost {
   sessions(): SessionsState;
   lastRefreshAt(): number;
   refreshMinutes(): number;
+  /** 电脑端语言：auto 跟随系统 */
+  lang(): PanelLang;
+  setLang(l: PanelLang): void;
   activeRefreshMinutes(): number;
   setRefreshMinutes(m: number): void;
   refreshNow(): Promise<unknown>;
@@ -130,6 +133,7 @@ export function panelState(h: PanelHost, platform: string = process.platform) {
     pairCode: h.currentPairCode(),
     pairCodeLeftSec: h.pairCodeLeftSec(),
     refreshMinutes: h.refreshMinutes(),
+    lang: h.lang(),
     activeRefreshMinutes: h.activeRefreshMinutes(),
     refreshChoices: REFRESH_CHOICES,
     lastRefreshAt: h.lastRefreshAt() ? new Date(h.lastRefreshAt()).toISOString() : null,
@@ -189,7 +193,7 @@ export async function panelRoute(h: PanelHost, req: Request, url: URL, ip: strin
   const denied = localOnly(req, ip, h.port);
   if (denied) return denied;
 
-  if (p === "/ui") return new Response(page(), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+  if (p === "/ui") return new Response(page().replace("__CHOSEN_LANG__", h.lang()), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
   if (p === "/local/state") return json(panelState(h));
   if (req.method !== "POST") return json({ error: "not found" }, 404);
   const body: any = await req.json().catch(() => ({}));
@@ -199,6 +203,7 @@ export async function panelRoute(h: PanelHost, req: Request, url: URL, ip: strin
       return json(panelState(h));
     case "/local/settings":
       if (REFRESH_CHOICES.includes(body.refreshMinutes)) h.setRefreshMinutes(body.refreshMinutes);
+      if (PANEL_LANGS.includes(body.lang)) h.setLang(body.lang);
       if (body.dismissAutostartHint === true) h.dismissAutostartHint();
       if (body.layout !== undefined) h.setLayout(normalizeLayout(body.layout));
       if (typeof body.autostart === "boolean") {
@@ -394,8 +399,9 @@ footer button.ghost{font-size:11.5px;padding:2px 6px}
 <footer><span id="foot"></span><button class="ghost" id="quit"></button></footer>
 <div id="modal"></div>
 <script>
-// 语言：浏览器语言 zh 开头用中文，其他都用英文；向小助手请求时带上，服务端生成的说明文字也跟着
-const ZH = /^zh/i.test(navigator.language || "");
+// 语言：设置里手动选过就用选的；跟随系统时看浏览器语言，zh 开头用中文，其他都用英文。向小助手请求时带上，服务端生成的说明文字也跟着
+const CHOSEN = "__CHOSEN_LANG__";
+const ZH = CHOSEN === "auto" ? /^zh/i.test(navigator.language || "") : CHOSEN === "zh";
 const T = (zh, en) => (ZH ? zh : en);
 document.documentElement.lang = ZH ? "zh-CN" : "en";
 document.title = T("Tokling 小助手", "Tokling Helper");
@@ -655,6 +661,7 @@ R.settings = () => {
   let h = head("settings", "dim", T("设置", "Settings"));
   h += '<div class="item"><span class="grow">' + T("多久拉一次额度", "Refresh quota every") + '</span><div class="seg">' + S.refreshChoices.map((m) => '<button data-min="' + m + '" class="' + (m === S.refreshMinutes ? "on" : "") + '">' + m + T(' 分', ' min') + '</button>').join("") + '</div></div>';
   if (S.activeRefreshMinutes !== S.refreshMinutes) h += '<div class="small" style="margin-top:-4px;padding-bottom:6px">' + T('AI 正在干活，现在每 ' + S.activeRefreshMinutes + ' 分钟刷一次', 'AI is working, so refreshing every ' + S.activeRefreshMinutes + ' min for now') + '</div>';
+  h += '<div class="item"><span class="grow">' + T("语言", "Language") + '</span><div class="seg">' + [["auto", T("跟随系统", "System")], ["zh", "简体中文"], ["en", "English"]].map(([v, label]) => '<button data-lang="' + v + '" class="' + (v === S.lang ? "on" : "") + '">' + label + '</button>').join("") + '</div></div>';
   if (autoOn() !== null) h += '<div class="item"><span class="grow">' + T("开机自动运行", "Launch at startup") + '</span><div class="switch ' + (autoOn() ? "on" : "") + '" id="auto"></div></div>';
   if (macErr) h += '<div class="err" style="padding-bottom:6px">' + esc(macErr) + '</div>';
   h += '<div class="item"><span class="grow">' + T("面板上显示哪些块、什么顺序", "Which sections to show, and in what order") + '</span><button data-open="layout">' + T("自定义", "Customize") + '</button></div>';
@@ -819,6 +826,7 @@ document.addEventListener("click", async (e) => {
     else if (el.dataset.mv) { const o = [...S.layout.order], i = o.indexOf(el.dataset.mv), j = i + Number(el.dataset.d); if (j >= 0 && j < o.length) { [o[i], o[j]] = [o[j], o[i]]; await saveLayout({ order: o, hidden: S.layout.hidden }); } }
     else if (el.id === "layoutreset") await saveLayout({ order: S.modules, hidden: [] });
     else if (el.dataset.min) S = await api("/local/settings", { refreshMinutes: Number(el.dataset.min) });
+    else if (el.dataset.lang) { if (el.dataset.lang !== S.lang) { await api("/local/settings", { lang: el.dataset.lang }); if (macBridge) toMac({ lang: el.dataset.lang }); location.reload(); } return; }
     else if (el.id === "auto" || el.id === "autohint") { if (macBridge) toMac({ autostart: !macAuto }); else S = await api("/local/settings", { autostart: !S.autostart }); }
     else if (el.id === "noauto") S = await api("/local/settings", { dismissAutostartHint: true });
     else if (el.dataset.copy !== undefined) { if (await copyText(el.dataset.copy)) { copied = el.dataset.copy; copiedAt = Date.now(); setTimeout(render, 2600); } else alert(T("没复制上，手动选中文字复制吧", "Couldn’t copy. Select the text and copy it manually.")); }

@@ -66,7 +66,7 @@ struct PetWidgetView: View {
             }
             .gaugeStyle(.accessoryCircularCapacity)
         case .accessoryInline:
-            Text("\(entry.isDemo ? String(localized: "演示 · ") : "")省\(Fmt.usd(entry.snapshot.totals.savedUSD)) · \(worst.map { shortProviderName($0.0) } ?? "")剩\(Int(remain))%")
+            Text("\(entry.isDemo ? String(localized: "演示 · ", bundle: AppLang.bundle) : "")省\(Fmt.usd(entry.snapshot.totals.savedUSD)) · \(worst.map { shortProviderName($0.0) } ?? "")剩\(Int(remain))%")
         case .accessoryRectangular:
             rectangular
         case .systemMedium:
@@ -93,7 +93,7 @@ struct PetWidgetView: View {
                 }
             }
             Spacer(minLength: 0)
-            Text(worst.map { $0.1.fullName(provider: shortProviderName($0.0)) } ?? String(localized: "额度"))
+            Text(worst.map { $0.1.fullName(provider: shortProviderName($0.0)) } ?? String(localized: "额度", bundle: AppLang.bundle))
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(fullColor ? theme.dim : .white.opacity(0.7))
                 .lineLimit(1)

@@ -251,6 +251,21 @@ describe("本机接口的门 localOnly", () => {
   });
 });
 
+describe("电脑端语言", () => {
+  test("面板设置里选语言：写进配置，页面按选的语言出；选回跟随系统就删掉", async () => {
+    const cfgFile = join(root, "tokenpet", "config.json");
+    expect(((await (await fetch(base + "/local/state")).json()) as any).lang).toBe("auto");
+    expect((await localJson("/local/settings", { lang: "en" })).lang).toBe("en");
+    expect(JSON.parse(readFileSync(cfgFile, "utf8")).lang).toBe("en");
+    expect(await (await fetch(base + "/ui")).text()).toContain('const CHOSEN = "en"');
+    // 乱填的值不认
+    expect((await localJson("/local/settings", { lang: "fr" })).lang).toBe("en");
+    expect((await localJson("/local/settings", { lang: "auto" })).lang).toBe("auto");
+    expect(JSON.parse(readFileSync(cfgFile, "utf8")).lang).toBeUndefined();
+    expect(await (await fetch(base + "/ui")).text()).toContain('const CHOSEN = "auto"');
+  });
+});
+
 describe("真实小助手上的遥控接口", () => {
   test("hello 的 caps 里有 control", async () => {
     const j = (await (await fetch(`${base}/v1/hello`)).json()) as any;

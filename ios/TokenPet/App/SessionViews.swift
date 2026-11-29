@@ -120,7 +120,7 @@ struct SessionBar: View {
 
     /// 这一刻状态条显示什么：待批准优先；纯净版里会话动态看过了就收起
     private func shownLine(pending: Int, page: String?, now: Date) -> Line? {
-        if pending > 0 { return Line(text: String(localized: "⚠ \(pending) 个操作等你批准"), color: theme.warn, urgent: true) }
+        if pending > 0 { return Line(text: String(localized: "⚠ \(pending) 个操作等你批准", bundle: AppLang.bundle), color: theme.warn, urgent: true) }
         guard !urgentOnly || hasNews else { return nil }
         return line(for: page, now: now, restTier: brain.restTier)
     }
@@ -133,21 +133,21 @@ struct SessionBar: View {
         }
         let waiting = list.filter { $0.state == "needsAction" }
         if waiting.count >= 2 {
-            return Line(text: String(localized: "⚠ \(waiting.count) 个会话在等你"), color: theme.warn, urgent: true)
+            return Line(text: String(localized: "⚠ \(waiting.count) 个会话在等你", bundle: AppLang.bundle), color: theme.warn, urgent: true)
         }
         if let s = list.first(where: { $0.isActive }) {
             return sessionLine(s, now: now, others: list.filter { $0.isActive }.count - 1)
         }
         // 休息
         if restTier == .justDone, let s = list.first(where: { $0.last != nil }), let l = s.last {
-            let verb = l.outcome == "done" ? String(localized: "完成") : l.outcome == "aborted" ? String(localized: "被中断") : String(localized: "停了")
-            var t = String(localized: "\(SessionText.titled(s, max: compact ? 9 : 12)) \(verb) · 用时 \(SessionText.duration(l.durationSec))")
+            let verb = l.outcome == "done" ? String(localized: "完成", bundle: AppLang.bundle) : l.outcome == "aborted" ? String(localized: "被中断", bundle: AppLang.bundle) : String(localized: "停了", bundle: AppLang.bundle)
+            var t = String(localized: "\(SessionText.titled(s, max: compact ? 9 : 12)) \(verb) · 用时 \(SessionText.duration(l.durationSec))", bundle: AppLang.bundle)
             if l.tokens > 0 { t += " · " + Fmt.tokenCount(l.tokens) }
             return Line(text: t, color: Color(hex: ToolColor.hex(s.tool)))
         }
         if restTier == .doze || restTier == .sleep { return nil } // 打瞌睡和睡觉时状态条隐去
-        guard let today = feed.state?.today, today.turnsDone > 0 else { return Line(text: String(localized: "电脑上没有任务在跑"), color: theme.dim) }
-        return Line(text: String(localized: "今天完成 \(today.turnsDone) 轮 · AI 干了 \(SessionText.duration(today.workSec))"), color: theme.dataColor)
+        guard let today = feed.state?.today, today.turnsDone > 0 else { return Line(text: String(localized: "电脑上没有任务在跑", bundle: AppLang.bundle), color: theme.dim) }
+        return Line(text: String(localized: "今天完成 \(today.turnsDone) 轮 · AI 干了 \(SessionText.duration(today.workSec))", bundle: AppLang.bundle), color: theme.dataColor)
     }
 
     private func sessionLine(_ s: AISession, now: Date, others: Int) -> Line {
@@ -155,14 +155,14 @@ struct SessionBar: View {
         let name = SessionText.titled(s, max: compact ? 9 : 12)
         switch s.state {
         case "needsAction":
-            return Line(text: s.need == "permission" ? String(localized: "⚠ \(name) \(SessionText.phase(s))：\(SessionText.action(s.action))") : "⚠ \(name) \(SessionText.phase(s))", color: color, urgent: true)
+            return Line(text: s.need == "permission" ? String(localized: "⚠ \(name) \(SessionText.phase(s))：\(SessionText.action(s.action))", bundle: AppLang.bundle) : "⚠ \(name) \(SessionText.phase(s))", color: color, urgent: true)
         case "failed", "stalled":
             return Line(text: "\(name) \(SessionText.phase(s))", color: color, urgent: s.state == "failed")
         default:
             var parts = [name, SessionText.phase(s)]
             if let st = feed.local(s.turnStart) { parts.append(SessionText.clock(now.timeIntervalSince(st))) }
             if let tk = s.turn?.tokens, tk > 0 { parts.append(Fmt.tokenCount(tk)) }
-            if others > 0 && !compact { parts.append(String(localized: "另有 \(others) 个在跑")) }
+            if others > 0 && !compact { parts.append(String(localized: "另有 \(others) 个在跑", bundle: AppLang.bundle)) }
             return Line(text: parts.joined(separator: " · "), color: color)
         }
     }
@@ -294,7 +294,7 @@ struct SessionsSheet: View {
                         Button("静音到明早 7 点") { mute(untilMorning()) }
                     }
                 } footer: {
-                    Text(mutedNote ?? String(localized: "静音只停震动和声音，眼睛照常表现状态。"))
+                    Text(mutedNote ?? String(localized: "静音只停震动和声音，眼睛照常表现状态。", bundle: AppLang.bundle))
                 }
             }
             .navigationTitle("电脑上的 AI")
@@ -392,7 +392,7 @@ struct SessionsSheet: View {
 
     private func mute(_ sec: TimeInterval) {
         SessionAlerts.shared.mute(for: sec)
-        mutedNote = String(localized: "已静音到 \(Date().addingTimeInterval(sec).formatted(date: .omitted, time: .shortened))")
+        mutedNote = String(localized: "已静音到 \(Date().addingTimeInterval(sec).formatted(date: .omitted, time: .shortened))", bundle: AppLang.bundle)
     }
 
     private func untilMorning() -> TimeInterval {
@@ -515,14 +515,14 @@ struct SessionDetail: View {
                     Section("本轮") {
                         LabeledContent("Token", value: Fmt.tokens(t.tokens))
                         LabeledContent("估算费用", value: Fmt.usd(t.costUSD))
-                        LabeledContent(String(localized: "工具调用"), value: String(localized: "\(t.toolCalls) 次"))
-                        if t.subagents > 0 { LabeledContent(String(localized: "子任务"), value: String(localized: "\(t.subagents) 个")) }
-                        if t.queued > 0 { LabeledContent(String(localized: "排队中的指令"), value: String(localized: "\(t.queued) 条")) }
+                        LabeledContent(String(localized: "工具调用", bundle: AppLang.bundle), value: String(localized: "\(t.toolCalls) 次", bundle: AppLang.bundle))
+                        if t.subagents > 0 { LabeledContent(String(localized: "子任务", bundle: AppLang.bundle), value: String(localized: "\(t.subagents) 个", bundle: AppLang.bundle)) }
+                        if t.queued > 0 { LabeledContent(String(localized: "排队中的指令", bundle: AppLang.bundle), value: String(localized: "\(t.queued) 条", bundle: AppLang.bundle)) }
                     }
                 }
                 if let l = s.last {
                     Section("上一轮") {
-                        LabeledContent(String(localized: "结局"), value: l.outcome == "done" ? String(localized: "完成") : l.outcome == "aborted" ? String(localized: "被中断") : String(localized: "出错"))
+                        LabeledContent(String(localized: "结局", bundle: AppLang.bundle), value: l.outcome == "done" ? String(localized: "完成", bundle: AppLang.bundle) : l.outcome == "aborted" ? String(localized: "被中断", bundle: AppLang.bundle) : String(localized: "出错", bundle: AppLang.bundle))
                         LabeledContent("用时", value: SessionText.duration(l.durationSec))
                         LabeledContent("Token", value: Fmt.tokens(l.tokens))
                         if let r = l.reason { LabeledContent("原因", value: r) }
@@ -763,7 +763,7 @@ struct SessionDetail: View {
             }
         } catch {
             // 已经有内容时刷新失败不打扰，下次再拉
-            if !hist.loaded { histError = (error as? ControlError)?.message ?? String(localized: "没拉到对话内容") }
+            if !hist.loaded { histError = (error as? ControlError)?.message ?? String(localized: "没拉到对话内容", bundle: AppLang.bundle) }
         }
     }
 
@@ -814,7 +814,7 @@ struct TimelineRow: View {
             }
             Spacer(minLength: 6)
             if let d = item.durationSec {
-                Text(d < 1 ? String(localized: "<1 秒") : SessionText.duration(d)).font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                Text(d < 1 ? String(localized: "<1 秒", bundle: AppLang.bundle) : SessionText.duration(d)).font(.caption).monospacedDigit().foregroundStyle(.secondary)
             }
             status
         }
@@ -897,12 +897,12 @@ struct SessionAlertSettings: View {
                     Text("详细（含命令）").tag("detail")
                 }
                 .onChange(of: contentLevel) { _, v in
-                    Task { levelNote = await client.setContentLevel(v) ?? String(localized: "已改，电脑按这个档位往外发") }
+                    Task { levelNote = await client.setContentLevel(v) ?? String(localized: "已改，电脑按这个档位往外发", bundle: AppLang.bundle) }
                 }
             } header: {
                 Text("隐私")
             } footer: {
-                Text(levelNote ?? String(localized: "这个档位存在电脑上：没选“详细”时，命令和文件名不会离开电脑。你提的问题原文任何档位都不发。"))
+                Text(levelNote ?? String(localized: "这个档位存在电脑上：没选“详细”时，命令和文件名不会离开电脑。你提的问题原文任何档位都不发。", bundle: AppLang.bundle))
             }
 
             Section {

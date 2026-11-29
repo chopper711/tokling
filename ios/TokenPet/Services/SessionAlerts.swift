@@ -25,12 +25,12 @@ final class SessionAlerts {
 
     /// 可屏蔽的提醒类型和默认值（设计文档第 8 节）
     static let kinds: [(type: String, name: String, vibrate: Bool, sound: Bool)] = [
-        ("started", String(localized: "开工"), true, false),
-        ("done", String(localized: "完成"), true, false),
-        ("aborted", String(localized: "被中断"), true, false),
-        ("needsAction", String(localized: "需要你操作"), true, true),
-        ("stalled", String(localized: "可能卡住"), true, false),
-        ("failed", String(localized: "出错停了"), true, false),
+        ("started", String(localized: "开工", bundle: AppLang.bundle), true, false),
+        ("done", String(localized: "完成", bundle: AppLang.bundle), true, false),
+        ("aborted", String(localized: "被中断", bundle: AppLang.bundle), true, false),
+        ("needsAction", String(localized: "需要你操作", bundle: AppLang.bundle), true, true),
+        ("stalled", String(localized: "可能卡住", bundle: AppLang.bundle), true, false),
+        ("failed", String(localized: "出错停了", bundle: AppLang.bundle), true, false),
     ]
 
     static func registerDefaults() {

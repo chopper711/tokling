@@ -33,7 +33,8 @@ struct RootView: View {
     @State private var brain = PetBrain()
     @State private var motion = MotionSensor()
     @AppStorage(Privacy.key, store: SharedStore.defaults) private var recordingMode = false // 录屏开关一变就重画，不用等下一条数据
-    @State private var showSettings = UserDefaults.standard.bool(forKey: "openSettings") // 截图用：-openSettings YES
+    // 截图用：-openSettings YES；在设置里换了语言、界面重建后也回到设置页
+    @State private var showSettings = UserDefaults.standard.bool(forKey: "openSettings") || AppLang.State.shared.takeReopenSettings()
     @State private var drift = CGSize.zero
     @State private var isNight = false
     @State private var booted = false
@@ -66,10 +67,10 @@ struct RootView: View {
     private var online: Bool { client.state == .connected }
     private var linkText: String {
         switch client.state {
-        case .demo: return client.lightMode ? String(localized: "只看余额") : String(localized: "演示")
+        case .demo: return client.lightMode ? String(localized: "只看余额", bundle: AppLang.bundle) : String(localized: "演示", bundle: AppLang.bundle)
         case .connected: return Privacy.host(client.snapshot.host.name).uppercased()
-        case .searching: return String(localized: "找电脑中")
-        case .offline: return String(localized: "没连上")
+        case .searching: return String(localized: "找电脑中", bundle: AppLang.bundle)
+        case .offline: return String(localized: "没连上", bundle: AppLang.bundle)
         }
     }
 
@@ -372,7 +373,7 @@ struct RootView: View {
         if ProcessInfo.processInfo.arguments.contains("-demoWeeklyReset") { // 截图用：3 秒后演一次周额度重置
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
                 brain.confetti()
-                client.refreshNote = String(localized: "🎉 Claude 本周额度重置了，又满血了")
+                client.refreshNote = String(localized: "🎉 Claude 本周额度重置了，又满血了", bundle: AppLang.bundle)
             }
         }
         #endif
@@ -414,7 +415,7 @@ struct RootView: View {
         }
         guard !names.isEmpty else { return }
         brain.confetti()
-        client.refreshNote = String(localized: "🎉 \(names.joined(separator: String(localized: "、"))) 本周额度重置了，又满血了")
+        client.refreshNote = String(localized: "🎉 \(names.joined(separator: String(localized: "、", bundle: AppLang.bundle))) 本周额度重置了，又满血了", bundle: AppLang.bundle)
     }
 
     // MARK: 电脑上的 AI 会话
@@ -500,12 +501,12 @@ struct RootView: View {
         if alerts.mutedUntil != nil {
             alerts.mute(for: nil)
             brain.sessionEvent("resolved", quiet: true, durationSec: nil)
-            client.refreshNote = String(localized: "已取消静音")
+            client.refreshNote = String(localized: "已取消静音", bundle: AppLang.bundle)
         } else {
             alerts.mute(for: 1800)
             brain.sessionEvent("aborted", quiet: true, durationSec: nil)
             brain.lookAt(.zero, for: 1.2)
-            client.refreshNote = String(localized: "已静音 30 分钟，再两指点一下取消")
+            client.refreshNote = String(localized: "已静音 30 分钟，再两指点一下取消", bundle: AppLang.bundle)
         }
     }
 
@@ -569,8 +570,8 @@ struct RootView: View {
         if list.count >= 4 {
             growth.announce.removeAll()
             let rewards = list.compactMap(\.reward).map(\.name)
-            toast = Badge(id: "bulk", title: String(localized: "一口气解锁 \(list.count) 个成就"),
-                          detail: rewards.isEmpty ? String(localized: "去设置 → 成长和图鉴 看看") : String(localized: "新到手：\(rewards.joined(separator: String(localized: "、")))"),
+            toast = Badge(id: "bulk", title: String(localized: "一口气解锁 \(list.count) 个成就", bundle: AppLang.bundle),
+                          detail: rewards.isEmpty ? String(localized: "去设置 → 成长和图鉴 看看", bundle: AppLang.bundle) : String(localized: "新到手：\(rewards.joined(separator: String(localized: "、", bundle: AppLang.bundle)))", bundle: AppLang.bundle),
                           symbol: "sparkles", reward: nil, progress: { _ in 1 })
         } else {
             toast = growth.announce.removeFirst()
@@ -648,12 +649,12 @@ struct RefreshNoteView: View {
     let theme: Theme
 
     // 按当前语言的文案比较（文案都出自 HelperClient.describeRefresh 和 RootView）
-    private var ok: Bool { text.hasPrefix(String(localized: "已更新")) || text == String(localized: "已取消静音") }
-    private var muted: Bool { text == String(localized: "已静音 30 分钟，再两指点一下取消") }
+    private var ok: Bool { text.hasPrefix(String(localized: "已更新", bundle: AppLang.bundle)) || text == String(localized: "已取消静音", bundle: AppLang.bundle) }
+    private var muted: Bool { text == String(localized: "已静音 30 分钟，再两指点一下取消", bundle: AppLang.bundle) }
 
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: muted ? "bell.slash.fill" : text == String(localized: "已取消静音") ? "bell.fill" : text.hasPrefix("🎉") ? "party.popper.fill" : ok ? "checkmark.circle.fill" : "clock.arrow.circlepath")
+            Image(systemName: muted ? "bell.slash.fill" : text == String(localized: "已取消静音", bundle: AppLang.bundle) ? "bell.fill" : text.hasPrefix("🎉") ? "party.popper.fill" : ok ? "checkmark.circle.fill" : "clock.arrow.circlepath")
                 .foregroundStyle(ok ? theme.dataColor : theme.gold)
             Text(text)
                 .font(.system(size: 13, weight: .semibold))

@@ -53,7 +53,7 @@ enum PetRenderer {
         let th = pure && f.alert > 0 ? theme.withEye(f.alert > 0.5 ? theme.warn : theme.eye) : theme
         switch style {
         case .visor, .pixel, .cat, .crt, .mecha: drawVisor(&g, unit: unit, f: f, theme: th, style: style, minimal: minimal, area: canvasRect, pure: pure)
-        case .ring: drawRing(&g, unit: unit, f: f, theme: th, minimal: minimal)
+        case .ring: drawRing(&g, unit: unit, f: f, theme: th, minimal: minimal, pure: pure)
         case .core: drawCore(&g, unit: unit, f: f, theme: th, pure: pure)
         }
         // 简洁模式只剩眼睛，不戴饰品
@@ -193,6 +193,67 @@ enum PetRenderer {
         return plate
     }
 
+    private static func fillEye(_ g: GraphicsContext, _ path: Path, unit: CGFloat, f: PetFrame, theme: Theme,
+                                opacity: Double = 1, fallback: GraphicsContext.Shading) {
+        guard let second = theme.eye2 else { g.fill(path, with: fallback); return }
+        var ink = g
+        ink.opacity *= opacity
+        let reduced = g.environment.accessibilityReduceMotion
+        if theme.effect == .holo {
+            let m = 0.5 + 0.28 * sin(reduced ? 0 : f.time * 1.3)
+            let gradient = Gradient(stops: [
+                .init(color: theme.eye, location: 0), .init(color: second, location: max(0.05, m - 0.22)),
+                .init(color: Color(hex: 0xFF7AD9), location: m), .init(color: second, location: min(0.95, m + 0.22)),
+                .init(color: theme.eye, location: 1)])
+            ink.fill(path, with: .linearGradient(gradient, startPoint: CGPoint(x: -unit * 0.8, y: -unit * 0.4),
+                                                 endPoint: CGPoint(x: unit * 0.8, y: unit * 0.4)))
+        } else {
+            ink.fill(path, with: .linearGradient(Gradient(colors: [theme.eye, second]),
+                      startPoint: CGPoint(x: 0, y: -unit * 0.32), endPoint: CGPoint(x: 0, y: unit * 0.32)))
+            if theme.effect == .shine && !reduced {
+                let x = ((f.time * 0.45).truncatingRemainder(dividingBy: 1) * 2.6 - 1.4) * unit
+                ink.fill(path, with: .linearGradient(Gradient(colors: [.clear, .white.opacity(0.9), .clear]),
+                          startPoint: CGPoint(x: x, y: 0), endPoint: CGPoint(x: x + unit * 0.28, y: unit * 0.16)))
+            }
+        }
+    }
+
+    private static let rainGlyphs = Array("01ｱｲｳｴｵｶｷｸ<>/{}")
+
+    private static func drawAtmosphere(_ g: GraphicsContext, mask: @autoclosure () -> Path, unit: CGFloat, f: PetFrame, theme: Theme) {
+        #if !os(watchOS)
+        guard theme.effect == .rain || theme.effect == .ember, !g.environment.accessibilityReduceMotion else { return }
+        var ink = g
+        ink.clip(to: mask())
+        if theme.effect == .rain {
+            let fontSize = unit * 0.083
+            for i in 0..<15 {
+                let speed = 0.25 + Double(i * 37 % 10) / 22
+                let head = (f.time * speed + (Double(i) * 0.37).truncatingRemainder(dividingBy: 1)).truncatingRemainder(dividingBy: 1.5)
+                let x = unit * ((Double(i) + 0.5) * 2 / 15 - 1)
+                for j in 0..<7 {
+                    let y = unit * (head * 1.44 - 0.72) - Double(j) * fontSize * 1.15
+                    guard abs(y) <= unit * 0.75 else { continue }
+                    let glyph = rainGlyphs[(i * 8 + j * 3 + Int(f.time * 6)) % rainGlyphs.count]
+                    ink.opacity = (j == 0 ? 0.75 : 0.32) * (1 - Double(j) / 7)
+                    ink.draw(Text(verbatim: String(glyph)).font(.system(size: fontSize, design: .monospaced)).foregroundColor(theme.eye), at: CGPoint(x: x, y: y))
+                }
+            }
+        } else if let second = theme.eye2 {
+            for i in 0..<10 {
+                let phase = (f.time * (0.33 + Double(i % 3) * 0.07) + Double(i) * 0.37).truncatingRemainder(dividingBy: 1)
+                let x = unit * (Double(i * 7 % 10) * 0.17 - 0.76 + 0.08 * sin(phase * 5 + Double(i)))
+                let y = unit * (0.65 - phase * 1.25)
+                let side = unit * (0.014 + Double(i % 3) * 0.006)
+                let box = CGRect(x: x, y: y, width: side, height: side)
+                ink.opacity = sin(phase * .pi)
+                ink.fill(Path(ellipseIn: box.insetBy(dx: -side, dy: -side)), with: .radialGradient(Gradient(colors: [second.opacity(0.75), .clear]), center: CGPoint(x: box.midX, y: box.midY), startRadius: 0, endRadius: side * 1.5))
+                ink.fill(Path(box), with: .color(second))
+            }
+        }
+        #endif
+    }
+
     private static func drawVisor(_ g: inout GraphicsContext, unit: CGFloat, f: PetFrame, theme: Theme, style: PetStyle, minimal: Bool, area: CGRect, pure: Bool = false) {
         let pixel = style == .pixel
         // 简洁模式不画面罩，眼睛直接浮在背景上
@@ -202,9 +263,10 @@ enum PetRenderer {
 
         var inner = g
         inner.clip(to: plate)
+        if !pure { drawAtmosphere(inner, mask: platePath(unit, style: style), unit: unit, f: f, theme: theme) }
 
         if pixel {
-            drawLED(&inner, unit: unit, eyes: eyes, color: color, f: f, area: minimal ? area : plateRect(unit).insetBy(dx: unit * 0.1, dy: unit * 0.08), minimal: minimal, pure: pure)
+            drawLED(&inner, unit: unit, eyes: eyes, color: color, theme: theme, f: f, area: minimal ? area : plateRect(unit).insetBy(dx: unit * 0.1, dy: unit * 0.08), minimal: minimal, pure: pure)
         } else {
             for e in eyes {
                 inner.drawLayer { l in
@@ -229,12 +291,12 @@ enum PetRenderer {
                     }
                     inner.drawLayer { l in
                         l.translateBy(x: jump, y: 0)
-                        l.fill(e, with: fill)
+                        fillEye(l, e, unit: unit, f: f, theme: theme, opacity: f.offline ? 0.55 : 1, fallback: fill)
                         l.blendMode = .destinationOut
                         l.fill(stripes, with: .color(.black))
                     }
                 } else {
-                    inner.fill(e, with: fill)
+                    fillEye(inner, e, unit: unit, f: f, theme: theme, opacity: f.offline ? 0.55 : 1, fallback: fill)
                 }
             }
             // 机甲：每只眼外面套一个瞄准框
@@ -324,7 +386,7 @@ enum PetRenderer {
     // MARK: - 像素 LED
 
     /// 高密度 LED 点阵：眼睛中心最亮、边缘稍暗，背景的灭灯偶尔闪一下
-    private static func drawLED(_ g: inout GraphicsContext, unit: CGFloat, eyes: [Path], color: Color, f: PetFrame, area: CGRect, minimal: Bool, pure: Bool = false) {
+    private static func drawLED(_ g: inout GraphicsContext, unit: CGFloat, eyes: [Path], color: Color, theme: Theme, f: PetFrame, area: CGRect, minimal: Bool, pure: Bool = false) {
         let step = minimal ? max(7, area.height / 44) : unit * 0.052
         let dot = step * 0.74
         let boxes = eyes.map { $0.boundingRect.insetBy(dx: -step, dy: -step) }
@@ -368,9 +430,10 @@ enum PetRenderer {
             l.fill(core, with: .color(color.opacity(0.9 * f.glow)))
             l.fill(mid, with: .color(color.opacity(0.6 * f.glow)))
         }
-        g.fill(edge, with: .color(color.opacity(0.55)))
-        g.fill(mid, with: .color(color.opacity(0.85)))
-        g.fill(core, with: .color(color))
+        let brightness = f.offline ? 0.55 : 1.0
+        fillEye(g, edge, unit: unit, f: f, theme: theme, opacity: brightness * 0.55, fallback: .color(color.opacity(0.55)))
+        fillEye(g, mid, unit: unit, f: f, theme: theme, opacity: brightness * 0.85, fallback: .color(color.opacity(0.85)))
+        fillEye(g, core, unit: unit, f: f, theme: theme, opacity: brightness, fallback: .color(color))
         // 点阵上的高光：左上角的一小块更白
         if Self.sparkleMoods.contains(f.mood), f.open > 0.5 {
             for b in eyes.map(\.boundingRect) {
@@ -382,9 +445,10 @@ enum PetRenderer {
 
     // MARK: - 光环眼
 
-    private static func drawRing(_ g: inout GraphicsContext, unit: CGFloat, f: PetFrame, theme: Theme, minimal: Bool) {
+    private static func drawRing(_ g: inout GraphicsContext, unit: CGFloat, f: PetFrame, theme: Theme, minimal: Bool, pure: Bool) {
         if !minimal { _ = drawPlate(&g, unit: unit, f: f, theme: theme) }
         let eyes = eyePaths(unit: unit, f: f)
+        if !pure { drawAtmosphere(g, mask: platePath(unit, style: .ring), unit: unit, f: f, theme: theme) }
         let ringish: Bool = [.idle, .surprised, .thinking, .worried, .smug, .sleepy, .angry, .annoyed, .bored, .sad, .cry, .excited, .focused, .suspicious, .scared, .confused].contains(f.mood)
         for (i, e) in eyes.enumerated() {
             let outline = ringish ? e.strokedPath(StrokeStyle(lineWidth: unit * 0.06, lineCap: .round, lineJoin: .round)) : e
@@ -392,7 +456,7 @@ enum PetRenderer {
                 l.addFilter(.blur(radius: unit * 0.1))
                 l.fill(outline, with: .color(theme.eye.opacity(0.9 * f.glow)))
             }
-            g.fill(outline, with: .color(theme.eye))
+            fillEye(g, outline, unit: unit, f: f, theme: theme, fallback: .color(theme.eye))
             if ringish && f.open > 0.35 {
                 // 中间的瞳孔点，比眼眶多跟一点视线
                 let c = eyeCenter(unit: unit, f: f, side: i == 0 ? -1 : 1)
@@ -419,7 +483,7 @@ enum PetRenderer {
                 l.addFilter(.blur(radius: unit * 0.12))
                 l.fill(eye, with: .color(theme.eye.opacity(0.8 * f.glow)))
             }
-            g.fill(eye, with: .color(theme.eye))
+            fillEye(g, eye, unit: unit, f: f, theme: theme, fallback: .color(theme.eye))
             return
         }
         g.drawLayer { l in
@@ -428,6 +492,8 @@ enum PetRenderer {
         }
         g.fill(body, with: .radialGradient(Gradient(colors: [theme.plate.opacity(0.85), theme.plate]), center: .zero, startRadius: 0, endRadius: R))
         g.stroke(body, with: .color(theme.eye.opacity(0.6)), lineWidth: unit * 0.02)
+
+        drawAtmosphere(g, mask: body, unit: unit, f: f, theme: theme)
 
         // 外圈 HUD 刻度，慢慢转
         var hud = g
@@ -458,7 +524,7 @@ enum PetRenderer {
             l.addFilter(.blur(radius: unit * 0.12))
             l.fill(eye, with: .color(theme.eye.opacity(0.8 * f.glow)))
         }
-        inner.fill(eye, with: .radialGradient(Gradient(colors: [theme.eye.opacity(0.75), theme.eye]), center: CGPoint(x: gx, y: gy), startRadius: 0, endRadius: eyeR))
+        fillEye(inner, eye, unit: unit, f: f, theme: theme, fallback: .radialGradient(Gradient(colors: [theme.eye.opacity(0.75), theme.eye]), center: CGPoint(x: gx, y: gy), startRadius: 0, endRadius: eyeR))
         if [.idle, .surprised, .thinking, .worried, .smug, .angry, .sleepy, .annoyed, .bored, .sad, .cry, .excited, .focused, .suspicious, .confused].contains(f.mood) && f.open > 0.3 {
             // 虹膜环 + 瞳孔
             var irisCtx = inner
@@ -914,6 +980,8 @@ extension Theme {
     /// 换一个眼睛颜色（纯净版用眼睛闪警示色代替边框）
     func withEye(_ c: Color) -> Theme {
         var t = self
+        t.eye2 = nil
+        t.effect = .none
         t.eye = c
         return t
     }

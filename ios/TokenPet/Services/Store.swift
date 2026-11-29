@@ -58,7 +58,7 @@ final class Store: ObservableObject {
     func buy(_ id: String) async {
         guard busy == nil else { return }
         guard let product = products[id] else {
-            note = String(localized: "暂时买不了，稍后再试")
+            note = String(localized: "暂时买不了，稍后再试", bundle: AppLang.bundle)
             return
         }
         busy = id
@@ -68,21 +68,21 @@ final class Store: ObservableObject {
             switch try await product.purchase() {
             case let .success(result):
                 guard case let .verified(t) = result else {
-                    note = String(localized: "这笔购买没通过系统校验，没有扣款的话请再试一次")
+                    note = String(localized: "这笔购买没通过系统校验，没有扣款的话请再试一次", bundle: AppLang.bundle)
                     return
                 }
                 await t.finish()
                 await refresh()
                 justBought = id
             case .pending:
-                note = String(localized: "等待批准，批准后会自动解锁")
+                note = String(localized: "等待批准，批准后会自动解锁", bundle: AppLang.bundle)
             case .userCancelled:
                 break
             @unknown default:
                 break
             }
         } catch {
-            note = String(localized: "没买成：\(Self.reason(error))")
+            note = String(localized: "没买成：\(Self.reason(error))", bundle: AppLang.bundle)
         }
     }
 
@@ -93,9 +93,9 @@ final class Store: ObservableObject {
         do {
             try await AppStore.sync()
             await refresh()
-            note = skins ? String(localized: "已恢复购买") : String(localized: "这个 Apple 账户下没有找到购买记录")
+            note = skins ? String(localized: "已恢复购买", bundle: AppLang.bundle) : String(localized: "这个 Apple 账户下没有找到购买记录", bundle: AppLang.bundle)
         } catch {
-            note = String(localized: "恢复失败：\(Self.reason(error))")
+            note = String(localized: "恢复失败：\(Self.reason(error))", bundle: AppLang.bundle)
         }
     }
 
@@ -114,22 +114,22 @@ final class Store: ObservableObject {
     static func reason(_ error: Error) -> String {
         if let e = error as? StoreKitError {
             switch e {
-            case .networkError: return String(localized: "网络不通，连上网再试")
-            case .userCancelled: return String(localized: "已取消")
-            case .notAvailableInStorefront: return String(localized: "这个地区的 App Store 暂时买不了")
-            case .notEntitled: return String(localized: "这个 Apple 账户没有这项购买")
-            default: return String(localized: "App Store 暂时出了问题，稍后再试")
+            case .networkError: return String(localized: "网络不通，连上网再试", bundle: AppLang.bundle)
+            case .userCancelled: return String(localized: "已取消", bundle: AppLang.bundle)
+            case .notAvailableInStorefront: return String(localized: "这个地区的 App Store 暂时买不了", bundle: AppLang.bundle)
+            case .notEntitled: return String(localized: "这个 Apple 账户没有这项购买", bundle: AppLang.bundle)
+            default: return String(localized: "App Store 暂时出了问题，稍后再试", bundle: AppLang.bundle)
             }
         }
         if let e = error as? Product.PurchaseError {
             switch e {
-            case .purchaseNotAllowed: return String(localized: "这台设备不允许购买，看看「屏幕使用时间」里的购买限制")
-            case .productUnavailable: return String(localized: "商品暂时下架了，稍后再试")
-            default: return String(localized: "App Store 暂时出了问题，稍后再试")
+            case .purchaseNotAllowed: return String(localized: "这台设备不允许购买，看看「屏幕使用时间」里的购买限制", bundle: AppLang.bundle)
+            case .productUnavailable: return String(localized: "商品暂时下架了，稍后再试", bundle: AppLang.bundle)
+            default: return String(localized: "App Store 暂时出了问题，稍后再试", bundle: AppLang.bundle)
             }
         }
-        if (error as NSError).domain == NSURLErrorDomain { return String(localized: "网络不通，连上网再试") }
-        return String(localized: "App Store 暂时出了问题，稍后再试")
+        if (error as NSError).domain == NSURLErrorDomain { return String(localized: "网络不通，连上网再试", bundle: AppLang.bundle) }
+        return String(localized: "App Store 暂时出了问题，稍后再试", bundle: AppLang.bundle)
     }
 
     /// 调试用：启动参数 -skins.override 1 强制解锁，只在 Debug 编译里生效。

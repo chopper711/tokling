@@ -6,6 +6,11 @@ import WebKit
 struct TokenPetHelperApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
+    init() {
+        // 在读任何文字之前按面板上选的语言设好，菜单栏应用自己的文字（启动中、报错、弹窗按钮）跟着变
+        HelperRunner.applyChosenLanguage(HelperRunner.chosenLanguage())
+    }
+
     var body: some Scene {
         MenuBarExtra {
             PanelView()
@@ -112,6 +117,11 @@ struct PanelWebView: NSViewRepresentable {
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
             let body = message.body as? [String: Any] ?? [:]
             var failure: String?
+            if let lang = body["lang"] as? String {
+                // 面板上改了语言：App 自己的文字下次启动生效，面板网页已经自己刷新了
+                HelperRunner.applyChosenLanguage(lang)
+                return
+            }
             if body["quit"] != nil {
                 NSApp.terminate(nil)
                 return

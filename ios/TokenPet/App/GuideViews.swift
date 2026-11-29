@@ -21,7 +21,7 @@ func openAppSettings(notifications: Bool = false) {
 /// 去哪下载电脑端：有下载地址时给一个分享按钮（发到电脑上打开），没有时只写怎么做
 struct HelperDownloadBlock: View {
     /// 没有下载地址时显示的文字
-    var fallback = String(localized: "在电脑上安装 Tokling 小助手（Mac 和 Windows 都有），装好后它会待在菜单栏或右下角托盘里。")
+    var fallback = String(localized: "在电脑上安装 Tokling 小助手（Mac 和 Windows 都有），装好后它会待在菜单栏或右下角托盘里。", bundle: AppLang.bundle)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -45,13 +45,13 @@ struct TroubleChecklist: View {
 
     private var items: [(String, String, String)] {
         var list: [(String, String, String)] = [
-            ("power", String(localized: "电脑上的 Tokling 小助手开着吗"), String(localized: "Mac 看屏幕顶部菜单栏有没有 Tokling 图标，Windows 看右下角托盘。")),
-            ("wifi", String(localized: "手机和电脑是同一个 Wi-Fi 吗"), String(localized: "手机不能用流量，先关掉 VPN；访客网络不行。")),
-            ("moon.zzz", String(localized: "电脑是不是睡着了"), String(localized: "合上盖子或者锁屏太久，电脑会断网，叫醒它再试。")),
-            ("shield.lefthalf.filled", String(localized: "Windows 防火墙放行了吗"), String(localized: "第一次运行时防火墙会弹窗，要勾「专用网络」并点「允许」。")),
+            ("power", String(localized: "电脑上的 Tokling 小助手开着吗", bundle: AppLang.bundle), String(localized: "Mac 看屏幕顶部菜单栏有没有 Tokling 图标，Windows 看右下角托盘。", bundle: AppLang.bundle)),
+            ("wifi", String(localized: "手机和电脑是同一个 Wi-Fi 吗", bundle: AppLang.bundle), String(localized: "手机不能用流量，先关掉 VPN；访客网络不行。", bundle: AppLang.bundle)),
+            ("moon.zzz", String(localized: "电脑是不是睡着了", bundle: AppLang.bundle), String(localized: "合上盖子或者锁屏太久，电脑会断网，叫醒它再试。", bundle: AppLang.bundle)),
+            ("shield.lefthalf.filled", String(localized: "Windows 防火墙放行了吗", bundle: AppLang.bundle), String(localized: "第一次运行时防火墙会弹窗，要勾「专用网络」并点「允许」。", bundle: AppLang.bundle)),
         ]
         if paired {
-            list.append(("arrow.clockwise.circle", String(localized: "电脑重启后小助手没自动开？"), String(localized: "在电脑的小助手面板里打开「开机自动运行」。")))
+            list.append(("arrow.clockwise.circle", String(localized: "电脑重启后小助手没自动开？", bundle: AppLang.bundle), String(localized: "在电脑的小助手面板里打开「开机自动运行」。", bundle: AppLang.bundle)))
         }
         return list
     }
@@ -158,7 +158,7 @@ struct ConnectionHelpView: View {
                 }
             case .helperTooOld:
                 Section {
-                    HelperDownloadBlock(fallback: String(localized: "在电脑上重新安装最新版的 Tokling 小助手，装好后这里会自己连上。"))
+                    HelperDownloadBlock(fallback: String(localized: "在电脑上重新安装最新版的 Tokling 小助手，装好后这里会自己连上。", bundle: AppLang.bundle))
                 }
             case .phoneTooOld:
                 Section {
@@ -188,8 +188,8 @@ struct ConnectionHelpView: View {
 
     private var headline: String {
         if let issue { return issue.message }
-        if client.state == .searching { return String(localized: "正在局域网里找电脑，还没找到") }
+        if client.state == .searching { return String(localized: "正在局域网里找电脑，还没找到", bundle: AppLang.bundle) }
         if case let .offline(m) = client.state { return m }
-        return String(localized: "电脑已经连上了")
+        return String(localized: "电脑已经连上了", bundle: AppLang.bundle)
     }
 }

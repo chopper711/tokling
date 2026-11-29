@@ -60,6 +60,7 @@ import com.tokenpet.notify.GrowthStore
 import com.tokenpet.notify.Reminders
 import com.tokenpet.notify.Reward
 import com.tokenpet.pet.Accessory
+import com.tokenpet.core.AppLanguage
 import com.tokenpet.pet.Haptics
 import com.tokenpet.pet.Mood
 import com.tokenpet.pet.PetBrain
@@ -366,6 +367,17 @@ private fun SettingsRoot(client: HelperClient, feed: SessionFeed, covered: Boole
             ToggleRow(localized(R.string.settings_screen_dim_from_11_pm_to_7_am), nightDim) { nightDim = it }
             RowDivider()
             ToggleRow(localized(R.string.settings_screen_power_saving_fps), lowPower) { lowPower = it }
+        }
+
+        SheetSection(header = localized(R.string.settings_screen_language)) {
+            PickerRow(
+                localized(R.string.settings_screen_app_language),
+                listOf("auto" to localized(R.string.settings_screen_language_system), "zh" to "简体中文", "en" to "English"),
+                AppLanguage.choice,
+            ) { v ->
+                // 安卓 13 起系统会自己重建页面；更早的版本手动重建，文字才会换过来
+                if (AppLanguage.choose(v)) (context as? android.app.Activity)?.recreate()
+            }
         }
 
         Footnote(

@@ -414,10 +414,10 @@ struct LiveCard: View {
     /// 时长拆成"数字 + 单位"几段，数字大、单位小：2 时 36 分、23 分、40 秒
     static func parts(_ sec: Double) -> [(String, String)] {
         let s = Int(max(0, sec))
-        if s < 60 { return [("\(s)", String(localized: "秒"))] }
-        if s < 3600 { return [("\(s / 60)", String(localized: "分"))] }
+        if s < 60 { return [("\(s)", String(localized: "秒", bundle: AppLang.bundle))] }
+        if s < 3600 { return [("\(s / 60)", String(localized: "分", bundle: AppLang.bundle))] }
         let m = s % 3600 / 60
-        return m == 0 ? [("\(s / 3600)", String(localized: "时"))] : [("\(s / 3600)", String(localized: "时")), ("\(m)", String(localized: "分"))]
+        return m == 0 ? [("\(s / 3600)", String(localized: "时", bundle: AppLang.bundle))] : [("\(s / 3600)", String(localized: "时", bundle: AppLang.bundle)), ("\(m)", String(localized: "分", bundle: AppLang.bundle))]
     }
 }
 
@@ -540,7 +540,7 @@ struct ProviderCard: View {
 
     static func feeText(_ p: ProviderSnapshot) -> String? {
         guard p.kind == "subscription", let m = p.monthlyPriceUSD else { return nil }
-        return m > 0 ? String(localized: "\(Fmt.price(m))/月") : (p.plan == "免费" || p.plan == "Free" ? nil : String(localized: "免费"))
+        return m > 0 ? String(localized: "\(Fmt.price(m))/月", bundle: AppLang.bundle) : (p.plan == "免费" || p.plan == "Free" ? nil : String(localized: "免费", bundle: AppLang.bundle))
     }
 
     let provider: ProviderSnapshot
@@ -982,10 +982,10 @@ struct BalanceBlock: View {
                 if let days = balance.trackedDays, days > 0 {
                     // 余额接口没有“花了多少”，这是小助手按余额下降累计出来的
                     let today = balance.spentToday ?? 0
-                    detailPair(String(localized: "今天花了"), Fmt.money(today, currency: balance.currency), highlight: today > 0)
+                    detailPair(String(localized: "今天花了", bundle: AppLang.bundle), Fmt.money(today, currency: balance.currency), highlight: today > 0)
                     if days >= 2 {
                         let spent = balance.spent30d ?? 0
-                        detailPair(String(localized: "近 \(Int(min(30, days))) 天"), Fmt.money(spent, currency: balance.currency), highlight: spent > 0)
+                        detailPair(String(localized: "近 \(Int(min(30, days))) 天", bundle: AppLang.bundle), Fmt.money(spent, currency: balance.currency), highlight: spent > 0)
                     }
                 }
             }
@@ -1135,11 +1135,11 @@ struct StatusBar: View {
 
     private func statusText(now: Date) -> String {
         switch client.state {
-        case .demo: return client.lightMode ? String(localized: "只看余额 · 点这里连接电脑") : String(localized: "演示数据 · 点这里连接电脑")
-        case .searching: return String(localized: "正在找 \(client.paired.map { Privacy.host($0.name) } ?? String(localized: "computer.fallbackName", defaultValue: "电脑"))…")
+        case .demo: return client.lightMode ? String(localized: "只看余额 · 点这里连接电脑", bundle: AppLang.bundle) : String(localized: "演示数据 · 点这里连接电脑", bundle: AppLang.bundle)
+        case .searching: return String(localized: "正在找 \(client.paired.map { Privacy.host($0.name) } ?? String(localized: "computer.fallbackName", defaultValue: "电脑", bundle: AppLang.bundle))…", bundle: AppLang.bundle)
         case .connected:
             if let i = client.effectiveIssue { return i.short }
-            return String(localized: "\(Fmt.ago(client.snapshot.generatedDate, now: now))更新")
+            return String(localized: "\(Fmt.ago(client.snapshot.generatedDate, now: now))更新", bundle: AppLang.bundle)
         case .offline: return (client.issue ?? .unreachable).short
         }
     }
@@ -1162,19 +1162,19 @@ enum ProviderTrouble: Equatable {
 
     var title: String {
         switch self {
-        case .auth: return String(localized: "登录或 Key 的问题")
-        case .network: return String(localized: "电脑连不上这家服务")
-        case .temporary: return String(localized: "这家服务暂时出问题")
-        case .other: return String(localized: "额度暂时读不到")
+        case .auth: return String(localized: "登录或 Key 的问题", bundle: AppLang.bundle)
+        case .network: return String(localized: "电脑连不上这家服务", bundle: AppLang.bundle)
+        case .temporary: return String(localized: "这家服务暂时出问题", bundle: AppLang.bundle)
+        case .other: return String(localized: "额度暂时读不到", bundle: AppLang.bundle)
         }
     }
 
     var hint: String {
         switch self {
-        case .auth: return String(localized: "到电脑的小助手面板「服务」里处理：重新登录或重新粘贴 Key")
-        case .network: return String(localized: "看看电脑能不能上网、有没有开代理；到电脑的小助手面板「服务」里点刷新")
-        case .temporary: return String(localized: "一般过一会儿自己就好，不用管")
-        case .other: return String(localized: "到电脑的小助手面板「服务」里看看")
+        case .auth: return String(localized: "到电脑的小助手面板「服务」里处理：重新登录或重新粘贴 Key", bundle: AppLang.bundle)
+        case .network: return String(localized: "看看电脑能不能上网、有没有开代理；到电脑的小助手面板「服务」里点刷新", bundle: AppLang.bundle)
+        case .temporary: return String(localized: "一般过一会儿自己就好，不用管", bundle: AppLang.bundle)
+        case .other: return String(localized: "到电脑的小助手面板「服务」里看看", bundle: AppLang.bundle)
         }
     }
 }

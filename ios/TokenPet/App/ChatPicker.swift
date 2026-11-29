@@ -40,9 +40,9 @@ enum ChatProjects {
     /// 一个项目都没有时说什么。picker：小助手按工具分了，就说清楚是这个工具没用过
     static func emptyText(tool: String, picker: Bool) -> String {
         guard picker else {
-            return String(localized: "电脑上还没有能用的项目。在电脑的 Tokling 面板里点「遥控 → 添加文件夹」，或者先在电脑上用一次 Claude Code / Codex。")
+            return String(localized: "电脑上还没有能用的项目。在电脑的 Tokling 面板里点「遥控 → 添加文件夹」，或者先在电脑上用一次 Claude Code / Codex。", bundle: AppLang.bundle)
         }
-        return String(localized: "电脑上还没用 \(ChatText.toolName(tool)) 干过活。先在电脑上用一次，或者在电脑的 Tokling 面板里「遥控 → 添加文件夹」。")
+        return String(localized: "电脑上还没用 \(ChatText.toolName(tool)) 干过活。先在电脑上用一次，或者在电脑的 Tokling 面板里「遥控 → 添加文件夹」。", bundle: AppLang.bundle)
     }
 }
 
@@ -63,14 +63,14 @@ enum ChatModels {
 
     static func effortName(_ e: String) -> String {
         switch e {
-        case "none": String(localized: "不思考")
-        case "minimal": String(localized: "极低")
-        case "low": String(localized: "低")
-        case "medium": String(localized: "中")
-        case "high": String(localized: "高")
-        case "xhigh": String(localized: "很高")
-        case "max": String(localized: "最高")
-        case "ultra": String(localized: "极限")
+        case "none": String(localized: "不思考", bundle: AppLang.bundle)
+        case "minimal": String(localized: "极低", bundle: AppLang.bundle)
+        case "low": String(localized: "低", bundle: AppLang.bundle)
+        case "medium": String(localized: "中", bundle: AppLang.bundle)
+        case "high": String(localized: "高", bundle: AppLang.bundle)
+        case "xhigh": String(localized: "很高", bundle: AppLang.bundle)
+        case "max": String(localized: "最高", bundle: AppLang.bundle)
+        case "ultra": String(localized: "极限", bundle: AppLang.bundle)
         default: e
         }
     }
@@ -105,7 +105,7 @@ enum ChatModels {
 
     /// 胶囊上写什么。list 还没拉到时用 id 顶着
     static func label(_ c: ModelChoice, in list: ControlModelList?) -> String {
-        guard let id = c.model else { return String(localized: "跟电脑上一样") }
+        guard let id = c.model else { return String(localized: "跟电脑上一样", bundle: AppLang.bundle) }
         let name = list?.models.first { $0.id == id }?.name ?? id
         guard let e = c.effort else { return name }
         return "\(name) · \(effortName(e))"
@@ -118,7 +118,7 @@ enum ChatModels {
         guard let id = d?.model ?? list.models.first(where: { $0.isDefault == true })?.id else { return nil }
         let name = list.models.first { $0.id == id }?.name ?? id
         let e = d?.effort.map { " · " + effortName($0) } ?? ""
-        return String(localized: "电脑上现在用 \(name)\(e)")
+        return String(localized: "电脑上现在用 \(name)\(e)", bundle: AppLang.bundle)
     }
 
     /// 对话页胶囊：这次改过的优先，其次是小助手报的当前值，都没有就是跟电脑上一样
@@ -157,12 +157,12 @@ struct AdoptTarget: Hashable {
 }
 
 enum AdoptFlow {
-    static let divider = String(localized: "前面是电脑上的对话")
-    static let confirmTitle = String(localized: "另开一份接着聊？")
-    static let confirmText = String(localized: "电脑上这个窗口还开着。手机上聊的内容不会出现在那个窗口里，会另开一份接着聊，原来的不受影响。")
+    static let divider = String(localized: "前面是电脑上的对话", bundle: AppLang.bundle)
+    static let confirmTitle = String(localized: "另开一份接着聊？", bundle: AppLang.bundle)
+    static let confirmText = String(localized: "电脑上这个窗口还开着。手机上聊的内容不会出现在那个窗口里，会另开一份接着聊，原来的不受影响。", bundle: AppLang.bundle)
 
     /// 发消息前对账时小助手插的那条：后面跟着电脑上后来聊的内容
-    static let laterDivider = String(localized: "下面是电脑上后来聊的")
+    static let laterDivider = String(localized: "下面是电脑上后来聊的", bundle: AppLang.bundle)
 
     /// 点「接着聊」以后怎么走
     enum Plan: Equatable {
@@ -180,15 +180,15 @@ enum AdoptFlow {
     }
 
     // "怎么接着聊？"的文案
-    static let chooseTitle = String(localized: "怎么接着聊？")
-    static let sameTitle = String(localized: "接在原对话上")
-    static let forkTitle = String(localized: "另开一份")
-    static let forkNote = String(localized: "复制一份接着聊，电脑上原来的不受影响，两边各聊各的。")
+    static let chooseTitle = String(localized: "怎么接着聊？", bundle: AppLang.bundle)
+    static let sameTitle = String(localized: "接在原对话上", bundle: AppLang.bundle)
+    static let forkTitle = String(localized: "另开一份", bundle: AppLang.bundle)
+    static let forkNote = String(localized: "复制一份接着聊，电脑上原来的不受影响，两边各聊各的。", bundle: AppLang.bundle)
 
     static func sameNote(clientName: String) -> String {
         // 中文要在字母和汉字之间补空格，单独拼；其他语言走翻译
         guard AppLang.isChinese else {
-            return String(localized: "电脑上要把\(clientName)里的这个对话关掉再重新打开，才看得到手机上聊的。在没关的旧窗口里接着打字，会和手机这边岔开。")
+            return String(localized: "电脑上要把\(clientName)里的这个对话关掉再重新打开，才看得到手机上聊的。在没关的旧窗口里接着打字，会和手机这边岔开。", bundle: AppLang.bundle)
         }
         return "电脑上要把" + joinMixed(clientName, "里的这个对话关掉再重新打开，才看得到手机上聊的。在没关的旧窗口里接着打字，会和手机这边岔开。")
     }
@@ -204,11 +204,11 @@ enum AdoptFlow {
     /// 小助手没给名字（或者 adopt/info 没拉到）时的叫法
     static func clientName(_ info: AdoptInfo?, tool: String) -> String {
         if let n = info?.clientName.trimmingCharacters(in: .whitespaces), !n.isEmpty { return n }
-        return String(localized: "电脑上的 \(AgentTools.name(tool))")
+        return String(localized: "电脑上的 \(AgentTools.name(tool))", bundle: AppLang.bundle)
     }
 
     /// Codex 撞上写锁时弹窗的标题（正文是小助手给的那句话）
-    static let lockedTitle = String(localized: "电脑上正开着这个对话")
+    static let lockedTitle = String(localized: "电脑上正开着这个对话", bundle: AppLang.bundle)
 
     /// adopt 失败后下一步
     enum Next: Equatable {
@@ -269,25 +269,25 @@ enum AdoptFlow {
     static func resumeHint(_ chat: ManagedChat) -> String? {
         guard chat.fromPC, chat.forked != true else { return nil }
         switch (chat.tool, chat.client) {
-        case ("claude", "terminal"): return String(localized: "回到电脑上，退出旧窗口后用 `claude --resume` 重新打开，才看得到手机上聊的")
-        case ("claude", "desktop"): return String(localized: "回到电脑上，在 Claude 桌面端把这个对话关掉再打开，才看得到手机上聊的")
-        case ("claude", "ide"): return String(localized: "回到电脑上，在编辑器里把这个对话关掉再打开，才看得到手机上聊的")
-        case ("codex", "desktop"): return String(localized: "回到电脑上，在 Codex 桌面端重新打开这个对话，才看得到手机上聊的")
+        case ("claude", "terminal"): return String(localized: "回到电脑上，退出旧窗口后用 `claude --resume` 重新打开，才看得到手机上聊的", bundle: AppLang.bundle)
+        case ("claude", "desktop"): return String(localized: "回到电脑上，在 Claude 桌面端把这个对话关掉再打开，才看得到手机上聊的", bundle: AppLang.bundle)
+        case ("claude", "ide"): return String(localized: "回到电脑上，在编辑器里把这个对话关掉再打开，才看得到手机上聊的", bundle: AppLang.bundle)
+        case ("codex", "desktop"): return String(localized: "回到电脑上，在 Codex 桌面端重新打开这个对话，才看得到手机上聊的", bundle: AppLang.bundle)
         case ("antigravity", _):
             // key 是 "antigravity:<会话 id>"，冒号后面就是 agy --conversation 要的 id
             let cmd = AgentTools.resumeCommand(chat.tool)
             let id = chat.key.split(separator: ":", maxSplits: 1).dropFirst().first.map(String.init) ?? ""
-            return String(localized: "回到电脑上，用 `\(id.isEmpty ? cmd : "\(cmd) \(id)")` 接着聊，能看到手机上聊的内容")
+            return String(localized: "回到电脑上，用 `\(id.isEmpty ? cmd : "\(cmd) \(id)")` 接着聊，能看到手机上聊的内容", bundle: AppLang.bundle)
         default:
             let cmd = AgentTools.resumeCommand(chat.tool)
-            return String(localized: "回到电脑上用 `\(cmd)` 能看到手机上聊的内容")
+            return String(localized: "回到电脑上用 `\(cmd)` 能看到手机上聊的内容", bundle: AppLang.bundle)
         }
     }
 
     /// 列表里一行的小注：fork 的说清楚是复制的
     static func originNote(_ chat: ManagedChat) -> String? {
         guard chat.fromPC else { return nil }
-        return chat.forked == true ? String(localized: "复制自电脑上的对话") : String(localized: "电脑上的对话")
+        return chat.forked == true ? String(localized: "复制自电脑上的对话", bundle: AppLang.bundle) : String(localized: "电脑上的对话", bundle: AppLang.bundle)
     }
 }
 
@@ -342,7 +342,7 @@ enum ChatComposer {
 
     /// 模型胶囊上写什么：跟电脑上一样时写"默认模型"
     static func modelLabel(_ c: ModelChoice, in list: ControlModelList?) -> String {
-        guard let id = c.model else { return String(localized: "默认模型") }
+        guard let id = c.model else { return String(localized: "默认模型", bundle: AppLang.bundle) }
         return list?.models.first { $0.id == id }?.name ?? id
     }
 
@@ -372,7 +372,7 @@ enum ChatComposer {
 
     /// 强度胶囊上写什么（前面有个仪表图标，不用再写"强度"）
     static func effortLabel(_ c: ModelChoice, in list: ControlModelList?) -> String {
-        effort(c, in: list).map(ChatModels.effortName) ?? String(localized: "默认强度")
+        effort(c, in: list).map(ChatModels.effortName) ?? String(localized: "默认强度", bundle: AppLang.bundle)
     }
 
     /// 选了强度：跟电脑上一样时把电脑默认的模型定下来（强度只能跟着模型一起传）

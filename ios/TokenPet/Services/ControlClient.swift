@@ -46,14 +46,13 @@ final class ControlClient: ObservableObject {
     private var eventsGen = 0
     /// 手机时间 - 电脑时间，从回复的 Date 头算；封信封时用电脑的时间，批准卡片的倒计时也用它换成手机时间
     private(set) var clockSkew: TimeInterval = 0
-    private let session: URLSession = {
-        let c = URLSessionConfiguration.ephemeral
+    /// 语言改了会换成带新 Accept-Language 的会话
+    private let langSession = AppLang.Session { c in
         c.timeoutIntervalForRequest = 20
         c.timeoutIntervalForResource = 60
         c.waitsForConnectivity = false
-        c.httpAdditionalHeaders = AppLang.headers // 小助手按这个语言出报错、提醒等文字
-        return URLSession(configuration: c)
-    }()
+    }
+    private var session: URLSession { langSession.current }
 
     init(helper: HelperClient) {
         self.helper = helper
@@ -280,7 +279,7 @@ final class ControlClient: ObservableObject {
 
     private func runEnroll(scope: ControlScope) async {
         guard let id = hostId, var req = helper.authorizedRequest("v1/control/enroll") else {
-            lastError = String(localized: "还没连上电脑。确认电脑开着、和手机连着同一个 Wi-Fi，再点一次。")
+            lastError = String(localized: "还没连上电脑。确认电脑开着、和手机连着同一个 Wi-Fi，再点一次。", bundle: AppLang.bundle)
             return
         }
         let upgrading = state == .granted(.approve)
@@ -329,7 +328,7 @@ final class ControlClient: ObservableObject {
         do {
             secret = try ControlCrypto.derive(myPriv: kp.priv, helperPub: helperPub, phonePub: kp.pub)
         } catch {
-            lastError = String(localized: "电脑回的数据手机看不懂，这次没开成。把电脑上的 Tokling 更新到最新版再试。")
+            lastError = String(localized: "电脑回的数据手机看不懂，这次没开成。把电脑上的 Tokling 更新到最新版再试。", bundle: AppLang.bundle)
             return
         }
         if Task.isCancelled { return }
@@ -381,7 +380,7 @@ final class ControlClient: ObservableObject {
             forgetKeys(hostId: id)
             setState(.notGranted)
             stateBeforeEnroll = nil
-            lastError = String(localized: "手机没能把遥控存下来，这次没开成。重启手机后再点一次。")
+            lastError = String(localized: "手机没能把遥控存下来，这次没开成。重启手机后再点一次。", bundle: AppLang.bundle)
             return
         }
         stateBeforeEnroll = nil
@@ -397,7 +396,7 @@ final class ControlClient: ObservableObject {
 
     /// 申请按钮叫什么：已经能批准、在升级时是「升级为可以对话」，其余是「开始设置」
     nonisolated static func retryButton(upgrading: Bool) -> String {
-        upgrading ? String(localized: "「升级为可以对话」") : String(localized: "「开始设置」")
+        upgrading ? String(localized: "「升级为可以对话」", bundle: AppLang.bundle) : String(localized: "「开始设置」", bundle: AppLang.bundle)
     }
 
     /// 申请没成（等过电脑确认之后，或者压根没连上）：说清楚现在怎样、接下来做什么
@@ -405,13 +404,13 @@ final class ControlClient: ObservableObject {
         let btn = retryButton(upgrading: upgrading)
         switch result {
         case "deny":
-            return String(localized: "电脑上点了「拒绝」，这次没开成。要用的话，等一分钟再点\(btn)，然后在电脑上点「允许」。")
+            return String(localized: "电脑上点了「拒绝」，这次没开成。要用的话，等一分钟再点\(btn)，然后在电脑上点「允许」。", bundle: AppLang.bundle)
         case "lost":
-            return String(localized: "等确认时和电脑断开了，这次没开成。确认电脑开着、和手机连着同一个 Wi-Fi，再点\(btn)。")
+            return String(localized: "等确认时和电脑断开了，这次没开成。确认电脑开着、和手机连着同一个 Wi-Fi，再点\(btn)。", bundle: AppLang.bundle)
         case "offline":
-            return String(localized: "连不上电脑。确认电脑开着、Tokling 在运行、和手机连着同一个 Wi-Fi，再点\(btn)。")
+            return String(localized: "连不上电脑。确认电脑开着、Tokling 在运行、和手机连着同一个 Wi-Fi，再点\(btn)。", bundle: AppLang.bundle)
         default:
-            return String(localized: "电脑上的确认框一直没人点，已经作废了。等一分钟再点\(btn)，然后马上去电脑上点「允许」。")
+            return String(localized: "电脑上的确认框一直没人点，已经作废了。等一分钟再点\(btn)，然后马上去电脑上点「允许」。", bundle: AppLang.bundle)
         }
     }
 
@@ -420,18 +419,18 @@ final class ControlClient: ObservableObject {
         let btn = retryButton(upgrading: upgrading)
         switch code {
         case "busy":
-            return String(localized: "电脑上已经有一个确认框在等人点。先到电脑上把它点掉（允许或拒绝都行），再回来点\(btn)。")
+            return String(localized: "电脑上已经有一个确认框在等人点。先到电脑上把它点掉（允许或拒绝都行），再回来点\(btn)。", bundle: AppLang.bundle)
         case "cooldown":
-            return String(localized: "刚才的申请没通过，电脑要求等一分钟才能再申请。倒计时结束后再点\(btn)。")
+            return String(localized: "刚才的申请没通过，电脑要求等一分钟才能再申请。倒计时结束后再点\(btn)。", bundle: AppLang.bundle)
         case "unpaired":
             return nil   // apply 里已经写了配对失效的话，页面也会换成"重新连接电脑"
         case "badRequest":
-            return String(localized: "电脑没听懂这次申请，可能是电脑上的 Tokling 版本和手机对不上。两边都更新到最新版再试。")
+            return String(localized: "电脑没听懂这次申请，可能是电脑上的 Tokling 版本和手机对不上。两边都更新到最新版再试。", bundle: AppLang.bundle)
         default:
             let m = message.trimmingCharacters(in: CharacterSet(charactersIn: "。！，, "))
-            if m.isEmpty { return String(localized: "这次没开成，过一会儿再点\(btn)。") }
+            if m.isEmpty { return String(localized: "这次没开成，过一会儿再点\(btn)。", bundle: AppLang.bundle) }
             // 电脑的原话里已经说了"再试"就不重复
-            return m.contains("再") || m.lowercased().contains("again") ? String(localized: "这次没开成：\(m)。") : String(localized: "这次没开成：\(m)。过一会儿再点\(btn)。")
+            return m.contains("再") || m.lowercased().contains("again") ? String(localized: "这次没开成：\(m)。", bundle: AppLang.bundle) : String(localized: "这次没开成：\(m)。过一会儿再点\(btn)。", bundle: AppLang.bundle)
         }
     }
 
@@ -590,7 +589,7 @@ final class ControlClient: ObservableObject {
 
     /// 拆一条 SSE 的 data（evt 方向的信封 JSON）。control 事件顺手更新授权状态
     func openEvent(_ data: Data, path: String) throws -> ControlEvent {
-        guard let key = loadKey() else { throw ControlError(code: "notGranted", message: String(localized: "这台手机还没开通遥控。到「设置 → 遥控」里点「开始设置」。"), status: 0) }
+        guard let key = loadKey() else { throw ControlError(code: "notGranted", message: String(localized: "这台手机还没开通遥控。到「设置 → 遥控」里点「开始设置」。", bundle: AppLang.bundle), status: 0) }
         let e = try Self.openEvent(data, key: key, path: path)
         if case let .control(enabled, granted) = e.kind { applyControl(enabled: enabled, granted: granted) }
         return e
@@ -598,7 +597,7 @@ final class ControlClient: ObservableObject {
 
     /// 拆长轮询的回复（res 方向的信封）
     func openPoll(_ data: Data, path: String) throws -> ControlPoll {
-        guard let key = loadKey() else { throw ControlError(code: "notGranted", message: String(localized: "这台手机还没开通遥控。到「设置 → 遥控」里点「开始设置」。"), status: 0) }
+        guard let key = loadKey() else { throw ControlError(code: "notGranted", message: String(localized: "这台手机还没开通遥控。到「设置 → 遥控」里点「开始设置」。", bundle: AppLang.bundle), status: 0) }
         let env = try JSONDecoder().decode(ControlEnvelope.self, from: data)
         let plain = try ControlCrypto.open(env, key: key, dir: .res, method: "GET", path: path)
         let p = try JSONDecoder().decode(ControlPoll.self, from: plain)
@@ -632,10 +631,10 @@ final class ControlClient: ObservableObject {
         if !granted {
             if let id = hostId { forgetKeys(hostId: id) }
             setState(enabled ? .notGranted : .off)
-            lastError = String(localized: "电脑上停掉了这台手机的遥控。要继续用，点「开始设置」重新开通。")
+            lastError = String(localized: "电脑上停掉了这台手机的遥控。要继续用，点「开始设置」重新开通。", bundle: AppLang.bundle)
         } else if !enabled {
             setState(.off)
-            lastError = String(localized: "电脑上把遥控关掉了。要继续用，点「开始设置」，电脑上点「允许」就会重新打开。")
+            lastError = String(localized: "电脑上把遥控关掉了。要继续用，点「开始设置」，电脑上点「允许」就会重新打开。", bundle: AppLang.bundle)
         } else if case .off = state {
             Task { await refreshStatus() }
         }
@@ -659,7 +658,7 @@ final class ControlClient: ObservableObject {
         case forgetKey
     }
 
-    static let notAcceptedMessage = String(localized: "电脑这次没接受，再试一次。")
+    static let notAcceptedMessage = String(localized: "电脑这次没接受，再试一次。", bundle: AppLang.bundle)
 
     /// badEnvelope 才复核；复核请求自己回 badEnvelope 不再复核（防递归），照原逻辑处理
     nonisolated static func onFailure(code: String?, verifying: Bool) -> FailureStep {
@@ -695,7 +694,7 @@ final class ControlClient: ObservableObject {
         var retried = false
         while true {
             guard let keyData = loadKeyData() else {
-                let e = ControlError(code: "notGranted", message: String(localized: "这台手机还没开通遥控。到「设置 → 遥控」里点「开始设置」。"), status: 0)
+                let e = ControlError(code: "notGranted", message: String(localized: "这台手机还没开通遥控。到「设置 → 遥控」里点「开始设置」。", bundle: AppLang.bundle), status: 0)
                 apply(e)
                 throw e
             }
@@ -713,7 +712,7 @@ final class ControlClient: ObservableObject {
             } catch let e as ControlError {
                 throw e
             } catch {
-                throw ControlError(code: nil, message: String(localized: "连不上电脑。确认电脑开着、和手机连着同一个 Wi-Fi，再试一次。"), status: 0)
+                throw ControlError(code: nil, message: String(localized: "连不上电脑。确认电脑开着、和手机连着同一个 Wi-Fi，再试一次。", bundle: AppLang.bundle), status: 0)
             }
             let prevSkew = clockSkew
             noteClock(http)
@@ -723,7 +722,7 @@ final class ControlClient: ObservableObject {
                     let out = try ControlCrypto.open(env, key: key, dir: .res, method: method, path: path)
                     return try JSONDecoder().decode(T.self, from: out)
                 } catch {
-                    throw ControlError(code: nil, message: String(localized: "手机看不懂电脑的回复，可能是电脑上的 Tokling 版本和手机对不上。两边都更新到最新版再试。"), status: http.statusCode)
+                    throw ControlError(code: nil, message: String(localized: "手机看不懂电脑的回复，可能是电脑上的 Tokling 版本和手机对不上。两边都更新到最新版再试。", bundle: AppLang.bundle), status: http.statusCode)
                 }
             }
             let e = ControlError.parse(status: http.statusCode, data: data)
@@ -758,7 +757,7 @@ final class ControlClient: ObservableObject {
             cancelEnroll()
             setState(.unsupported)
             pairingLost = true
-            lastError = String(localized: "电脑那边已经不认这台手机了，要重新连接电脑")
+            lastError = String(localized: "电脑那边已经不认这台手机了，要重新连接电脑", bundle: AppLang.bundle)
         case "notGranted", "badEnvelope":
             if let id = hostId { forgetKeys(hostId: id) }
             // 申请中只改"申请结束后要回到的状态"：密钥已经没了，被拒也回不到旧授权
@@ -766,12 +765,12 @@ final class ControlClient: ObservableObject {
             lastError = e.message
         case "notEnabled":
             if !isEnrolling { setState(.off) }
-            lastError = String(localized: "电脑上把遥控关掉了。要继续用，点「开始设置」，电脑上点「允许」就会重新打开。")
+            lastError = String(localized: "电脑上把遥控关掉了。要继续用，点「开始设置」，电脑上点「允许」就会重新打开。", bundle: AppLang.bundle)
         case "scopeTooLow":
             if !isEnrolling { setState(.granted(.approve)) }
-            lastError = String(localized: "现在只能批准，不能在手机上发起对话。点「升级为可以对话」，电脑上点「允许」就行。")
+            lastError = String(localized: "现在只能批准，不能在手机上发起对话。点「升级为可以对话」，电脑上点「允许」就行。", bundle: AppLang.bundle)
         case "expired":
-            lastError = String(localized: "手机和电脑的时间对不上。到手机和电脑的系统设置里打开「自动设置时间」，再试一次。")
+            lastError = String(localized: "手机和电脑的时间对不上。到手机和电脑的系统设置里打开「自动设置时间」，再试一次。", bundle: AppLang.bundle)
         default:
             break
         }

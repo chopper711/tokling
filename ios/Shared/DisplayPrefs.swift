@@ -15,12 +15,12 @@ enum DisplayPrefs {
         return Int(showUsed ? u : 100 - u)
     }
 
-    static var unit: String { showUsed ? String(localized: "% 已用") : String(localized: "% 剩余") }
+    static var unit: String { showUsed ? String(localized: "% 已用", bundle: AppLang.bundle) : String(localized: "% 剩余", bundle: AppLang.bundle) }
 
     /// 重置时间："2 小时 31 分后重置" 或 "15:20 重置"（不是今天带上明天 / 周几）
     static func reset(_ date: Date?, now: Date = Date(), short: Bool = false) -> String {
         guard let date else { return "" }
-        if resetClock { return date <= now ? String(localized: "即将重置") : String(localized: "\(Fmt.clock(date, now: now)) 重置") }
+        if resetClock { return date <= now ? String(localized: "即将重置", bundle: AppLang.bundle) : String(localized: "\(Fmt.clock(date, now: now)) 重置", bundle: AppLang.bundle) }
         return short ? Fmt.resetShort(date, now: now) : Fmt.resetIn(date, now: now)
     }
 }

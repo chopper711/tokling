@@ -136,8 +136,8 @@ struct ControlSettingsView: View {
         switch page {
         case .pairingLost:
             Section {
-                notice(String(localized: "和电脑断开了配对"), icon: "link.badge.plus",
-                       String(localized: "电脑那边已经不认这台手机了（可能在电脑上删掉了它，或者重装过 Tokling）。重新连接一次电脑就好。"))
+                notice(String(localized: "和电脑断开了配对", bundle: AppLang.bundle), icon: "link.badge.plus",
+                       String(localized: "电脑那边已经不认这台手机了（可能在电脑上删掉了它，或者重装过 Tokling）。重新连接一次电脑就好。", bundle: AppLang.bundle))
                 NavigationLink {
                     PairingView(client: client.helperClient)
                 } label: {
@@ -146,8 +146,8 @@ struct ControlSettingsView: View {
             }
         case .offline:
             Section {
-                notice(String(localized: "现在连不上电脑"), icon: "wifi.exclamationmark",
-                       String(localized: "确认电脑开着、Tokling 在运行，手机和电脑连着同一个 Wi-Fi。连上后这里会自动显示。"))
+                notice(String(localized: "现在连不上电脑", bundle: AppLang.bundle), icon: "wifi.exclamationmark",
+                       String(localized: "确认电脑开着、Tokling 在运行，手机和电脑连着同一个 Wi-Fi。连上后这里会自动显示。", bundle: AppLang.bundle))
                 Button("再连一次") {
                     Haptics.shared.button()
                     Task {
@@ -158,9 +158,9 @@ struct ControlSettingsView: View {
             }
         case .outdated:
             Section {
-                notice(String(localized: "电脑上的 Tokling 太旧了"), icon: "arrow.down.circle",
+                notice(String(localized: "电脑上的 Tokling 太旧了", bundle: AppLang.bundle), icon: "arrow.down.circle",
                        client.helperClient.snapshot.helperNotice
-                        ?? String(localized: "这个版本还不能遥控。在电脑上装最新版的 Tokling，装好后回到这里会自动显示。"))
+                        ?? String(localized: "这个版本还不能遥控。在电脑上装最新版的 Tokling，装好后回到这里会自动显示。", bundle: AppLang.bundle))
                 Button("装好了，再检查一次") {
                     Haptics.shared.button()
                     Task { await client.refreshStatus() }
@@ -170,8 +170,8 @@ struct ControlSettingsView: View {
             startPage
         case .switchOn:
             Section {
-                notice(String(localized: "先在电脑上打开遥控"), icon: "desktopcomputer",
-                       String(localized: "电脑上还没打开遥控。点电脑菜单栏（Windows 是右下角托盘）的 Tokling 图标，打开「遥控」开关，这里会自动继续。"))
+                notice(String(localized: "先在电脑上打开遥控", bundle: AppLang.bundle), icon: "desktopcomputer",
+                       String(localized: "电脑上还没打开遥控。点电脑菜单栏（Windows 是右下角托盘）的 Tokling 图标，打开「遥控」开关，这里会自动继续。", bundle: AppLang.bundle))
                 HStack(spacing: 8) {
                     ProgressView()
                     Text("正在等电脑…").foregroundStyle(.secondary)
@@ -199,12 +199,12 @@ struct ControlSettingsView: View {
     private var startPage: some View {
         Group {
             Section {
-                notice(String(localized: "在手机上指挥电脑里的 AI"), icon: "iphone.and.arrow.forward",
-                       String(localized: "电脑上的 Claude Code、Codex 或 Antigravity 要运行命令、改文件时，手机上点一下就能批准；也可以直接在手机上让它们干活。"))
+                notice(String(localized: "在手机上指挥电脑里的 AI", bundle: AppLang.bundle), icon: "iphone.and.arrow.forward",
+                       String(localized: "电脑上的 Claude Code、Codex 或 Antigravity 要运行命令、改文件时，手机上点一下就能批准；也可以直接在手机上让它们干活。", bundle: AppLang.bundle))
                 Text(GuideText.approvalNeedsApp).font(.footnote).foregroundStyle(.secondary)
             }
             Section {
-                primaryEnroll(String(localized: "开始设置"), scope: .full)
+                primaryEnroll(String(localized: "开始设置", bundle: AppLang.bundle), scope: .full)
                 Text("点了之后，电脑屏幕上会弹出一个确认框，在电脑上点「允许」就好。")
                     .font(.footnote).foregroundStyle(.secondary)
                 if cancelledHint { cancelledText }
@@ -251,9 +251,9 @@ struct ControlSettingsView: View {
     private var approvePage: some View {
         Group {
             Section {
-                notice(String(localized: "现在只能批准"), icon: "checkmark.shield",
-                       String(localized: "电脑上的 AI 要运行命令、改文件时，手机上能点同意或拒绝；但还不能在手机上发起对话。升级一下就可以。"))
-                primaryEnroll(String(localized: "升级为可以对话"), scope: .full)
+                notice(String(localized: "现在只能批准", bundle: AppLang.bundle), icon: "checkmark.shield",
+                       String(localized: "电脑上的 AI 要运行命令、改文件时，手机上能点同意或拒绝；但还不能在手机上发起对话。升级一下就可以。", bundle: AppLang.bundle))
+                primaryEnroll(String(localized: "升级为可以对话", bundle: AppLang.bundle), scope: .full)
                 Text("点了之后电脑上会弹出确认框，点「允许」就好。")
                     .font(.footnote).foregroundStyle(.secondary)
                 if cancelledHint { cancelledText }
@@ -326,8 +326,8 @@ struct ControlSettingsView: View {
 
     private func statusSection(_ scope: ControlScope) -> some View {
         Section {
-            LabeledContent(String(localized: "状态"), value: feed.connected ? String(localized: "已连上") : String(localized: "正在连…"))
-            LabeledContent(String(localized: "能做什么"), value: scope == .full ? String(localized: "批准和对话") : String(localized: "只能批准"))
+            LabeledContent(String(localized: "状态", bundle: AppLang.bundle), value: feed.connected ? String(localized: "已连上", bundle: AppLang.bundle) : String(localized: "正在连…", bundle: AppLang.bundle))
+            LabeledContent(String(localized: "能做什么", bundle: AppLang.bundle), value: scope == .full ? String(localized: "批准和对话", bundle: AppLang.bundle) : String(localized: "只能批准", bundle: AppLang.bundle))
         } footer: {
             Text(GuideText.approvalNeedsApp)
         }
@@ -388,7 +388,7 @@ struct ControlSettingsView: View {
             } label: {
                 HStack(spacing: 8) {
                     if requesting == scope { ProgressView().tint(.white) }
-                    Text(left.map { String(localized: "\($0) 秒后可以再试") } ?? title).fontWeight(.semibold).monospacedDigit()
+                    Text(left.map { String(localized: "\($0) 秒后可以再试", bundle: AppLang.bundle) } ?? title).fontWeight(.semibold).monospacedDigit()
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 6)
@@ -419,18 +419,18 @@ struct ControlSettingsView: View {
     private static let toolRows: [(id: String, name: String)] = AgentTools.all.map { ($0, AgentTools.name($0)) }
 
     static func toolLine(name: String, info: ToolInfo?) -> String {
-        guard let info, info.installed else { return String(localized: "\(name)：没装") }
+        guard let info, info.installed else { return String(localized: "\(name)：没装", bundle: AppLang.bundle) }
         if let v = info.version, !v.isEmpty { return "\(name) \(v)" }
-        return String(localized: "\(name) 已装")
+        return String(localized: "\(name) 已装", bundle: AppLang.bundle)
     }
 
     /// 设置页入口右侧的状态文字
     static func summary(_ state: ControlClient.State, connected: Bool) -> String {
         switch state {
         case .unsupported: ""  // 连不上电脑时入口也在，右边不写字
-        case .off, .notGranted: String(localized: "未开通")
-        case .enrolling: String(localized: "等电脑上点允许…")
-        case .granted(let s): connected ? (s == .full ? String(localized: "可以对话") : String(localized: "只能批准")) : String(localized: "正在连…")
+        case .off, .notGranted: String(localized: "未开通", bundle: AppLang.bundle)
+        case .enrolling: String(localized: "等电脑上点允许…", bundle: AppLang.bundle)
+        case .granted(let s): connected ? (s == .full ? String(localized: "可以对话", bundle: AppLang.bundle) : String(localized: "只能批准", bundle: AppLang.bundle)) : String(localized: "正在连…", bundle: AppLang.bundle)
         }
     }
 }
@@ -465,17 +465,17 @@ struct ControlGuideCard: View {
 
     private var description: String {
         switch card {
-        case .upgrade: String(localized: "现在只能批准。升级后可以直接在手机上让电脑里的 Claude Code、Codex 或 Antigravity 干活。")
-        case .waiting: String(localized: "等电脑上点允许…电脑屏幕上弹出了确认框，点进来看要核对的数字。")
-        default: String(localized: "电脑上的 AI 要运行命令、改文件时在手机上批准，也可以直接在手机上让它干活。")
+        case .upgrade: String(localized: "现在只能批准。升级后可以直接在手机上让电脑里的 Claude Code、Codex 或 Antigravity 干活。", bundle: AppLang.bundle)
+        case .waiting: String(localized: "等电脑上点允许…电脑屏幕上弹出了确认框，点进来看要核对的数字。", bundle: AppLang.bundle)
+        default: String(localized: "电脑上的 AI 要运行命令、改文件时在手机上批准，也可以直接在手机上让它干活。", bundle: AppLang.bundle)
         }
     }
 
     private var buttonTitle: String {
         switch card {
-        case .upgrade: String(localized: "升级为可以对话")
-        case .waiting: String(localized: "看核对数字")
-        default: String(localized: "开始设置")
+        case .upgrade: String(localized: "升级为可以对话", bundle: AppLang.bundle)
+        case .waiting: String(localized: "看核对数字", bundle: AppLang.bundle)
+        default: String(localized: "开始设置", bundle: AppLang.bundle)
         }
     }
 }

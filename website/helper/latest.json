@@ -1,6 +1,6 @@
 {
-  "version": "0.2.0",
-  "notes": "首发版本 / First release",
-  "mac": "https://github.com/chopper711/tokling/releases/download/v0.2.0/TokenPet-Helper-0.2.0.dmg",
-  "win": "https://github.com/chopper711/tokling/releases/download/v0.2.0/TokenPet-Windows-0.2.0.zip"
+  "version": "0.3.0",
+  "notes": "可以手动选界面语言（跟随系统 / 简体中文 / English） / Choose the interface language manually (System / 简体中文 / English)",
+  "mac": "https://github.com/chopper711/tokling/releases/download/v0.3.0/Tokling-Helper-0.3.0.dmg",
+  "win": "https://github.com/chopper711/tokling/releases/download/v0.3.0/Tokling-Windows-0.3.0.zip"
 }

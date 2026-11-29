@@ -275,6 +275,9 @@
     <string name="settings_screen_alerts">"提醒"</string>
     <string name="settings_screen_used_up">"用光"</string>
     <string name="settings_screen_intensity">"强度"</string>
+    <string name="settings_screen_language">"语言"</string>
+    <string name="settings_screen_app_language">"界面语言"</string>
+    <string name="settings_screen_language_system">"跟随系统"</string>
     <string name="settings_screen_always_on">"常亮"</string>
     <string name="settings_screen_unlocked">"已解锁"</string>
     <string name="settings_screen_paired">"已配对"</string>

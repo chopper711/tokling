@@ -118,52 +118,52 @@ enum SessionText {
         switch s.state {
         case "needsAction":
             switch s.need {
-            case "choice": return String(localized: "在问你问题")
-            case "reply": return String(localized: "可能在等你回复")
-            default: return s.isGuess ? String(localized: "可能在等你批准") : String(localized: "等你批准")
+            case "choice": return String(localized: "在问你问题", bundle: AppLang.bundle)
+            case "reply": return String(localized: "可能在等你回复", bundle: AppLang.bundle)
+            default: return s.isGuess ? String(localized: "可能在等你批准", bundle: AppLang.bundle) : String(localized: "等你批准", bundle: AppLang.bundle)
             }
-        case "failed": return s.last?.reason.map { String(localized: "停了：\($0)") } ?? String(localized: "停了")
-        case "stalled": return String(localized: "很久没动静，可能卡住了")
+        case "failed": return s.last?.reason.map { String(localized: "停了：\($0)", bundle: AppLang.bundle) } ?? String(localized: "停了", bundle: AppLang.bundle)
+        case "stalled": return String(localized: "很久没动静，可能卡住了", bundle: AppLang.bundle)
         case "idle":
             switch s.last?.outcome {
-            case "done": return String(localized: "完成")
-            case "aborted": return String(localized: "被中断")
-            case "failed": return String(localized: "出错停了")
-            default: return String(localized: "空闲")
+            case "done": return String(localized: "完成", bundle: AppLang.bundle)
+            case "aborted": return String(localized: "被中断", bundle: AppLang.bundle)
+            case "failed": return String(localized: "出错停了", bundle: AppLang.bundle)
+            default: return String(localized: "空闲", bundle: AppLang.bundle)
             }
-        case "gone": return String(localized: "已关闭")
+        case "gone": return String(localized: "已关闭", bundle: AppLang.bundle)
         default:
             switch s.phase {
-            case "thinking": return String(localized: "思考中")
-            case "writing": return String(localized: "写回复")
-            case "compacting": return String(localized: "整理记忆")
-            case "retrying": return String(localized: "接口报错，重试中")
-            case "subagent": return String(localized: "子任务在跑")
+            case "thinking": return String(localized: "思考中", bundle: AppLang.bundle)
+            case "writing": return String(localized: "写回复", bundle: AppLang.bundle)
+            case "compacting": return String(localized: "整理记忆", bundle: AppLang.bundle)
+            case "retrying": return String(localized: "接口报错，重试中", bundle: AppLang.bundle)
+            case "subagent": return String(localized: "子任务在跑", bundle: AppLang.bundle)
             case "tool": return action(s.action)
-            default: return String(localized: "进行中")
+            default: return String(localized: "进行中", bundle: AppLang.bundle)
             }
         }
     }
 
     static func action(_ a: SessionAction?) -> String {
-        guard let a else { return String(localized: "用工具") }
+        guard let a else { return String(localized: "用工具", bundle: AppLang.bundle) }
         if let s = a.summary, !s.isEmpty { return s }
         switch a.kind {
-        case "shell": return String(localized: "跑命令")
-        case "edit": return String(localized: "改文件")
-        case "read": return String(localized: "读文件")
-        case "search": return String(localized: "搜索")
-        case "web": return String(localized: "查网页")
-        case "agent": return String(localized: "派子任务")
-        default: return a.name.hasPrefix("mcp") || a.name.count > 16 ? String(localized: "用工具") : a.name
+        case "shell": return String(localized: "跑命令", bundle: AppLang.bundle)
+        case "edit": return String(localized: "改文件", bundle: AppLang.bundle)
+        case "read": return String(localized: "读文件", bundle: AppLang.bundle)
+        case "search": return String(localized: "搜索", bundle: AppLang.bundle)
+        case "web": return String(localized: "查网页", bundle: AppLang.bundle)
+        case "agent": return String(localized: "派子任务", bundle: AppLang.bundle)
+        default: return a.name.hasPrefix("mcp") || a.name.count > 16 ? String(localized: "用工具", bundle: AppLang.bundle) : a.name
         }
     }
 
     static func duration(_ sec: Double) -> String {
         let s = Int(max(0, sec))
-        if s < 60 { return String(localized: "\(s) 秒") }
-        if s < 3600 { return s % 60 >= 10 && s < 600 ? String(localized: "\(s / 60) 分 \(s % 60) 秒") : String(localized: "\(s / 60) 分") }
-        return String(localized: "\(s / 3600) 小时 \(s % 3600 / 60) 分")
+        if s < 60 { return String(localized: "\(s) 秒", bundle: AppLang.bundle) }
+        if s < 3600 { return s % 60 >= 10 && s < 600 ? String(localized: "\(s / 60) 分 \(s % 60) 秒", bundle: AppLang.bundle) : String(localized: "\(s / 60) 分", bundle: AppLang.bundle) }
+        return String(localized: "\(s / 3600) 小时 \(s % 3600 / 60) 分", bundle: AppLang.bundle)
     }
 
     static func clock(_ sec: Double) -> String {
@@ -183,15 +183,15 @@ enum SessionText {
     /// 事件流水里的短名
     static func event(_ t: String) -> String {
         switch t {
-        case "started": return String(localized: "开工")
-        case "done": return String(localized: "完成")
-        case "aborted": return String(localized: "中断")
-        case "failed": return String(localized: "出错")
-        case "needsAction": return String(localized: "等你")
-        case "resolved": return String(localized: "继续")
-        case "stalled": return String(localized: "卡住?")
-        case "resumed": return String(localized: "event.resumed", defaultValue: "恢复") // 和按钮“恢复”分开翻译
-        case "ended": return String(localized: "event.ended", defaultValue: "关闭") // 和按钮“关闭”分开翻译
+        case "started": return String(localized: "开工", bundle: AppLang.bundle)
+        case "done": return String(localized: "完成", bundle: AppLang.bundle)
+        case "aborted": return String(localized: "中断", bundle: AppLang.bundle)
+        case "failed": return String(localized: "出错", bundle: AppLang.bundle)
+        case "needsAction": return String(localized: "等你", bundle: AppLang.bundle)
+        case "resolved": return String(localized: "继续", bundle: AppLang.bundle)
+        case "stalled": return String(localized: "卡住?", bundle: AppLang.bundle)
+        case "resumed": return String(localized: "event.resumed", defaultValue: "恢复", bundle: AppLang.bundle) // 和按钮“恢复”分开翻译
+        case "ended": return String(localized: "event.ended", defaultValue: "关闭", bundle: AppLang.bundle) // 和按钮“关闭”分开翻译
         default: return t
         }
     }
@@ -200,9 +200,9 @@ enum SessionText {
     static func eventDetail(_ e: SessionEvent) -> String? {
         let s = e.session
         switch e.type {
-        case "done", "aborted": return s.last.map { String(localized: "用时 \(duration($0.durationSec))") }
+        case "done", "aborted": return s.last.map { String(localized: "用时 \(duration($0.durationSec))", bundle: AppLang.bundle) }
         case "failed": return s.last?.reason
-        case "needsAction": return s.need == "permission" ? String(localized: "批准：\(action(s.action))") : phase(s)
+        case "needsAction": return s.need == "permission" ? String(localized: "批准：\(action(s.action))", bundle: AppLang.bundle) : phase(s)
         case "started", "resolved", "resumed": return s.state == "working" ? phase(s) : nil
         default: return nil
         }
@@ -223,13 +223,13 @@ enum SessionText {
 
     static func kindName(_ kind: String) -> String {
         switch kind {
-        case "read": return String(localized: "读文件")
-        case "edit": return String(localized: "改文件")
-        case "shell": return String(localized: "跑命令")
-        case "search": return String(localized: "搜索")
-        case "web": return String(localized: "查网页")
-        case "agent": return String(localized: "子任务")
-        default: return String(localized: "工具")
+        case "read": return String(localized: "读文件", bundle: AppLang.bundle)
+        case "edit": return String(localized: "改文件", bundle: AppLang.bundle)
+        case "shell": return String(localized: "跑命令", bundle: AppLang.bundle)
+        case "search": return String(localized: "搜索", bundle: AppLang.bundle)
+        case "web": return String(localized: "查网页", bundle: AppLang.bundle)
+        case "agent": return String(localized: "子任务", bundle: AppLang.bundle)
+        default: return String(localized: "工具", bundle: AppLang.bundle)
         }
     }
 }

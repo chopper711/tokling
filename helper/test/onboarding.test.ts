@@ -109,6 +109,8 @@ function host(providers: Partial<ProviderSnapshot>[] | null, tools: Record<strin
     lastRefreshAt: () => 0,
     refreshMinutes: () => 10,
     activeRefreshMinutes: () => 10,
+    lang: () => "auto",
+    setLang: () => {},
     setRefreshMinutes: () => {},
     refreshNow: async () => null,
     newPairCode: () => "123456",

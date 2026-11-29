@@ -114,10 +114,10 @@ struct Snapshot: Codable, Equatable, Hashable {
     /// 电脑上的小助手该不该更新：太旧了用不了新功能，或者小助手自己查到了新版本。不用提示时为空
     var helperNotice: String? {
         guard let v = helperVersion, Self.compareVersions(v, Self.minHelperVersion) >= 0 else {
-            return String(localized: "电脑上的小助手版本太旧，有些功能用不了。请在电脑上装新版小助手。")
+            return String(localized: "电脑上的小助手版本太旧，有些功能用不了。请在电脑上装新版小助手。", bundle: AppLang.bundle)
         }
         if let u = helperUpdate {
-            return String(localized: "小助手有新版本 \(u.version)，在电脑的菜单栏（Windows 在右下角托盘）打开小助手，点“下载”。")
+            return String(localized: "小助手有新版本 \(u.version)，在电脑的菜单栏（Windows 在右下角托盘）打开小助手，点“下载”。", bundle: AppLang.bundle)
         }
         return nil
     }
@@ -191,7 +191,7 @@ enum Fmt {
     static func modelName(_ id: String) -> String {
         let raw = id.split(separator: "/").last.map(String.init) ?? id
         let m = raw.lowercased()
-        guard !m.isEmpty, m != "unknown" else { return String(localized: "未知模型") }
+        guard !m.isEmpty, m != "unknown" else { return String(localized: "未知模型", bundle: AppLang.bundle) }
         let parts = m.split(separator: "-").map(String.init)
         func cap(_ s: String) -> String { s.prefix(1).uppercased() + s.dropFirst() }
         if parts.first == "claude" {
@@ -215,7 +215,7 @@ enum Fmt {
     }
 
     /// "7769 万 token" / "77.7M tokens"
-    static func tokenCount(_ n: Double) -> String { String(localized: "\(tokens(n)) token") }
+    static func tokenCount(_ n: Double) -> String { String(localized: "\(tokens(n)) token", bundle: AppLang.bundle) }
 
     /// 月费：整数不带小数（$20、$100），有零头才带（$19.99）
     static func price(_ n: Double) -> String {
@@ -239,33 +239,33 @@ enum Fmt {
     static func resetIn(_ date: Date?, now: Date = Date()) -> String {
         guard let date else { return "" }
         let s = Int(date.timeIntervalSince(now))
-        if s <= 0 { return String(localized: "即将重置") }
+        if s <= 0 { return String(localized: "即将重置", bundle: AppLang.bundle) }
         let d = s / 86400, h = (s % 86400) / 3600, m = (s % 3600) / 60
-        if d > 0 { return h > 0 ? String(localized: "\(d) 天 \(h) 小时后重置") : String(localized: "\(d) 天后重置") }
-        if h > 0 { return String(localized: "\(h) 小时 \(m) 分后重置") }
-        return String(localized: "\(max(m, 1)) 分钟后重置")
+        if d > 0 { return h > 0 ? String(localized: "\(d) 天 \(h) 小时后重置", bundle: AppLang.bundle) : String(localized: "\(d) 天后重置", bundle: AppLang.bundle) }
+        if h > 0 { return String(localized: "\(h) 小时 \(m) 分后重置", bundle: AppLang.bundle) }
+        return String(localized: "\(max(m, 1)) 分钟后重置", bundle: AppLang.bundle)
     }
 
     /// 离某个时间还有多久："2 小时 31 分" / "3 天 4 小时"
     static func remaining(_ date: Date?, now: Date = Date()) -> String {
         guard let date else { return "" }
         let s = Int(date.timeIntervalSince(now))
-        if s <= 0 { return String(localized: "即将重置") }
+        if s <= 0 { return String(localized: "即将重置", bundle: AppLang.bundle) }
         let d = s / 86400, h = (s % 86400) / 3600, m = (s % 3600) / 60
-        if d > 0 { return h > 0 ? String(localized: "\(d) 天 \(h) 小时") : String(localized: "\(d) 天") }
-        if h > 0 { return String(localized: "\(h) 小时 \(m) 分") }
-        return String(localized: "\(max(m, 1)) 分钟")
+        if d > 0 { return h > 0 ? String(localized: "\(d) 天 \(h) 小时", bundle: AppLang.bundle) : String(localized: "\(d) 天", bundle: AppLang.bundle) }
+        if h > 0 { return String(localized: "\(h) 小时 \(m) 分", bundle: AppLang.bundle) }
+        return String(localized: "\(max(m, 1)) 分钟", bundle: AppLang.bundle)
     }
 
     /// 紧凑版："2时31分" / "3天4时"
     static func resetShort(_ date: Date?, now: Date = Date()) -> String {
         guard let date else { return "" }
         let s = Int(date.timeIntervalSince(now))
-        if s <= 0 { return String(localized: "即将重置") }
+        if s <= 0 { return String(localized: "即将重置", bundle: AppLang.bundle) }
         let d = s / 86400, h = (s % 86400) / 3600, m = (s % 3600) / 60
-        if d > 0 { return String(localized: "\(d)天\(h)时后") }
-        if h > 0 { return String(localized: "\(h)时\(m)分后") }
-        return String(localized: "\(max(m, 1))分后")
+        if d > 0 { return String(localized: "\(d)天\(h)时后", bundle: AppLang.bundle) }
+        if h > 0 { return String(localized: "\(h)时\(m)分后", bundle: AppLang.bundle) }
+        return String(localized: "\(max(m, 1))分后", bundle: AppLang.bundle)
     }
 
     /// "15:20"，不是今天就带上"明天"/"周三"
@@ -273,18 +273,18 @@ enum Fmt {
         let cal = Calendar.current
         let hm = String(format: "%d:%02d", cal.component(.hour, from: date), cal.component(.minute, from: date))
         if cal.isDate(date, inSameDayAs: now) { return hm }
-        if let t = cal.date(byAdding: .day, value: 1, to: now), cal.isDate(date, inSameDayAs: t) { return String(localized: "明天 \(hm)") }
-        let wd = [String(localized: "周日"), String(localized: "周一"), String(localized: "周二"), String(localized: "周三"),
-                  String(localized: "周四"), String(localized: "周五"), String(localized: "周六")][cal.component(.weekday, from: date) - 1]
+        if let t = cal.date(byAdding: .day, value: 1, to: now), cal.isDate(date, inSameDayAs: t) { return String(localized: "明天 \(hm)", bundle: AppLang.bundle) }
+        let wd = [String(localized: "周日", bundle: AppLang.bundle), String(localized: "周一", bundle: AppLang.bundle), String(localized: "周二", bundle: AppLang.bundle), String(localized: "周三", bundle: AppLang.bundle),
+                  String(localized: "周四", bundle: AppLang.bundle), String(localized: "周五", bundle: AppLang.bundle), String(localized: "周六", bundle: AppLang.bundle)][cal.component(.weekday, from: date) - 1]
         return wd + " " + hm
     }
 
     static func ago(_ date: Date?, now: Date = Date()) -> String {
         guard let date else { return "" }
         let s = Int(now.timeIntervalSince(date))
-        if s < 60 { return String(localized: "刚刚") }
-        if s < 3600 { return String(localized: "\(s / 60) 分钟前") }
-        return String(localized: "\(s / 3600) 小时前")
+        if s < 60 { return String(localized: "刚刚", bundle: AppLang.bundle) }
+        if s < 3600 { return String(localized: "\(s / 60) 分钟前", bundle: AppLang.bundle) }
+        return String(localized: "\(s / 3600) 小时前", bundle: AppLang.bundle)
     }
 }
 

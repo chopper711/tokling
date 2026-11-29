@@ -63,7 +63,7 @@ struct ModelPickerSheet: View {
                             .foregroundStyle(p.dim)
                             .padding(.horizontal, 4)
                     }
-                    row(title: String(localized: "跟电脑上一样"), detail: ChatModels.pcNote(list) ?? String(localized: "不指定，用电脑上平时的设置"),
+                    row(title: String(localized: "跟电脑上一样", bundle: AppLang.bundle), detail: ChatModels.pcNote(list) ?? String(localized: "不指定，用电脑上平时的设置", bundle: AppLang.bundle),
                         on: choice.followsPC, p: p) {
                         choice = .pc
                     }
@@ -267,7 +267,7 @@ struct PCDivider: View {
         }
         .padding(.vertical, 6)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(later ? AdoptFlow.laterDivider : String(localized: "前面是电脑上的对话，后面是手机上接着聊的"))
+        .accessibilityLabel(later ? AdoptFlow.laterDivider : String(localized: "前面是电脑上的对话，后面是手机上接着聊的", bundle: AppLang.bundle))
     }
 
     private func line(leading: Bool) -> some View {
@@ -385,7 +385,7 @@ struct PCHistorySection: View {
                 .foregroundStyle(Color(hex: ToolColor.hex(tool)))
                 .frame(width: 16)
             VStack(alignment: .leading, spacing: 3) {
-                Text(Privacy.on ? String(localized: "对话") : (h.title.isEmpty ? String(localized: "（没有标题）") : h.title))
+                Text(Privacy.on ? String(localized: "对话", bundle: AppLang.bundle) : (h.title.isEmpty ? String(localized: "（没有标题）", bundle: AppLang.bundle) : h.title))
                     .font(.system(size: 14.5, weight: .semibold))
                     .foregroundStyle(p.text)
                     .lineLimit(1)
@@ -420,7 +420,7 @@ struct PCHistorySection: View {
             let list = try await feed.history(tool: tool, projectId: project.id)
             withAnimation(.easeInOut(duration: 0.2)) { items = list }
         } catch {
-            if items == nil { failed = (error as? ControlError)?.message ?? String(localized: "没读到电脑上的对话") }
+            if items == nil { failed = (error as? ControlError)?.message ?? String(localized: "没读到电脑上的对话", bundle: AppLang.bundle) }
         }
     }
 }
@@ -605,7 +605,7 @@ struct AdoptView: View {
             // 截图用：-adoptAuto 1 自动写一句并点「接着聊」；-adoptPick same|fork 再替你在"怎么接着聊？"里选，
             // -adoptPick retry 在 Codex 撞锁的弹窗里点「重试」
             if UserDefaults.standard.bool(forKey: "adoptAuto") {
-                text = String(localized: "接着把列表页也换成骨架屏")
+                text = String(localized: "接着把列表页也换成骨架屏", bundle: AppLang.bundle)
                 try? await Task.sleep(nanoseconds: 700_000_000)
                 tapSend()
                 let pick = UserDefaults.standard.string(forKey: "adoptPick")
@@ -642,7 +642,7 @@ struct AdoptView: View {
                     .foregroundStyle(p.dim)
                 }
             }
-            Text(Privacy.on ? String(localized: "电脑上的对话") : (target.title.isEmpty ? String(localized: "电脑上的对话") : target.title))
+            Text(Privacy.on ? String(localized: "电脑上的对话", bundle: AppLang.bundle) : (target.title.isEmpty ? String(localized: "电脑上的对话", bundle: AppLang.bundle) : target.title))
                 .font(.system(size: 19, weight: .bold))
                 .foregroundStyle(p.text)
                 .lineLimit(3)

@@ -37,22 +37,22 @@ enum ConnectionIssue: Equatable {
     /// 主屏状态行用的短句，一行放得下
     var short: String {
         switch self {
-        case .unreachable: return String(localized: "连不上电脑 · 点这里看看")
-        case .pairingLost: return String(localized: "配对失效了 · 点这里重连")
-        case .helperError: return String(localized: "小助手出错了 · 点这里看看")
-        case .helperTooOld: return String(localized: "电脑上的小助手要更新")
-        case .phoneTooOld: return String(localized: "手机上的应用要更新")
+        case .unreachable: return String(localized: "连不上电脑 · 点这里看看", bundle: AppLang.bundle)
+        case .pairingLost: return String(localized: "配对失效了 · 点这里重连", bundle: AppLang.bundle)
+        case .helperError: return String(localized: "小助手出错了 · 点这里看看", bundle: AppLang.bundle)
+        case .helperTooOld: return String(localized: "电脑上的小助手要更新", bundle: AppLang.bundle)
+        case .phoneTooOld: return String(localized: "手机上的应用要更新", bundle: AppLang.bundle)
         }
     }
 
     /// 完整的一句话，设置页和排查卡片用
     var message: String {
         switch self {
-        case .unreachable: return String(localized: "电脑没响应。看看小助手是不是开着、手机和电脑是不是同一个 Wi-Fi")
-        case .pairingLost: return String(localized: "这台电脑不认这部手机了（可能在电脑面板里点了「断开」）")
-        case .helperError: return String(localized: "电脑上的小助手出错了，在电脑上退出小助手再重新打开")
-        case .helperTooOld: return String(localized: "电脑上的小助手太旧了，需要更新")
-        case .phoneTooOld: return String(localized: "手机上的 Tokling 需要更新，到 App Store 更新")
+        case .unreachable: return String(localized: "电脑没响应。看看小助手是不是开着、手机和电脑是不是同一个 Wi-Fi", bundle: AppLang.bundle)
+        case .pairingLost: return String(localized: "这台电脑不认这部手机了（可能在电脑面板里点了「断开」）", bundle: AppLang.bundle)
+        case .helperError: return String(localized: "电脑上的小助手出错了，在电脑上退出小助手再重新打开", bundle: AppLang.bundle)
+        case .helperTooOld: return String(localized: "电脑上的小助手太旧了，需要更新", bundle: AppLang.bundle)
+        case .phoneTooOld: return String(localized: "手机上的 Tokling 需要更新，到 App Store 更新", bundle: AppLang.bundle)
         }
     }
 
@@ -104,14 +104,13 @@ final class HelperClient: ObservableObject {
     private var browser: NWBrowser?
     private var baseURL: URL?
     private var pollTask: Task<Void, Never>?
-    private let session: URLSession = {
-        let c = URLSessionConfiguration.ephemeral
+    /// 语言改了会换成带新 Accept-Language 的会话
+    private let langSession = AppLang.Session { c in
         c.timeoutIntervalForRequest = 15
         c.timeoutIntervalForResource = 60
         c.waitsForConnectivity = false
-        c.httpAdditionalHeaders = AppLang.headers // 小助手按这个语言出报错、提醒等文字
-        return URLSession(configuration: c)
-    }()
+    }
+    private var session: URLSession { langSession.current }
 
     private static let pairedKey = "tokenpet.paired"
     /// 上次成功拿到的 caps，按电脑 id 存
@@ -198,7 +197,7 @@ final class HelperClient: ObservableObject {
             if Self.isPolicyDenied(err) {
                 localNetworkDenied = true
             } else if case .failed = st {
-                lastError = String(localized: "在局域网里找电脑时出错了。退出 Tokling 再打开试试")
+                lastError = String(localized: "在局域网里找电脑时出错了。退出 Tokling 再打开试试", bundle: AppLang.bundle)
                 browser?.cancel()
                 browser = nil
             }
@@ -330,7 +329,7 @@ final class HelperClient: ObservableObject {
     /// 手动输入地址配对（Bonjour 被路由器挡住时用）
     func pair(address: String, code: String) async -> String? {
         guard let url = Self.manualURL(address) else { return Self.badAddressText }
-        return await pair(baseURL: url, code: code, fallbackName: url.host ?? String(localized: "computer.fallbackName", defaultValue: "电脑"))
+        return await pair(baseURL: url, code: code, fallbackName: url.host ?? String(localized: "computer.fallbackName", defaultValue: "电脑", bundle: AppLang.bundle))
     }
 
     private func pair(baseURL url: URL, code: String, fallbackName: String) async -> String? {
@@ -342,7 +341,7 @@ final class HelperClient: ObservableObject {
             let (data, resp) = try await session.data(for: req)
             let j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
             guard (resp as? HTTPURLResponse)?.statusCode == 200, let token = j["token"] as? String else {
-                return j["error"] as? String ?? String(localized: "没配上。配对码可能输错了或过期了，在电脑的小助手面板里点「用配对码连接」重新拿一个")
+                return j["error"] as? String ?? String(localized: "没配上。配对码可能输错了或过期了，在电脑的小助手面板里点「用配对码连接」重新拿一个", bundle: AppLang.bundle)
             }
             await finishPair(url: url, token: token, host: j["host"] as? [String: Any], fallbackName: fallbackName)
             return nil
@@ -356,15 +355,15 @@ final class HelperClient: ObservableObject {
         localNetworkDenied ? Self.localNetworkText : ConnectionIssue.unreachable.message
     }
 
-    static let localNetworkText = String(localized: "Tokling 没有「本地网络」权限，找不到电脑")
-    static let badAddressText = String(localized: "地址只填数字和点，比如 192.168.1.18")
+    static let localNetworkText = String(localized: "Tokling 没有「本地网络」权限，找不到电脑", bundle: AppLang.bundle)
+    static let badAddressText = String(localized: "地址只填数字和点，比如 192.168.1.18", bundle: AppLang.bundle)
 
     /// 电脑确认框上那个同意按钮叫什么：Windows 是「是」，Mac 是「允许」
-    static func confirmWord(_ platform: String?) -> String { platform == "win" ? String(localized: "是") : String(localized: "允许") }
+    static func confirmWord(_ platform: String?) -> String { platform == "win" ? String(localized: "是", bundle: AppLang.bundle) : String(localized: "允许", bundle: AppLang.bundle) }
 
     /// 确认框过期的提示
     static func expiredText(_ platform: String?) -> String {
-        String(localized: "60 秒内没人点「\(confirmWord(platform))」，确认框可能被别的窗口挡住了，再点一次试试")
+        String(localized: "60 秒内没人点「\(confirmWord(platform))」，确认框可能被别的窗口挡住了，再点一次试试", bundle: AppLang.bundle)
     }
 
     // MARK: 点一下确认
@@ -377,7 +376,7 @@ final class HelperClient: ObservableObject {
 
     func requestPair(address: String) async -> String? {
         guard let url = Self.manualURL(address) else { return Self.badAddressText }
-        return await requestPair(baseURL: url, fallbackName: url.host ?? String(localized: "computer.fallbackName", defaultValue: "电脑"))
+        return await requestPair(baseURL: url, fallbackName: url.host ?? String(localized: "computer.fallbackName", defaultValue: "电脑", bundle: AppLang.bundle))
     }
 
     private func requestPair(baseURL url: URL, fallbackName: String) async -> String? {
@@ -391,7 +390,7 @@ final class HelperClient: ObservableObject {
             let (data, resp) = try await session.data(for: req)
             let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
             let j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
-            if code == 404 { return String(localized: "这台电脑上的小助手版本旧，不支持点一下就连。先用下面的配对码连上，之后记得更新小助手") }
+            if code == 404 { return String(localized: "这台电脑上的小助手版本旧，不支持点一下就连。先用下面的配对码连上，之后记得更新小助手", bundle: AppLang.bundle) }
             guard code == 200, let rid = j["id"] as? String else { return j["error"] as? String ?? ConnectionIssue.helperError.message }
             id = rid
             pairingPlatform = j["platform"] as? String
@@ -402,19 +401,19 @@ final class HelperClient: ObservableObject {
         let statusURL = url.appendingPathComponent("v1/pair/request/\(id)")
         for _ in 0..<70 {
             try? await Task.sleep(nanoseconds: 1_000_000_000)
-            if Task.isCancelled { return String(localized: "已取消") }
+            if Task.isCancelled { return String(localized: "已取消", bundle: AppLang.bundle) }
             guard let (data, _) = try? await session.data(from: statusURL),
                   let j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
                   let st = j["status"] as? String else { continue }
             switch st {
             case "pending": continue
             case "allow":
-                guard let token = j["token"] as? String else { return String(localized: "配对失败") }
+                guard let token = j["token"] as? String else { return String(localized: "配对失败", bundle: AppLang.bundle) }
                 await finishPair(url: url, token: token, host: j["host"] as? [String: Any], fallbackName: fallbackName)
                 return nil
-            case "deny": return pairingPlatform == "win" ? String(localized: "电脑上点了「否」。想连的话再点一次电脑，这次点「是」") : String(localized: "电脑上点了「拒绝」。想连的话再点一次电脑，这次点「允许」")
+            case "deny": return pairingPlatform == "win" ? String(localized: "电脑上点了「否」。想连的话再点一次电脑，这次点「是」", bundle: AppLang.bundle) : String(localized: "电脑上点了「拒绝」。想连的话再点一次电脑，这次点「允许」", bundle: AppLang.bundle)
             case "timeout": return Self.expiredText(pairingPlatform)
-            default: return String(localized: "这次请求失效了，再点一次电脑试试")
+            default: return String(localized: "这次请求失效了，再点一次电脑试试", bundle: AppLang.bundle)
             }
         }
         return Self.expiredText(pairingPlatform)
@@ -510,6 +509,11 @@ final class HelperClient: ObservableObject {
         }
     }
 
+    /// 换了界面语言：按新语言重新取一次（电脑给的文字、演示数据都跟着换），不让电脑去各家重新拉额度
+    func reloadForLanguage() async {
+        if paired == nil { await loadUnpaired() } else { await fetchSnapshot(refresh: false) }
+    }
+
     /// 让电脑立刻刷新一次再取回来
     func refreshNow() async {
         guard paired != nil else {
@@ -525,27 +529,27 @@ final class HelperClient: ObservableObject {
     }
 
     static func describeRefresh(ok: Bool, before: Snapshot, after: Snapshot) -> String {
-        let time = before.generatedDate.map { $0.formatted(date: .omitted, time: .shortened) } ?? String(localized: "上次")
-        guard ok else { return String(localized: "没连上电脑，先显示 \(time) 的数据") }
-        guard let r = after.refresh else { return String(localized: "已更新") }
-        if r.stale.isEmpty { return String(localized: "已更新到最新") }
-        let names = r.stale.prefix(2).joined(separator: String(localized: "、")) + (r.stale.count > 2 ? String(localized: " 等") : "")
-        if r.fresh.isEmpty { return String(localized: "这次没拉到新额度，显示的还是之前的数据") }
-        return String(localized: "\(names) 这次没拉到新额度，其他已更新")
+        let time = before.generatedDate.map { $0.formatted(date: .omitted, time: .shortened) } ?? String(localized: "上次", bundle: AppLang.bundle)
+        guard ok else { return String(localized: "没连上电脑，先显示 \(time) 的数据", bundle: AppLang.bundle) }
+        guard let r = after.refresh else { return String(localized: "已更新", bundle: AppLang.bundle) }
+        if r.stale.isEmpty { return String(localized: "已更新到最新", bundle: AppLang.bundle) }
+        let names = r.stale.prefix(2).joined(separator: String(localized: "、", bundle: AppLang.bundle)) + (r.stale.count > 2 ? String(localized: " 等", bundle: AppLang.bundle) : "")
+        if r.fresh.isEmpty { return String(localized: "这次没拉到新额度，显示的还是之前的数据", bundle: AppLang.bundle) }
+        return String(localized: "\(names) 这次没拉到新额度，其他已更新", bundle: AppLang.bundle)
     }
 
     /// 改电脑多久自动拉一次额度
     func setRefreshMinutes(_ m: Int) async -> String? {
-        guard let p = paired, let token = Keychain.get(p.id), let base = baseURL else { return String(localized: "还没连上电脑") }
+        guard let p = paired, let token = Keychain.get(p.id), let base = baseURL else { return String(localized: "还没连上电脑", bundle: AppLang.bundle) }
         var req = URLRequest(url: base.appendingPathComponent("v1/settings"))
         req.httpMethod = "POST"
         req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.httpBody = try? JSONSerialization.data(withJSONObject: ["refreshMinutes": m])
-        guard let (data, resp) = try? await session.data(for: req) else { return String(localized: "连不上电脑") }
+        guard let (data, resp) = try? await session.data(for: req) else { return String(localized: "连不上电脑", bundle: AppLang.bundle) }
         guard (resp as? HTTPURLResponse)?.statusCode == 200 else {
             let j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-            return j?["error"] as? String ?? (((resp as? HTTPURLResponse)?.statusCode == 404) ? String(localized: "电脑上的小助手版本旧，先更新它") : String(localized: "没改成"))
+            return j?["error"] as? String ?? (((resp as? HTTPURLResponse)?.statusCode == 404) ? String(localized: "电脑上的小助手版本旧，先更新它", bundle: AppLang.bundle) : String(localized: "没改成", bundle: AppLang.bundle))
         }
         raw.refreshMinutes = m
         return nil
@@ -587,42 +591,42 @@ final class HelperClient: ObservableObject {
     /// 开关某家服务：关掉后电脑不再取它的数（省请求、少被限流），打开马上刷一次。
     /// 返回 nil 表示电脑上也改好了；旧版小助手不认这个设置时返回原因，手机这边照样隐藏
     func setProviderEnabled(_ id: String, _ on: Bool) async -> String? {
-        guard var req = authorizedRequest("v1/settings") else { return String(localized: "还没连上电脑") }
+        guard var req = authorizedRequest("v1/settings") else { return String(localized: "还没连上电脑", bundle: AppLang.bundle) }
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.httpBody = try? JSONSerialization.data(withJSONObject: ["enabled": [id: on]])
-        guard let (data, resp) = try? await session.data(for: req) else { return String(localized: "连不上电脑") }
+        guard let (data, resp) = try? await session.data(for: req) else { return String(localized: "连不上电脑", bundle: AppLang.bundle) }
         guard (resp as? HTTPURLResponse)?.statusCode == 200 else {
             let j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-            return j?["error"] as? String ?? String(localized: "电脑上的小助手版本旧，只在手机上隐藏")
+            return j?["error"] as? String ?? String(localized: "电脑上的小助手版本旧，只在手机上隐藏", bundle: AppLang.bundle)
         }
         await refreshNow()
         return nil
     }
 
     func setContentLevel(_ level: String) async -> String? {
-        guard var req = authorizedRequest("v1/settings") else { return String(localized: "还没连上电脑") }
+        guard var req = authorizedRequest("v1/settings") else { return String(localized: "还没连上电脑", bundle: AppLang.bundle) }
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.httpBody = try? JSONSerialization.data(withJSONObject: ["contentLevel": level])
-        guard let (data, resp) = try? await session.data(for: req) else { return String(localized: "连不上电脑") }
+        guard let (data, resp) = try? await session.data(for: req) else { return String(localized: "连不上电脑", bundle: AppLang.bundle) }
         guard (resp as? HTTPURLResponse)?.statusCode == 200 else {
             let j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-            return j?["error"] as? String ?? String(localized: "电脑上的小助手版本旧，先更新它")
+            return j?["error"] as? String ?? String(localized: "电脑上的小助手版本旧，先更新它", bundle: AppLang.bundle)
         }
         return nil
     }
 
     /// 接口拿不到档位的订阅（Antigravity）由用户选档位，电脑按档位算月费；改完马上拉一次新数据
     func setPlan(_ provider: String, _ plan: String?) async -> String? {
-        guard var req = authorizedRequest("v1/settings") else { return String(localized: "还没连上电脑") }
+        guard var req = authorizedRequest("v1/settings") else { return String(localized: "还没连上电脑", bundle: AppLang.bundle) }
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.httpBody = try? JSONSerialization.data(withJSONObject: ["plans": [provider: plan.map { $0 as Any } ?? NSNull()]])
-        guard let (data, resp) = try? await session.data(for: req) else { return String(localized: "连不上电脑") }
+        guard let (data, resp) = try? await session.data(for: req) else { return String(localized: "连不上电脑", bundle: AppLang.bundle) }
         guard (resp as? HTTPURLResponse)?.statusCode == 200 else {
             let j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-            return j?["error"] as? String ?? String(localized: "电脑上的小助手版本旧，先更新它")
+            return j?["error"] as? String ?? String(localized: "电脑上的小助手版本旧，先更新它", bundle: AppLang.bundle)
         }
         await fetchSnapshot(refresh: false)
         return nil
@@ -685,7 +689,7 @@ final class HelperClient: ObservableObject {
             return true
         } catch {
             issue = .unreachable
-            state = .offline(String(localized: "连不上 \(Privacy.host(p.name))。看看小助手是不是开着、手机和电脑是不是同一个 Wi-Fi"))
+            state = .offline(String(localized: "连不上 \(Privacy.host(p.name))。看看小助手是不是开着、手机和电脑是不是同一个 Wi-Fi", bundle: AppLang.bundle))
             // 地址可能变了（DHCP），交给 Bonjour 重新找
             if let h = found.first(where: { $0.id == p.id }) { Task { await connect(to: h) } }
             return false

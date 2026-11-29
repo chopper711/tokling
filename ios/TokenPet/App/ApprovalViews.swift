@@ -175,20 +175,20 @@ struct ApprovalCard: View {
         Section("普通") {
             ApprovalCard(approval: Approval(
                 id: "a1", sessionKey: "claude:1", source: "hook", tool: "claude", kind: "shell",
-                title: String(localized: "要运行命令"), detail: "rm -rf build && xcodebuild -project Tokling.xcodeproj -scheme Tokling build",
+                title: String(localized: "要运行命令", bundle: AppLang.bundle), detail: "rm -rf build && xcodebuild -project Tokling.xcodeproj -scheme Tokling build",
                 choices: nil, canAllowForSession: false, project: "tokling", createdAt: now, expiresAt: soon, quiet: nil), feed: feed)
         }
         Section("可整会话同意") {
             ApprovalCard(approval: Approval(
                 id: "a2", sessionKey: "codex:2", source: "managed", tool: "codex", kind: "edit",
-                title: String(localized: "要改文件"), detail: (1...12).map { String(localized: "+ 第 \($0) 行改动") }.joined(separator: "\n"),
+                title: String(localized: "要改文件", bundle: AppLang.bundle), detail: (1...12).map { String(localized: "+ 第 \($0) 行改动", bundle: AppLang.bundle) }.joined(separator: "\n"),
                 choices: nil, canAllowForSession: true, project: "helper", createdAt: now, expiresAt: nil, quiet: nil), feed: feed)
         }
         Section("选项题") {
             ApprovalCard(approval: Approval(
                 id: "a3", sessionKey: "claude:3", source: "hook", tool: "claude", kind: "other",
-                title: String(localized: "有个问题要你选"), detail: String(localized: "用哪种数据库？"),
-                choices: [.init(question: String(localized: "用哪种数据库？"), options: ["SQLite", "Postgres"])],
+                title: String(localized: "有个问题要你选", bundle: AppLang.bundle), detail: String(localized: "用哪种数据库？", bundle: AppLang.bundle),
+                choices: [.init(question: String(localized: "用哪种数据库？", bundle: AppLang.bundle), options: ["SQLite", "Postgres"])],
                 canAllowForSession: false, project: "tokling", createdAt: now, expiresAt: soon, quiet: nil), feed: feed)
         }
     }

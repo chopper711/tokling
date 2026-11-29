@@ -120,9 +120,9 @@ struct ChatComposeView: View {
                                     fill: p.text.opacity(0.06))
                 }
             } else if let projects, projects.isEmpty {
-                notice(ChatProjects.emptyText(tool: tool, picker: picker), button: String(localized: "重新读取"), p: p)
+                notice(ChatProjects.emptyText(tool: tool, picker: picker), button: String(localized: "重新读取", bundle: AppLang.bundle), p: p)
             } else if projects == nil, let e = loadErrors[tool] {
-                notice(e, button: String(localized: "重试"), p: p)
+                notice(e, button: String(localized: "重试", bundle: AppLang.bundle), p: p)
             } else if control.has(ChatCaps.adopt), let pr = selectedProject {
                 PCHistorySection(feed: feed, tool: tool, project: pr, p: p, onPick: onAdopt)
                     .id("\(tool)|\(pr.id)")
@@ -255,7 +255,7 @@ struct ChatComposeView: View {
 
     private func projectChip(_ p: ChatPalette) -> some View {
         let name = ChatComposer.projectName(projectId, in: projects)
-        let label = name.map { Privacy.project($0) ?? $0 } ?? (projects == nil && loadErrors[tool] == nil ? String(localized: "读项目…") : String(localized: "选项目"))
+        let label = name.map { Privacy.project($0) ?? $0 } ?? (projects == nil && loadErrors[tool] == nil ? String(localized: "读项目…", bundle: AppLang.bundle) : String(localized: "选项目", bundle: AppLang.bundle))
         return Menu {
             if let projects, !projects.isEmpty {
                 Picker("项目", selection: $projectId) {
@@ -345,7 +345,7 @@ struct ChatComposeView: View {
             if tool == t { projectId = ChatEntry.defaultProject(all, last: ChatComposer.lastProject(tool: t)) }
         } catch {
             if feed.cachedProjects(tool: t) == nil {
-                loadErrors[t] = (error as? ControlError)?.message ?? String(localized: "没读到电脑上的项目。确认电脑开着、和手机连着同一个 Wi-Fi，再点「重试」。")
+                loadErrors[t] = (error as? ControlError)?.message ?? String(localized: "没读到电脑上的项目。确认电脑开着、和手机连着同一个 Wi-Fi，再点「重试」。", bundle: AppLang.bundle)
             }
         }
         await list
@@ -354,7 +354,7 @@ struct ChatComposeView: View {
     private func start() {
         Haptics.shared.button()
         guard canSend else {
-            if !feed.remoteOff, selectedProject == nil { startError = String(localized: "先在下面选一个项目") }
+            if !feed.remoteOff, selectedProject == nil { startError = String(localized: "先在下面选一个项目", bundle: AppLang.bundle) }
             return
         }
         let first = text.trimmingCharacters(in: .whitespacesAndNewlines)

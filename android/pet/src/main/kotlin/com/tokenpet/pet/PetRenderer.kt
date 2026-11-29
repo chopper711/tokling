@@ -1,5 +1,6 @@
 package com.tokenpet.pet
 
+import android.animation.ValueAnimator
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.LinearGradient
@@ -18,6 +19,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import com.tokenpet.core.EyeEffect
 import com.tokenpet.core.PetStyle
 import com.tokenpet.core.Theme
 import com.tokenpet.core.hex
@@ -246,9 +248,9 @@ object PetRenderer {
         canvas.scale(f.squashX.toFloat(), f.squashY.toFloat())
 
         // 纯净版没有边框，要你处理时让眼睛自己在主色和警示色之间呼吸
-        val th = if (pure && f.alert > 0) theme.copy(eye = if (f.alert > 0.5) theme.warn else theme.eye) else theme
+        val th = if (pure && f.alert > 0) theme.copy(eye2 = null, effect = EyeEffect.None, eye = if (f.alert > 0.5) theme.warn else theme.eye) else theme
         when (style) {
-            PetStyle.Ring -> drawRing(pen, unit, f, th, minimal)
+            PetStyle.Ring -> drawRing(pen, unit, f, th, minimal, pure)
             PetStyle.Core -> drawCore(pen, unit, f, th, pure)
             else -> drawVisor(pen, unit, f, th, style, minimal, area, pure, density)
         }
@@ -394,6 +396,61 @@ object PetRenderer {
         return plate
     }
 
+    private fun fillEye(pen: Pen, path: Path, unit: Float, f: PetFrame, theme: Theme, alpha: Double = 1.0) {
+        val second = requireNotNull(theme.eye2)
+        val animated = ValueAnimator.areAnimatorsEnabled()
+        val colors = Shader.TileMode.CLAMP
+        val primary = pen.argb(theme.eye, alpha)
+        val secondary = pen.argb(second, alpha)
+        if (theme.effect == EyeEffect.Holo) {
+            val m = (0.5 + 0.28 * sin(if (animated) f.time * 1.3 else 0.0)).toFloat()
+            pen.fillShader(path, LinearGradient(-unit * 0.8f, -unit * 0.4f, unit * 0.8f, unit * 0.4f,
+                intArrayOf(primary, secondary, pen.argb(hex(0xFF7AD9), alpha), secondary, primary),
+                floatArrayOf(0f, max(0.05f, m - 0.22f), m, min(0.95f, m + 0.22f), 1f), colors))
+        } else {
+            pen.fillLinear(path, 0f, -unit * 0.32f, 0f, unit * 0.32f, primary, secondary)
+            if (theme.effect == EyeEffect.Shine && animated) {
+                val x = (((f.time * 0.45) % 1) * 2.6 - 1.4).toFloat() * unit
+                pen.fillShader(path, LinearGradient(x, 0f, x + unit * 0.28f, unit * 0.16f,
+                    intArrayOf(0x00ffffff, pen.argb(Color.White, 0.9 * alpha), 0x00ffffff), null, colors))
+            }
+        }
+    }
+
+    private val rainGlyphs = "01ｱｲｳｴｵｶｷｸ<>/{}".map { it.toString() }
+
+    private fun drawAtmosphere(pen: Pen, mask: Path, unit: Float, f: PetFrame, theme: Theme) {
+        if (theme.effect != EyeEffect.Rain && theme.effect != EyeEffect.Ember || !ValueAnimator.areAnimatorsEnabled()) return
+        pen.c.save()
+        pen.c.clipPath(mask)
+        if (theme.effect == EyeEffect.Rain) {
+            val fontSize = unit * 0.083f
+            for (i in 0 until 15) {
+                val speed = 0.25 + (i * 37 % 10) / 22.0
+                val head = (f.time * speed + (i * 0.37) % 1) % 1.5
+                val x = unit * ((i + 0.5f) * 2 / 15 - 1)
+                for (j in 0 until 7) {
+                    val y = unit * (head * 1.44 - 0.72).toFloat() - j * fontSize * 1.15f
+                    if (abs(y) > unit * 0.75f) continue
+                    val glyph = rainGlyphs[(i * 8 + j * 3 + (f.time * 6).toInt()) % rainGlyphs.size]
+                    pen.text(glyph, x, y, fontSize, theme.eye, (if (j == 0) 0.75 else 0.32) * (1 - j / 7.0), mono = true)
+                }
+            }
+        } else {
+            val second = requireNotNull(theme.eye2)
+            for (i in 0 until 10) {
+                val phase = (f.time * (0.33 + i % 3 * 0.07) + i * 0.37) % 1
+                val x = unit * ((i * 7 % 10) * 0.17 - 0.76 + 0.08 * sin(phase * 5 + i)).toFloat()
+                val y = unit * (0.65 - phase * 1.25).toFloat()
+                val side = unit * (0.014f + i % 3 * 0.006f)
+                val spark = rectPath(x, y, side, side)
+                pen.glowFill(spark, second, sin(phase * PI), side)
+                pen.fill(spark, second, sin(phase * PI))
+            }
+        }
+        pen.c.restore()
+    }
+
     private fun drawVisor(pen: Pen, unit: Float, f: PetFrame, theme: Theme, style: PetStyle, minimal: Boolean, area: RectF, pure: Boolean, density: Float) {
         val c = pen.c
         val pixel = style == PetStyle.Pixel
@@ -406,10 +463,11 @@ object PetRenderer {
 
         c.save()
         c.clipPath(plate)
+        if (!pure && theme.eye2 != null) drawAtmosphere(pen, platePath(unit, style), unit, f, theme)
 
         if (pixel) {
             val ledArea = if (minimal) area else plateRect(unit).apply { inset(unit * 0.1f, unit * 0.08f) }
-            drawLED(pen, unit, eyes, color, ca, f, ledArea, minimal, pure, density)
+            drawLED(pen, unit, eyes, theme, ca, f, ledArea, minimal, pure, density)
         } else {
             for (e in eyes) {
                 pen.glowFill(e, color, ca * 0.85 * f.glow, unit * 0.09f)
@@ -438,10 +496,12 @@ object PetRenderer {
                     cut.op(stripes, Path.Op.DIFFERENCE)
                     c.save()
                     c.translate(jump, 0f)
-                    pen.fillLinear(cut, 0f, -unit * 0.4f, 0f, unit * 0.4f, c0, c1)
+                    if (theme.eye2 != null) fillEye(pen, cut, unit, f, theme, ca)
+                    else pen.fillLinear(cut, 0f, -unit * 0.4f, 0f, unit * 0.4f, c0, c1)
                     c.restore()
                 } else {
-                    pen.fillLinear(e, 0f, -unit * 0.4f, 0f, unit * 0.4f, c0, c1)
+                    if (theme.eye2 != null) fillEye(pen, e, unit, f, theme, ca)
+                    else pen.fillLinear(e, 0f, -unit * 0.4f, 0f, unit * 0.4f, c0, c1)
                 }
             }
             // 机甲：每只眼外面套一个瞄准框
@@ -524,7 +584,8 @@ object PetRenderer {
     // ---- 像素 LED
 
     /** 高密度 LED 点阵：眼睛中心最亮、边缘稍暗，背景的灭灯偶尔闪一下 */
-    private fun drawLED(pen: Pen, unit: Float, eyes: List<Path>, color: Color, ca: Double, f: PetFrame, area: RectF, minimal: Boolean, pure: Boolean, density: Float) {
+    private fun drawLED(pen: Pen, unit: Float, eyes: List<Path>, theme: Theme, ca: Double, f: PetFrame, area: RectF, minimal: Boolean, pure: Boolean, density: Float) {
+        val color = theme.eye
         val step = if (minimal) max(7f * density, area.height() / 44f) else unit * 0.052f
         if (step <= 0.5f) return
         val dot = step * 0.74f
@@ -593,9 +654,12 @@ object PetRenderer {
         }
         pen.glowFill(core, color, ca * 0.9 * f.glow, step * 1.1f)
         pen.glowFill(mid, color, ca * 0.6 * f.glow, step * 1.1f)
-        pen.fill(edge, color, ca * 0.55)
-        pen.fill(mid, color, ca * 0.85)
-        pen.fill(core, color, ca)
+        if (theme.eye2 != null) fillEye(pen, edge, unit, f, theme, ca * 0.55)
+        else pen.fill(edge, color, ca * 0.55)
+        if (theme.eye2 != null) fillEye(pen, mid, unit, f, theme, ca * 0.85)
+        else pen.fill(mid, color, ca * 0.85)
+        if (theme.eye2 != null) fillEye(pen, core, unit, f, theme, ca)
+        else pen.fill(core, color, ca)
         // 点阵上的高光：左上角的一小块更白
         if (f.mood in sparkleMoods && f.open > 0.5) {
             for (b in bounds) {
@@ -609,14 +673,16 @@ object PetRenderer {
 
     // ---- 光环眼
 
-    private fun drawRing(pen: Pen, unit: Float, f: PetFrame, theme: Theme, minimal: Boolean) {
+    private fun drawRing(pen: Pen, unit: Float, f: PetFrame, theme: Theme, minimal: Boolean, pure: Boolean) {
         if (!minimal) drawPlate(pen, unit, f, theme)
         val eyes = eyePaths(unit, f)
+        if (!pure && theme.eye2 != null) drawAtmosphere(pen, platePath(unit, PetStyle.Ring), unit, f, theme)
         val ringish = f.mood in ringishMoods
         eyes.forEachIndexed { i, e ->
             val outline = if (ringish) stroked(e, unit * 0.06f) else e
             pen.glowFill(outline, theme.eye, 0.9 * f.glow, unit * 0.1f)
-            pen.fill(outline, theme.eye)
+            if (theme.eye2 != null) fillEye(pen, outline, unit, f, theme)
+            else pen.fill(outline, theme.eye)
             if (ringish && f.open > 0.35) {
                 // 中间的瞳孔点，比眼眶多跟一点视线
                 val d = (unit * 0.16 * f.pupil).toFloat()
@@ -647,12 +713,15 @@ object PetRenderer {
         if (pure) {
             // 纯净版：不画外壳、刻度和转圈的弧，只剩眼睛本体
             pen.glowFill(eye, theme.eye, 0.8 * f.glow, unit * 0.12f)
-            pen.fill(eye, theme.eye)
+            if (theme.eye2 != null) fillEye(pen, eye, unit, f, theme)
+            else pen.fill(eye, theme.eye)
             return
         }
         pen.glowStroke(body, theme.eye, 0.4 * f.glow, unit * 0.06f, unit * 0.14f)
         pen.fillShader(body, RadialGradient(0f, 0f, bigR, pen.argb(theme.plate, 0.85), pen.argb(theme.plate, 1.0), Shader.TileMode.CLAMP))
         pen.stroke(body, theme.eye, 0.6, unit * 0.02f)
+
+        drawAtmosphere(pen, body, unit, f, theme)
 
         // 外圈 HUD 刻度，慢慢转
         c.save()
@@ -681,7 +750,8 @@ object PetRenderer {
         c.save()
         c.clipPath(body)
         pen.glowFill(eye, theme.eye, 0.8 * f.glow, unit * 0.12f)
-        pen.fillShader(eye, RadialGradient(gx, gy, eyeR, pen.argb(theme.eye, 0.75), pen.argb(theme.eye, 1.0), Shader.TileMode.CLAMP))
+        if (theme.eye2 != null) fillEye(pen, eye, unit, f, theme)
+        else pen.fillShader(eye, RadialGradient(gx, gy, eyeR, pen.argb(theme.eye, 0.75), pen.argb(theme.eye, 1.0), Shader.TileMode.CLAMP))
         if (f.mood in irisMoods && f.open > 0.3) {
             // 虹膜环 + 瞳孔
             c.save()

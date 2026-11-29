@@ -290,7 +290,7 @@ struct CodeBlock: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text(lang.isEmpty ? String(localized: "代码") : lang)
+                Text(lang.isEmpty ? String(localized: "代码", bundle: AppLang.bundle) : lang)
                     .font(.system(size: 11, weight: .semibold, design: .monospaced))
                     .foregroundStyle(ChatPalette.termDim)
                 Spacer()
@@ -346,7 +346,7 @@ struct TerminalBlock: View {
                     .font(.system(size: 10.5))
                     .foregroundStyle(ChatPalette.termDim)
             }
-            Text(shown.text.isEmpty ? (running ? String(localized: "等输出…") : String(localized: "（没有输出）")) : shown.text)
+            Text(shown.text.isEmpty ? (running ? String(localized: "等输出…", bundle: AppLang.bundle) : String(localized: "（没有输出）", bundle: AppLang.bundle)) : shown.text)
                 .font(.system(size: 10.5, design: .monospaced))
                 .foregroundStyle(shown.text.isEmpty ? ChatPalette.termDim : ChatPalette.termText)
                 .lineSpacing(1.5)
@@ -390,7 +390,7 @@ struct DiffBlock: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 Image(systemName: "doc.text").font(.system(size: 11, weight: .semibold)).foregroundStyle(ChatPalette.termDim)
-                Text(info.file ?? String(localized: "改动"))
+                Text(info.file ?? String(localized: "改动", bundle: AppLang.bundle))
                     .font(.system(size: 11.5, weight: .semibold, design: .monospaced))
                     .foregroundStyle(ChatPalette.termText)
                     .lineLimit(1)
@@ -695,7 +695,7 @@ struct InlineApprovalCard: View {
                     }
                     Spacer(minLength: 4)
                     if let left {
-                        Text(expired ? String(localized: "已过期") : SessionText.clock(left))
+                        Text(expired ? String(localized: "已过期", bundle: AppLang.bundle) : SessionText.clock(left))
                             .font(.system(size: 12, weight: .semibold, design: .monospaced))
                             .foregroundStyle(expired || left < 30 ? p.warn : p.dim)
                     }

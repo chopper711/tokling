@@ -14,9 +14,9 @@ struct DecidedApproval: Equatable {
 
     var label: String {
         switch decision {
-        case "deny": String(localized: "已拒绝")
-        case "allowSession": String(localized: "这次对话都同意了")
-        default: String(localized: "已同意")
+        case "deny": String(localized: "已拒绝", bundle: AppLang.bundle)
+        case "allowSession": String(localized: "这次对话都同意了", bundle: AppLang.bundle)
+        default: String(localized: "已同意", bundle: AppLang.bundle)
         }
     }
 }
@@ -118,27 +118,27 @@ enum ChatSteps {
     static func verb(_ kind: String?, status: String?) -> String {
         let running = status == "running"
         switch kind ?? "other" {
-        case "read": return running ? String(localized: "在读") : String(localized: "读了")
-        case "edit": return running ? String(localized: "在改") : String(localized: "改了")
-        case "shell": return running ? String(localized: "在跑") : String(localized: "跑了")
-        case "search": return running ? String(localized: "在搜") : String(localized: "搜了")
-        case "web": return running ? String(localized: "在查") : String(localized: "查了")
-        case "agent": return running ? String(localized: "子任务进行中") : String(localized: "子任务")
-        default: return running ? String(localized: "在用工具") : String(localized: "用了工具")
+        case "read": return running ? String(localized: "在读", bundle: AppLang.bundle) : String(localized: "读了", bundle: AppLang.bundle)
+        case "edit": return running ? String(localized: "在改", bundle: AppLang.bundle) : String(localized: "改了", bundle: AppLang.bundle)
+        case "shell": return running ? String(localized: "在跑", bundle: AppLang.bundle) : String(localized: "跑了", bundle: AppLang.bundle)
+        case "search": return running ? String(localized: "在搜", bundle: AppLang.bundle) : String(localized: "搜了", bundle: AppLang.bundle)
+        case "web": return running ? String(localized: "在查", bundle: AppLang.bundle) : String(localized: "查了", bundle: AppLang.bundle)
+        case "agent": return running ? String(localized: "子任务进行中", bundle: AppLang.bundle) : String(localized: "子任务", bundle: AppLang.bundle)
+        default: return running ? String(localized: "在用工具", bundle: AppLang.bundle) : String(localized: "用了工具", bundle: AppLang.bundle)
         }
     }
 
     /// 一组步骤的标题：在干活时说第几步，干完了按种类数一下
     static func summary(_ items: [ChatItem]) -> String {
         if items.contains(where: { $0.status == "running" }) {
-            return String(localized: "正在干活 · 第 \(items.count) 步")
+            return String(localized: "正在干活 · 第 \(items.count) 步", bundle: AppLang.bundle)
         }
         let order = ["read", "search", "edit", "shell", "web", "agent", "other"]
-        let short = ["read": String(localized: "读"), "search": String(localized: "搜"), "edit": String(localized: "改"), "shell": String(localized: "跑"), "web": String(localized: "查"), "agent": String(localized: "子任务"), "other": String(localized: "其它")]
+        let short = ["read": String(localized: "读", bundle: AppLang.bundle), "search": String(localized: "搜", bundle: AppLang.bundle), "edit": String(localized: "改", bundle: AppLang.bundle), "shell": String(localized: "跑", bundle: AppLang.bundle), "web": String(localized: "查", bundle: AppLang.bundle), "agent": String(localized: "子任务", bundle: AppLang.bundle), "other": String(localized: "其它", bundle: AppLang.bundle)]
         var counts: [String: Int] = [:]
         for it in items { counts[order.contains(it.kind ?? "") ? it.kind! : "other", default: 0] += 1 }
         let parts = order.compactMap { k in counts[k].map { "\(short[k]!) \($0)" } }
-        return String(localized: "\(items.count) 步 · \(parts.joined(separator: " · "))")
+        return String(localized: "\(items.count) 步 · \(parts.joined(separator: " · "))", bundle: AppLang.bundle)
     }
 
     /// 有完整内容可看：小助手有 chatStream 能力、这一步带了 detail
@@ -164,13 +164,13 @@ enum ChatSteps {
     /// 耗时：<1 秒、2.3 秒、1 分 5 秒
     static func duration(_ ms: Double?) -> String? {
         guard let ms, ms >= 0 else { return nil }
-        if ms < 1000 { return String(localized: "<1 秒") }
+        if ms < 1000 { return String(localized: "<1 秒", bundle: AppLang.bundle) }
         let s = ms / 1000
-        if s < 10 { return String(localized: "\(String(format: "%.1f", s)) 秒") }
-        if s < 60 { return String(localized: "\(Int(s)) 秒") }
+        if s < 10 { return String(localized: "\(String(format: "%.1f", s)) 秒", bundle: AppLang.bundle) }
+        if s < 60 { return String(localized: "\(Int(s)) 秒", bundle: AppLang.bundle) }
         let m = Int(s) / 60
         let r = Int(s) % 60
-        return r == 0 ? String(localized: "\(m) 分") : String(localized: "\(m) 分 \(r) 秒")
+        return r == 0 ? String(localized: "\(m) 分", bundle: AppLang.bundle) : String(localized: "\(m) 分 \(r) 秒", bundle: AppLang.bundle)
     }
 
     /// 长输出只显示末尾几行；返回显示的部分和藏起来的行数
@@ -418,28 +418,28 @@ struct ChatStatus: Equatable {
     static func of(running: Bool, items: [ChatItem], pending: Int) -> ChatStatus {
         let real = items.filter { $0.n >= 0 }
         let turnStart = real.last { $0.role == "user" }.flatMap { parseISODate($0.at) }
-        if pending > 0 { return ChatStatus(phase: .waiting, text: String(localized: "等你批准"), since: turnStart) }
+        if pending > 0 { return ChatStatus(phase: .waiting, text: String(localized: "等你批准", bundle: AppLang.bundle), since: turnStart) }
         if running {
             if let act = real.last(where: { $0.role == "activity" && $0.status == "running" }),
                act.n == real.last(where: { $0.role != "system" })?.n {
                 let target = act.text.trimmingCharacters(in: .whitespacesAndNewlines)
-                let verb = act.kind == "shell" ? String(localized: "正在跑") : ChatSteps.verb(act.kind, status: "running")
+                let verb = act.kind == "shell" ? String(localized: "正在跑", bundle: AppLang.bundle) : ChatSteps.verb(act.kind, status: "running")
                 return ChatStatus(phase: .running, text: target.isEmpty ? verb : "\(verb) \(target)", since: turnStart)
             }
             if real.last?.role == "assistant", real.last?.streaming == true {
-                return ChatStatus(phase: .replying, text: String(localized: "正在回复"), since: turnStart)
+                return ChatStatus(phase: .replying, text: String(localized: "正在回复", bundle: AppLang.bundle), since: turnStart)
             }
-            return ChatStatus(phase: .thinking, text: String(localized: "思考中"), since: turnStart)
+            return ChatStatus(phase: .thinking, text: String(localized: "思考中", bundle: AppLang.bundle), since: turnStart)
         }
-        if real.isEmpty { return ChatStatus(phase: .idle, text: String(localized: "还没开始"), since: nil) }
+        if real.isEmpty { return ChatStatus(phase: .idle, text: String(localized: "还没开始", bundle: AppLang.bundle), since: nil) }
         if real.last?.role == "system", ChatText.isStopped(real.last?.text ?? "") {
-            return ChatStatus(phase: .stopped, text: String(localized: "已停止"), since: nil)
+            return ChatStatus(phase: .stopped, text: String(localized: "已停止", bundle: AppLang.bundle), since: nil)
         }
         // 完成：用时 = 本轮第一条到最后一条
         if let s = turnStart, let e = real.last.flatMap({ parseISODate($0.at) }), e > s {
-            return ChatStatus(phase: .done, text: String(localized: "完成 · 用时 \(SessionText.clock(e.timeIntervalSince(s)))"), since: nil)
+            return ChatStatus(phase: .done, text: String(localized: "完成 · 用时 \(SessionText.clock(e.timeIntervalSince(s)))", bundle: AppLang.bundle), since: nil)
         }
-        return ChatStatus(phase: .done, text: String(localized: "完成"), since: nil)
+        return ChatStatus(phase: .done, text: String(localized: "完成", bundle: AppLang.bundle), since: nil)
     }
 }
 

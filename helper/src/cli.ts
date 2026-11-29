@@ -16,6 +16,7 @@ import { VERSION } from "./version";
 import { DEFAULT_UPDATE_URL, UpdateChecker } from "./update";
 import { bypassProxyForLoopback, runPermissionHook } from "./control/hookcli";
 import { makeHookManager } from "./server";
+import { setChosenLang } from "./i18n";
 
 const [cmd = "serve", ...args] = process.argv.slice(2);
 
@@ -62,6 +63,7 @@ if (process.platform === "win32") {
   console.error = tee(console.error.bind(console));
 }
 const cfg = loadConfig();
+setChosenLang(cfg.lang ?? null); // 电脑端语言：面板上手动选过就用选的
 
 const KEY_NAMES: Record<string, keyof typeof cfg.apiKeys> = { deepseek: "deepseek", kimi: "kimi", "kimi-code": "kimiCode" };
 
@@ -116,7 +118,7 @@ async function main() {
       h.start();
       if (process.platform === "win32" && !args.includes("--no-tray")) {
         const firstRun = !cfg.devices.length;
-        startWinTray(port, firstRun);
+        startWinTray(port, firstRun, configPath());
         // 第一次用：直接把面板弹出来教用户连手机；从压缩包里直接打开的，也弹出来提醒先解压
         if (firstRun || runningFromTemp()) setTimeout(() => openPanel(port), 1500);
       }

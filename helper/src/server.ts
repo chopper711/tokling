@@ -9,7 +9,7 @@ import { timingSafeEqual } from "node:crypto";
 import { join } from "node:path";
 import { askToControl, askToPair, type Decision } from "./confirm";
 import { deviceLang, recentLang, staleDuplicates, upsertPairedDevice } from "./devices";
-import { detached, parseLang, relabel, setFallbackLang, systemLang, tr, withLang } from "./i18n";
+import { detached, parseLang, relabel, setChosenLang, setFallbackLang, systemLang, tr, withLang } from "./i18n";
 import { platformTag } from "./hostinfo";
 import { augmentedPath, CONTENT_LEVELS, normalizeLayout, DATA_DIR, newDeviceId, newDeviceToken, portFor, REFRESH_CHOICES, saveConfig, type Config, type PairedDevice } from "./config";
 import type { AgentDriver } from "./control/agent";
@@ -191,6 +191,12 @@ export class Helper {
       this.cfg.panelLayout = normalizeLayout(l);
       saveConfig(this.cfg);
     },
+    lang: () => this.cfg.lang ?? "auto",
+    setLang: (l) => {
+      this.cfg.lang = l === "auto" ? undefined : l;
+      setChosenLang(this.cfg.lang ?? null);
+      saveConfig(this.cfg);
+    },
     autostartHintDismissed: () => this.cfg.autostartHintDismissed === true,
     dismissAutostartHint: () => {
       this.cfg.autostartHintDismissed = true;
@@ -215,6 +221,7 @@ export class Helper {
     this.confirmPair = opts.confirmPair ?? ((name, host) => askToPair(name, host));
     // 不是直接回请求的文字（后台刷新、广播的事件）：用最近在用的手机的语言，没有就用系统语言
     setFallbackLang(() => recentLang(this.cfg.devices) ?? systemLang());
+    setChosenLang(cfg.lang ?? null);
     this.panel.hostName = cfg.hostName;
     this.panel.port = portFor(cfg);
     this.sessions = new SessionTracker({ level: () => this.cfg.contentLevel, persistSeq: true, persistPermStats: true });

@@ -69,7 +69,7 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            var showSettings by remember { mutableStateOf(open == "settings") }
+            var showSettings by rememberSaveable { mutableStateOf(open == "settings") } // 换语言重建页面后还停在设置页
             var showSessions by remember { mutableStateOf(open == "sessions") }
             var remotePage by rememberSaveable { mutableStateOf(open?.takeIf { it in setOf("chat", "newchat", "control") }) }
             var celebrate by remember { mutableIntStateOf(0) }

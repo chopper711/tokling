@@ -49,7 +49,7 @@ enum PetMood {
         let theme = SharedStore.themeId, style = SharedStore.styleRaw
         let hour = Calendar.current.component(.hour, from: date)
         let quota = worstLeft(inp.snapshot)
-        let quotaText = quota.map { String(localized: "\($0.0) 剩 \(Int($0.1.rounded()))%") } ?? String(localized: "打开手机上的 Tokling")
+        let quotaText = quota.map { String(localized: "\($0.0) 剩 \(Int($0.1.rounded()))%", bundle: AppLang.bundle) } ?? String(localized: "打开手机上的 Tokling", bundle: AppLang.bundle)
         func e(_ mood: Int, _ line: String, _ detail: String, urgent: Bool = false) -> PetEntry {
             PetEntry(date: date, mood: mood, line: line, detail: detail, urgent: urgent, themeId: theme, style: style)
         }
@@ -57,29 +57,29 @@ enum PetMood {
         // 先看电脑上的 AI：有事等你最要紧
         if m.waiting > 0 {
             let who = m.lead.map { WatchSessions.title($0) } ?? "AI"
-            return e(MiniEyes.Mood.stare, String(localized: "等你处理"), who, urgent: true)
+            return e(MiniEyes.Mood.stare, String(localized: "等你处理", bundle: AppLang.bundle), who, urgent: true)
         }
-        if m.failed > 0 { return e(MiniEyes.Mood.glitch, String(localized: "出错了"), m.lead.map { WatchSessions.title($0) } ?? quotaText, urgent: true) }
+        if m.failed > 0 { return e(MiniEyes.Mood.glitch, String(localized: "出错了", bundle: AppLang.bundle), m.lead.map { WatchSessions.title($0) } ?? quotaText, urgent: true) }
         if m.running > 0 {
             let who = m.lead.map { WatchSessions.title($0) } ?? "AI"
-            return e(MiniEyes.Mood.focus, m.running > 1 ? String(localized: "\(m.running) 个在干活") : String(localized: "在干活"), who)
+            return e(MiniEyes.Mood.focus, m.running > 1 ? String(localized: "\(m.running) 个在干活", bundle: AppLang.bundle) : String(localized: "在干活", bundle: AppLang.bundle), who)
         }
         // 额度快没了
-        if let q = quota, q.1 <= 15 { return e(MiniEyes.Mood.worried, String(localized: "额度快用完了"), quotaText, urgent: true) }
+        if let q = quota, q.1 <= 15 { return e(MiniEyes.Mood.worried, String(localized: "额度快用完了", bundle: AppLang.bundle), quotaText, urgent: true) }
         // 刚干完活：得意 20 分钟
         if let t = lastDone(inp.sessions), date.timeIntervalSince(t) < 20 * 60, date >= t {
-            return e(MiniEyes.Mood.happy, String(localized: "刚干完活"), String(localized: "今天 \(m.turnsDone) 轮"))
+            return e(MiniEyes.Mood.happy, String(localized: "刚干完活", bundle: AppLang.bundle), String(localized: "今天 \(m.turnsDone) 轮", bundle: AppLang.bundle))
         }
         // 深夜犯困
-        if hour < 6 { return e(MiniEyes.Mood.sleep, String(localized: "睡着了"), quotaText) }
-        if let q = quota, q.1 >= 60 { return e(MiniEyes.Mood.happy, String(localized: "额度充足"), quotaText) }
-        return e(MiniEyes.Mood.normal, m.turnsDone > 0 ? String(localized: "今天 \(m.turnsDone) 轮") : String(localized: "待命中"), quotaText)
+        if hour < 6 { return e(MiniEyes.Mood.sleep, String(localized: "睡着了", bundle: AppLang.bundle), quotaText) }
+        if let q = quota, q.1 >= 60 { return e(MiniEyes.Mood.happy, String(localized: "额度充足", bundle: AppLang.bundle), quotaText) }
+        return e(MiniEyes.Mood.normal, m.turnsDone > 0 ? String(localized: "今天 \(m.turnsDone) 轮", bundle: AppLang.bundle) : String(localized: "待命中", bundle: AppLang.bundle), quotaText)
     }
 }
 
 struct PetProvider: TimelineProvider {
     func placeholder(in context: Context) -> PetEntry {
-        PetEntry(date: Date(), mood: MiniEyes.Mood.happy, line: String(localized: "额度充足"), detail: String(localized: "Codex 剩 68%"), urgent: false, themeId: "neon", style: "visor")
+        PetEntry(date: Date(), mood: MiniEyes.Mood.happy, line: String(localized: "额度充足", bundle: AppLang.bundle), detail: String(localized: "Codex 剩 68%", bundle: AppLang.bundle), urgent: false, themeId: "neon", style: "visor")
     }
 
     func getSnapshot(in context: Context, completion: @escaping (PetEntry) -> Void) {
@@ -160,11 +160,11 @@ struct TokenPetPetWidget: Widget {
 struct PetComplicationPreview: View {
     var body: some View {
         let moods: [(Int, String, String, Bool)] = [
-            (MiniEyes.Mood.happy, String(localized: "额度充足"), String(localized: "Codex 剩 68%"), false),
-            (MiniEyes.Mood.focus, String(localized: "在干活"), "tokling", false),
-            (MiniEyes.Mood.stare, String(localized: "等你处理"), "video-studio", true),
-            (MiniEyes.Mood.worried, String(localized: "额度快用完了"), String(localized: "Claude 剩 9%"), true),
-            (MiniEyes.Mood.sleep, String(localized: "睡着了"), String(localized: "Codex 剩 50%"), false),
+            (MiniEyes.Mood.happy, String(localized: "额度充足", bundle: AppLang.bundle), String(localized: "Codex 剩 68%", bundle: AppLang.bundle), false),
+            (MiniEyes.Mood.focus, String(localized: "在干活", bundle: AppLang.bundle), "tokling", false),
+            (MiniEyes.Mood.stare, String(localized: "等你处理", bundle: AppLang.bundle), "video-studio", true),
+            (MiniEyes.Mood.worried, String(localized: "额度快用完了", bundle: AppLang.bundle), String(localized: "Claude 剩 9%", bundle: AppLang.bundle), true),
+            (MiniEyes.Mood.sleep, String(localized: "睡着了", bundle: AppLang.bundle), String(localized: "Codex 剩 50%", bundle: AppLang.bundle), false),
         ]
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {

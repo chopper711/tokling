@@ -381,14 +381,13 @@ final class ControlFeed: ObservableObject {
     private static let streamPath = "/v1/control/events"
     private static let pollPath = "/v1/control/events/poll"
 
-    private let session: URLSession = {
-        let c = URLSessionConfiguration.ephemeral
+    /// 语言改了会换成带新 Accept-Language 的会话
+    private let langSession = AppLang.Session { c in
         c.timeoutIntervalForRequest = 60
         c.timeoutIntervalForResource = 24 * 3600
         c.waitsForConnectivity = false
-        c.httpAdditionalHeaders = AppLang.headers // 小助手按这个语言出报错、提醒等文字
-        return URLSession(configuration: c)
-    }()
+    }
+    private var session: URLSession { langSession.current }
 
     init(client: ControlClient) {
         self.client = client
@@ -562,7 +561,7 @@ final class ControlFeed: ObservableObject {
             cmd.status = "denied"
             store.upsertLocal(key, cmd)
             await pause(0.6)
-            guard demoAlive(gen, key), await demoStream(key, String(localized: "好，先不跑测试。要跑的时候跟我说一声。"), gen: gen) else { return demoSettle(key, gen) }
+            guard demoAlive(gen, key), await demoStream(key, String(localized: "好，先不跑测试。要跑的时候跟我说一声。", bundle: AppLang.bundle), gen: gen) else { return demoSettle(key, gen) }
             store.updateChat(key) { $0.running = false; $0.updatedAt = now() }
             return
         }
@@ -832,14 +831,14 @@ final class ControlFeed: ObservableObject {
         if demoMode {
             guard store.chats.first(where: { $0.key == key })?.running == true else { return nil }
             store.updateChat(key) { $0.running = false }
-            store.appendLocal(key, ChatItem(n: 0, at: Self.iso.string(from: Date()), role: "system", text: String(localized: "已停止"), kind: nil, status: nil, clientMsgId: nil))
+            store.appendLocal(key, ChatItem(n: 0, at: Self.iso.string(from: Date()), role: "system", text: String(localized: "已停止", bundle: AppLang.bundle), kind: nil, status: nil, clientMsgId: nil))
             return nil
         }
         do {
             try await client.interrupt(key)
             return nil
         } catch {
-            return String(localized: "没停下来：\(Self.message(error))")
+            return String(localized: "没停下来：\(Self.message(error))", bundle: AppLang.bundle)
         }
     }
 
@@ -857,7 +856,7 @@ final class ControlFeed: ObservableObject {
             store.removeChat(key)   // 电脑上已经没了
             return nil
         } catch {
-            return String(localized: "删除没成功：\(Self.message(error))")
+            return String(localized: "删除没成功：\(Self.message(error))", bundle: AppLang.bundle)
         }
     }
 
@@ -1189,7 +1188,7 @@ final class ControlFeed: ObservableObject {
 /// 没连电脑时遥控的假数据：一个 Claude Code 对话（修登录按钮），一条"要运行命令"的待批准由会话剧本按时喂进来
 enum ControlDemo {
     static let chatKey = "claude:demo-chat"
-    static let reply = String(localized: "这是演示。连上电脑后，这里是 Claude Code 或 Codex 的真实回复。")
+    static let reply = String(localized: "这是演示。连上电脑后，这里是 Claude Code 或 Codex 的真实回复。", bundle: AppLang.bundle)
 
     static func data(now: Date = Date()) -> (approvals: [Approval], chats: [ManagedChat], items: [String: [ChatItem]]) {
         let iso = ISO8601DateFormatter()
@@ -1208,15 +1207,15 @@ enum ControlDemo {
             return x
         }
         let items = [
-            it(1, 260, "user", String(localized: "登录页的「登录」按钮点了没反应，帮我看看怎么回事，修好再跑一下测试。")),
+            it(1, 260, "user", String(localized: "登录页的「登录」按钮点了没反应，帮我看看怎么回事，修好再跑一下测试。", bundle: AppLang.bundle)),
             step(2, 250, "read", "src/components/LoginForm.tsx", "text", readFile, ms: 40),
             step(3, 240, "search", "onSubmit", "text", searchResult, ms: 180),
-            it(4, 225, "assistant", String(localized: "找到了：「登录」按钮放在 `<form>` 外面，点了不会触发表单的 `onSubmit`。我把它挪进表单里，顺手防一下连点。")),
+            it(4, 225, "assistant", String(localized: "找到了：「登录」按钮放在 `<form>` 外面，点了不会触发表单的 `onSubmit`。我把它挪进表单里，顺手防一下连点。", bundle: AppLang.bundle)),
             step(5, 215, "edit", "src/components/LoginForm.tsx", "diff", fixDiff, ms: 820),
             step(6, 200, "shell", "npm test -- LoginForm", "output", firstRun, ms: 4200, exit: 0),
             it(7, 180, "assistant", firstSummary),
         ]
-        let chat = ManagedChat(key: chatKey, tool: "claude", project: "my-app", title: String(localized: "修登录按钮点了没反应"),
+        let chat = ManagedChat(key: chatKey, tool: "claude", project: "my-app", title: String(localized: "修登录按钮点了没反应", bundle: AppLang.bundle),
                                mode: "edits", running: false, updatedAt: ago(180), model: "opus", effort: "high", origin: "phone")
         return ([], [chat], [chatKey: items])
     }
@@ -1248,8 +1247,8 @@ enum ControlDemo {
 
     /// 演示代码里的界面文字（按钮名、测试名）跟着界面语言换
     private static func demoCode(_ s: String) -> String {
-        s.replacingOccurrences(of: "连点两次只发一次请求", with: String(localized: "连点两次只发一次请求"))
-            .replacingOccurrences(of: "登录", with: String(localized: "登录"))
+        s.replacingOccurrences(of: "连点两次只发一次请求", with: String(localized: "连点两次只发一次请求", bundle: AppLang.bundle))
+            .replacingOccurrences(of: "登录", with: String(localized: "登录", bundle: AppLang.bundle))
     }
 
     static let searchResult = """
@@ -1313,13 +1312,13 @@ enum ControlDemo {
     - 提交时先把按钮禁用，免得连点发两次请求
 
     要不要再补一条点击登录的测试？
-    """)
+    """, bundle: AppLang.bundle)
 
     // MARK: 剧本里新的一轮
 
-    static let liveAsk = String(localized: "好，补一条点击登录的测试，然后把全部测试跑一遍。")
+    static let liveAsk = String(localized: "好，补一条点击登录的测试，然后把全部测试跑一遍。", bundle: AppLang.bundle)
 
-    static let livePlan = String(localized: "好的。我在 `LoginForm.test.tsx` 里加一条：连点两次「登录」只发**一次**请求。加完跑一遍全部测试。")
+    static let livePlan = String(localized: "好的。我在 `LoginForm.test.tsx` 里加一条：连点两次「登录」只发**一次**请求。加完跑一遍全部测试。", bundle: AppLang.bundle)
 
     static var liveDiff: String { demoCode("""
     --- a/src/components/LoginForm.test.tsx
@@ -1370,14 +1369,14 @@ enum ControlDemo {
     ```bash
     npm test -- LoginForm
     ```
-    """)
+    """, bundle: AppLang.bundle)
 
     /// 会话剧本"等批准"那一段的待批准（对话剧本里也用这个，项目换成 my-app）
     static func approval(id: String, sessionKey: String, project: String = "tokling", now: Date = Date()) -> Approval {
         let iso = ISO8601DateFormatter()
         iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         return Approval(id: id, sessionKey: sessionKey, source: "hook", tool: "claude", kind: "shell",
-                        title: String(localized: "要运行命令"), detail: "npm test", choices: nil, canAllowForSession: true,
+                        title: String(localized: "要运行命令", bundle: AppLang.bundle), detail: "npm test", choices: nil, canAllowForSession: true,
                         project: project, createdAt: iso.string(from: now),
                         expiresAt: iso.string(from: now.addingTimeInterval(120)), quiet: nil)
     }
@@ -1387,18 +1386,18 @@ enum ControlDemo {
     static func models(_ tool: String) -> ControlModelList {
         if tool == "codex" {
             return ControlModelList(models: [
-                ControlModel(id: "gpt-6.1-terra", name: "GPT-6.1 Terra", description: String(localized: "写代码最强，复杂改动用它"),
+                ControlModel(id: "gpt-6.1-terra", name: "GPT-6.1 Terra", description: String(localized: "写代码最强，复杂改动用它", bundle: AppLang.bundle),
                              efforts: ["minimal", "low", "medium", "high", "xhigh"], defaultEffort: "medium", isDefault: true),
-                ControlModel(id: "gpt-6.1-terra-mini", name: "GPT-6.1 Terra Mini", description: String(localized: "快、省额度，小改动够用"),
+                ControlModel(id: "gpt-6.1-terra-mini", name: "GPT-6.1 Terra Mini", description: String(localized: "快、省额度，小改动够用", bundle: AppLang.bundle),
                              efforts: ["low", "medium", "high"], defaultEffort: "medium", isDefault: nil),
             ], default: .init(model: "gpt-6.1-terra", effort: "medium"), error: nil)
         }
         return ControlModelList(models: [
-            ControlModel(id: "opus", name: "Opus 5.5", description: String(localized: "最聪明，适合复杂任务和大改动"),
+            ControlModel(id: "opus", name: "Opus 5.5", description: String(localized: "最聪明，适合复杂任务和大改动", bundle: AppLang.bundle),
                          efforts: ["low", "medium", "high", "xhigh", "max"], defaultEffort: "high", isDefault: true),
-            ControlModel(id: "sonnet", name: "Sonnet 5", description: String(localized: "又快又好，日常干活够用"),
+            ControlModel(id: "sonnet", name: "Sonnet 5", description: String(localized: "又快又好，日常干活够用", bundle: AppLang.bundle),
                          efforts: ["low", "medium", "high", "xhigh", "max"], defaultEffort: "medium", isDefault: nil),
-            ControlModel(id: "haiku", name: "Haiku 5", description: String(localized: "最快最省，查查问问"),
+            ControlModel(id: "haiku", name: "Haiku 5", description: String(localized: "最快最省，查查问问", bundle: AppLang.bundle),
                          efforts: nil, defaultEffort: nil, isDefault: nil),
         ], default: .init(model: "opus", effort: "high"), error: nil)
     }
@@ -1411,12 +1410,12 @@ enum ControlDemo {
               ChatProjects.forTool([p], tool: tool).isEmpty == false else { return [] }
         let titles: [String]
         switch (tool, p.name) {
-        case ("claude", "my-app"): titles = [String(localized: "首页加载动画换成骨架屏"), String(localized: "登录接口失败时自动重试"), String(localized: "升级到 React 19")]
-        case ("codex", "my-app"): titles = [String(localized: "给设置页补单元测试"), String(localized: "把日期格式统一成 YYYY-MM-DD")]
-        case ("claude", "tokling"): titles = [String(localized: "补现场页"), String(localized: "手表表盘加额度环")]
-        case ("codex", "video-studio"): titles = [String(localized: "霓虹字幕换行修一下"), String(localized: "导出时加进度条")]
-        case (_, "blog"): titles = [String(localized: "新写一篇周报模板"), String(localized: "RSS 输出加全文")]
-        default: titles = [String(localized: "整理一下脚本目录")]
+        case ("claude", "my-app"): titles = [String(localized: "首页加载动画换成骨架屏", bundle: AppLang.bundle), String(localized: "登录接口失败时自动重试", bundle: AppLang.bundle), String(localized: "升级到 React 19", bundle: AppLang.bundle)]
+        case ("codex", "my-app"): titles = [String(localized: "给设置页补单元测试", bundle: AppLang.bundle), String(localized: "把日期格式统一成 YYYY-MM-DD", bundle: AppLang.bundle)]
+        case ("claude", "tokling"): titles = [String(localized: "补现场页", bundle: AppLang.bundle), String(localized: "手表表盘加额度环", bundle: AppLang.bundle)]
+        case ("codex", "video-studio"): titles = [String(localized: "霓虹字幕换行修一下", bundle: AppLang.bundle), String(localized: "导出时加进度条", bundle: AppLang.bundle)]
+        case (_, "blog"): titles = [String(localized: "新写一篇周报模板", bundle: AppLang.bundle), String(localized: "RSS 输出加全文", bundle: AppLang.bundle)]
+        default: titles = [String(localized: "整理一下脚本目录", bundle: AppLang.bundle)]
         }
         let ages: [Double] = [6 * 60, 5 * 3600, 2 * 86400]
         return titles.enumerated().map { i, t in
@@ -1427,14 +1426,14 @@ enum ControlDemo {
     /// 演示：电脑上是用什么开的。Claude 在终端里，Codex 在桌面端
     static func adoptInfo(key: String) -> AdoptInfo {
         key.hasPrefix("codex")
-            ? AdoptInfo(tool: "codex", client: "desktop", clientName: String(localized: "Codex 桌面端"))
-            : AdoptInfo(tool: "claude", client: "terminal", clientName: String(localized: "终端里的 Claude Code"))
+            ? AdoptInfo(tool: "codex", client: "desktop", clientName: String(localized: "Codex 桌面端", bundle: AppLang.bundle))
+            : AdoptInfo(tool: "claude", client: "terminal", clientName: String(localized: "终端里的 Claude Code", bundle: AppLang.bundle))
     }
 
     /// 小助手撞上 Codex 写锁时回的那句（约定第 2 节）
     static func lockedError(clientName: String) -> String {
         guard AppLang.isChinese else {
-            return String(localized: "电脑上的\(clientName)正开着这个对话，Codex 同一时间只让一个地方写。先在电脑上退出它，再点重试；或者另开一份接着聊。")
+            return String(localized: "电脑上的\(clientName)正开着这个对话，Codex 同一时间只让一个地方写。先在电脑上退出它，再点重试；或者另开一份接着聊。", bundle: AppLang.bundle)
         }
         return AdoptFlow.joinMixed(AdoptFlow.joinMixed("电脑上的", clientName), "正开着这个对话，Codex 同一时间只让一个地方写。先在电脑上退出它，再点重试；或者另开一份接着聊。")
     }
@@ -1442,7 +1441,7 @@ enum ControlDemo {
     /// 对话中途撞上写锁时小助手插的那条 system（约定第 4 节）
     static func lockedNote(clientName: String) -> String {
         guard AppLang.isChinese else {
-            return String(localized: "电脑上的\(clientName)正开着这个对话，先在电脑上退出它，再重新发")
+            return String(localized: "电脑上的\(clientName)正开着这个对话，先在电脑上退出它，再重新发", bundle: AppLang.bundle)
         }
         return AdoptFlow.joinMixed(AdoptFlow.joinMixed("电脑上的", clientName), "正开着这个对话，先在电脑上退出它，再重新发")
     }
@@ -1456,9 +1455,9 @@ enum ControlDemo {
         }
         return [
             it(2, "system", AdoptFlow.laterDivider),
-            it(2, "user", String(localized: "骨架屏的灰色再浅一点")),
+            it(2, "user", String(localized: "骨架屏的灰色再浅一点", bundle: AppLang.bundle)),
             it(2, "activity", "src/components/Skeleton.css", kind: "edit"),
-            it(2, "assistant", String(localized: "调浅了：底色从 `#e5e7eb` 换成 `#f1f3f5`，动画也放慢了一点。")),
+            it(2, "assistant", String(localized: "调浅了：底色从 `#e5e7eb` 换成 `#f1f3f5`，动画也放慢了一点。", bundle: AppLang.bundle)),
         ]
     }
 
@@ -1474,13 +1473,13 @@ enum ControlDemo {
         }
         let codex = tool == "codex"
         return [
-            it(1500, "user", String(localized: "\(title)。改完跑一下相关的测试。")),
+            it(1500, "user", String(localized: "\(title)。改完跑一下相关的测试。", bundle: AppLang.bundle)),
             it(1480, "activity", codex ? "rg -n \"wrap\" src" : "src/pages/Home.tsx", kind: codex ? "search" : "read"),
             it(1460, "activity", codex ? "src/render/subtitle.ts" : "src/pages/Home.tsx", kind: "edit"),
             it(1400, "activity", codex ? "npm test -- subtitle" : "npm test -- Home", kind: "shell"),
             it(1380, "assistant", codex
-               ? String(localized: "改好了：长字幕按词换行，不再从单词中间断开。测试 8 个全过。\n\n还有一处：竖屏模板的字号偏大，要不要一起调？")
-               : String(localized: "改好了，相关的测试全过。\n\n- 改动集中在 `src/` 下两个文件\n- 顺手补了一条测试，覆盖刚才那种情况\n\n还有别的地方要一起改吗？")),
+               ? String(localized: "改好了：长字幕按词换行，不再从单词中间断开。测试 8 个全过。\n\n还有一处：竖屏模板的字号偏大，要不要一起调？", bundle: AppLang.bundle)
+               : String(localized: "改好了，相关的测试全过。\n\n- 改动集中在 `src/` 下两个文件\n- 顺手补了一条测试，覆盖刚才那种情况\n\n还有别的地方要一起改吗？", bundle: AppLang.bundle)),
         ]
     }
 }

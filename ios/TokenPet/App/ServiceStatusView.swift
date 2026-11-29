@@ -21,13 +21,13 @@ enum ServiceStatusColors {
     }
 
     static func componentText(_ s: String) -> String {
-        ["operational": String(localized: "正常"), "degraded_performance": String(localized: "变慢"), "partial_outage": String(localized: "部分故障"),
-         "major_outage": String(localized: "故障"), "under_maintenance": String(localized: "维护中")][s] ?? s
+        ["operational": String(localized: "正常", bundle: AppLang.bundle), "degraded_performance": String(localized: "变慢", bundle: AppLang.bundle), "partial_outage": String(localized: "部分故障", bundle: AppLang.bundle),
+         "major_outage": String(localized: "故障", bundle: AppLang.bundle), "under_maintenance": String(localized: "维护中", bundle: AppLang.bundle)][s] ?? s
     }
 
     static func incidentStatusText(_ s: String) -> String {
-        ["investigating": String(localized: "排查中"), "identified": String(localized: "已找到原因"), "monitoring": String(localized: "已修复观察中"),
-         "update": String(localized: "有进展"), "scheduled": String(localized: "计划维护"), "in_progress": String(localized: "进行中"), "verifying": String(localized: "验证中")][s] ?? s
+        ["investigating": String(localized: "排查中", bundle: AppLang.bundle), "identified": String(localized: "已找到原因", bundle: AppLang.bundle), "monitoring": String(localized: "已修复观察中", bundle: AppLang.bundle),
+         "update": String(localized: "有进展", bundle: AppLang.bundle), "scheduled": String(localized: "计划维护", bundle: AppLang.bundle), "in_progress": String(localized: "进行中", bundle: AppLang.bundle), "verifying": String(localized: "验证中", bundle: AppLang.bundle)][s] ?? s
     }
 }
 
@@ -97,12 +97,12 @@ struct ServiceStatusSheet: View {
     }
 
     private var footerText: String {
-        var t = String(localized: "数据来自各家公开的官方状态页，小助手每 5 分钟查一次，不带你的账号信息。")
+        var t = String(localized: "数据来自各家公开的官方状态页，小助手每 5 分钟查一次，不带你的账号信息。", bundle: AppLang.bundle)
         if let a = client.snapshot.activeRefreshMinutes, let m = client.snapshot.refreshMinutes {
-            t += " " + (a < m ? String(localized: "电脑上有 AI 在干活，额度现在每 \(a) 分钟刷新一次（闲下来恢复每 \(m) 分钟）。") : String(localized: "额度每 \(m) 分钟刷新一次，电脑上有 AI 干活时自动加快到每 2 分钟。"))
+            t += " " + (a < m ? String(localized: "电脑上有 AI 在干活，额度现在每 \(a) 分钟刷新一次（闲下来恢复每 \(m) 分钟）。", bundle: AppLang.bundle) : String(localized: "额度每 \(m) 分钟刷新一次，电脑上有 AI 干活时自动加快到每 2 分钟。", bundle: AppLang.bundle))
         }
         if let at = report.flatMap({ parseISODate($0.checkedAt) }) ?? services.compactMap({ parseISODate($0.checkedAt) }).max() {
-            t += " " + String(localized: "上次检测：\(Fmt.ago(at))。")
+            t += " " + String(localized: "上次检测：\(Fmt.ago(at))。", bundle: AppLang.bundle)
         }
         return t
     }

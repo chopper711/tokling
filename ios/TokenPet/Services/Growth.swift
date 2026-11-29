@@ -47,9 +47,9 @@ enum Reward: Equatable {
 
     var name: String {
         switch self {
-        case let .theme(id): return String(localized: "主题「\(Theme.byId(id).name)」")
-        case let .style(s): return String(localized: "眼睛「\(s.name)」")
-        case let .accessory(a): return String(localized: "饰品「\(a.name)」")
+        case let .theme(id): return String(localized: "主题「\(Theme.byId(id).name)」", bundle: AppLang.bundle)
+        case let .style(s): return String(localized: "眼睛「\(s.name)」", bundle: AppLang.bundle)
+        case let .accessory(a): return String(localized: "饰品「\(a.name)」", bundle: AppLang.bundle)
         }
     }
 
@@ -76,8 +76,8 @@ enum Growth {
     /// 门槛按真实重度用户定：Claude Max 用户一天 3～5 亿 token（九成多是缓存读取），一个月一百多亿。
     /// 装上时会补进过去 30 天，所以前几级很快；百亿要一个月，千亿要大半年，万亿要好几年。
     static let levels: [(Double, String)] = [
-        (0, String(localized: "刚开机")), (1e8, String(localized: "会吃 token 了")), (5e8, String(localized: "小有胃口")), (2e9, String(localized: "老饕")), (5e9, String(localized: "吞金兽")),
-        (1e10, String(localized: "百亿俱乐部")), (3e10, String(localized: "算力饕餮")), (1e11, String(localized: "千亿传说")), (3e11, String(localized: "数据黑洞")), (1e12, String(localized: "万亿 Token 俱乐部")),
+        (0, String(localized: "刚开机", bundle: AppLang.bundle)), (1e8, String(localized: "会吃 token 了", bundle: AppLang.bundle)), (5e8, String(localized: "小有胃口", bundle: AppLang.bundle)), (2e9, String(localized: "老饕", bundle: AppLang.bundle)), (5e9, String(localized: "吞金兽", bundle: AppLang.bundle)),
+        (1e10, String(localized: "百亿俱乐部", bundle: AppLang.bundle)), (3e10, String(localized: "算力饕餮", bundle: AppLang.bundle)), (1e11, String(localized: "千亿传说", bundle: AppLang.bundle)), (3e11, String(localized: "数据黑洞", bundle: AppLang.bundle)), (1e12, String(localized: "万亿 Token 俱乐部", bundle: AppLang.bundle)),
     ]
 
     static func level(_ s: GrowthStats) -> (lv: Int, title: String, progress: Double, next: Double?) {
@@ -93,35 +93,35 @@ enum Growth {
 
     // id 换了新的：旧版本的 tok1e8/tok1e9/tok1e10/save* 门槛太低，不沿用
     static let badges: [Badge] = [
-        Badge(id: "link", title: String(localized: "接上电脑"), detail: String(localized: "第一次连上 Tokling 小助手"), symbol: "link", reward: .theme("magenta"),
+        Badge(id: "link", title: String(localized: "接上电脑", bundle: AppLang.bundle), detail: String(localized: "第一次连上 Tokling 小助手", bundle: AppLang.bundle), symbol: "link", reward: .theme("magenta"),
               progress: { $0.linked ? 1 : 0 }),
-        Badge(id: "streak7", title: String(localized: "一周不停"), detail: String(localized: "连续 7 天都在用 AI"), symbol: "flame", reward: .style(.cat),
+        Badge(id: "streak7", title: String(localized: "一周不停", bundle: AppLang.bundle), detail: String(localized: "连续 7 天都在用 AI", bundle: AppLang.bundle), symbol: "flame", reward: .style(.cat),
               progress: { ratio(Double($0.streak), 7) }),
-        Badge(id: "t-1e9", title: String(localized: "十亿胃口"), detail: String(localized: "累计吃掉 10 亿 token"), symbol: "fork.knife", reward: .accessory(.antenna),
+        Badge(id: "t-1e9", title: String(localized: "十亿胃口", bundle: AppLang.bundle), detail: String(localized: "累计吃掉 10 亿 token", bundle: AppLang.bundle), symbol: "fork.knife", reward: .accessory(.antenna),
               progress: { ratio($0.totalTokens, 1e9) }),
-        Badge(id: "v-1k", title: String(localized: "千刀"), detail: String(localized: "累计用掉的按 API 价值 $1,000"), symbol: "dollarsign.circle", reward: .accessory(.headphones),
+        Badge(id: "v-1k", title: String(localized: "千刀", bundle: AppLang.bundle), detail: String(localized: "累计用掉的按 API 价值 $1,000", bundle: AppLang.bundle), symbol: "dollarsign.circle", reward: .accessory(.headphones),
               progress: { ratio($0.totalValue, 1_000) }),
-        Badge(id: "x10", title: String(localized: "十倍回本"), detail: String(localized: "按 API 价算，订阅回本 10 倍"), symbol: "multiply.circle", reward: .theme("lava"),
+        Badge(id: "x10", title: String(localized: "十倍回本", bundle: AppLang.bundle), detail: String(localized: "按 API 价算，订阅回本 10 倍", bundle: AppLang.bundle), symbol: "multiply.circle", reward: .theme("lava"),
               progress: { ratio($0.peakMultiple, 10) }),
-        Badge(id: "maxed", title: String(localized: "极限操作"), detail: String(localized: "有一轮额度用到 95% 以上"), symbol: "gauge.with.dots.needle.100percent", reward: .style(.crt),
+        Badge(id: "maxed", title: String(localized: "极限操作", bundle: AppLang.bundle), detail: String(localized: "有一轮额度用到 95% 以上", bundle: AppLang.bundle), symbol: "gauge.with.dots.needle.100percent", reward: .style(.crt),
               progress: { $0.maxedOut ? 1 : 0 }),
-        Badge(id: "clean", title: String(localized: "一滴不剩"), detail: String(localized: "重置之前把额度用到 90% 以上"), symbol: "drop", reward: .theme("aurora"),
+        Badge(id: "clean", title: String(localized: "一滴不剩", bundle: AppLang.bundle), detail: String(localized: "重置之前把额度用到 90% 以上", bundle: AppLang.bundle), symbol: "drop", reward: .theme("aurora"),
               progress: { $0.cleanFinish ? 1 : 0 }),
-        Badge(id: "night", title: String(localized: "夜猫子"), detail: String(localized: "凌晨 2 点到 5 点还在跑 AI"), symbol: "moon.stars", reward: .theme("mono"),
+        Badge(id: "night", title: String(localized: "夜猫子", bundle: AppLang.bundle), detail: String(localized: "凌晨 2 点到 5 点还在跑 AI", bundle: AppLang.bundle), symbol: "moon.stars", reward: .theme("mono"),
               progress: { $0.nightOwl ? 1 : 0 }),
-        Badge(id: "t-1e10", title: String(localized: "百亿俱乐部"), detail: String(localized: "累计吃掉 100 亿 token"), symbol: "cylinder.split.1x2", reward: .theme("holo"),
+        Badge(id: "t-1e10", title: String(localized: "百亿俱乐部", bundle: AppLang.bundle), detail: String(localized: "累计吃掉 100 亿 token", bundle: AppLang.bundle), symbol: "cylinder.split.1x2", reward: .theme("holo"),
               progress: { ratio($0.totalTokens, 1e10) }),
-        Badge(id: "streak30", title: String(localized: "一个月不停"), detail: String(localized: "连续 30 天都在用 AI"), symbol: "calendar", reward: .theme("matrix"),
+        Badge(id: "streak30", title: String(localized: "一个月不停", bundle: AppLang.bundle), detail: String(localized: "连续 30 天都在用 AI", bundle: AppLang.bundle), symbol: "calendar", reward: .theme("matrix"),
               progress: { ratio(Double($0.streak), 30) }),
-        Badge(id: "v-10k", title: String(localized: "省出一台电脑"), detail: String(localized: "累计用掉的按 API 价值 $10,000"), symbol: "banknote", reward: .theme("gold"),
+        Badge(id: "v-10k", title: String(localized: "省出一台电脑", bundle: AppLang.bundle), detail: String(localized: "累计用掉的按 API 价值 $10,000", bundle: AppLang.bundle), symbol: "banknote", reward: .theme("gold"),
               progress: { ratio($0.totalValue, 10_000) }),
-        Badge(id: "streak100", title: String(localized: "百日不停"), detail: String(localized: "连续 100 天都在用 AI"), symbol: "flame.circle", reward: .style(.mecha),
+        Badge(id: "streak100", title: String(localized: "百日不停", bundle: AppLang.bundle), detail: String(localized: "连续 100 天都在用 AI", bundle: AppLang.bundle), symbol: "flame.circle", reward: .style(.mecha),
               progress: { ratio(Double($0.streak), 100) }),
-        Badge(id: "t-1e11", title: String(localized: "千亿传说"), detail: String(localized: "累计吃掉 1000 亿 token"), symbol: "sparkles", reward: .accessory(.crown),
+        Badge(id: "t-1e11", title: String(localized: "千亿传说", bundle: AppLang.bundle), detail: String(localized: "累计吃掉 1000 亿 token", bundle: AppLang.bundle), symbol: "sparkles", reward: .accessory(.crown),
               progress: { ratio($0.totalTokens, 1e11) }),
-        Badge(id: "v-100k", title: String(localized: "十万美元"), detail: String(localized: "累计用掉的按 API 价值 $100,000"), symbol: "building.columns", reward: nil,
+        Badge(id: "v-100k", title: String(localized: "十万美元", bundle: AppLang.bundle), detail: String(localized: "累计用掉的按 API 价值 $100,000", bundle: AppLang.bundle), symbol: "building.columns", reward: nil,
               progress: { ratio($0.totalValue, 100_000) }),
-        Badge(id: "t-1e12", title: String(localized: "万亿 Token 俱乐部"), detail: String(localized: "累计吃掉 1 万亿 token"), symbol: "infinity", reward: .accessory(.halo),
+        Badge(id: "t-1e12", title: String(localized: "万亿 Token 俱乐部", bundle: AppLang.bundle), detail: String(localized: "累计吃掉 1 万亿 token", bundle: AppLang.bundle), symbol: "infinity", reward: .accessory(.halo),
               progress: { ratio($0.totalTokens, 1e12) }),
     ]
 
@@ -151,8 +151,8 @@ enum Growth {
         guard let b = badge(for: r) else { return "" }
         let p = Int((min(1, max(0, b.progress(stats))) * 100).rounded(.down))
         let gap = b.detail.last.map { $0.isASCII && ($0.isLetter || $0.isNumber) } == true ? " " : "" // "AI 才解锁"，中英之间留空格
-        let head = String(localized: "「\(r.shortName)」要\(b.detail)\(gap)才解锁")
-        return p > 0 && p < 100 ? String(localized: "\(head)，现在到 \(p)%") : head
+        let head = String(localized: "「\(r.shortName)」要\(b.detail)\(gap)才解锁", bundle: AppLang.bundle)
+        return p > 0 && p < 100 ? String(localized: "\(head)，现在到 \(p)%", bundle: AppLang.bundle) : head
     }
 }
 

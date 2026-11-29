@@ -7,20 +7,20 @@ import UIKit
 /// AI 工具的装法和小助手面板一致（helper/src/services.ts 的 TOOL_INSTALL），改了两边一起改
 enum GuideText {
     // 装电脑端：电脑上打不开
-    static let blockedTitle = String(localized: "电脑上打不开？")
-    static let macBlocked = String(localized: "Mac 提示「无法验证开发者」或「已损坏」：打开「系统设置 → 隐私与安全性」，拉到最下面点「仍要打开」。")
-    static let winBlocked = String(localized: "Windows 提示「Windows 已保护你的电脑」：点「更多信息」，再点「仍要运行」。")
+    static let blockedTitle = String(localized: "电脑上打不开？", bundle: AppLang.bundle)
+    static let macBlocked = String(localized: "Mac 提示「无法验证开发者」或「已损坏」：打开「系统设置 → 隐私与安全性」，拉到最下面点「仍要打开」。", bundle: AppLang.bundle)
+    static let winBlocked = String(localized: "Windows 提示「Windows 已保护你的电脑」：点「更多信息」，再点「仍要运行」。", bundle: AppLang.bundle)
 
     // 遥控：批准只发到开着 App 的手机
-    static let approvalNeedsApp = String(localized: "批准只会发到正开着 Tokling 的手机。手机锁屏或切到别的 App 时，电脑上的 AI 会照常在电脑上问你。")
+    static let approvalNeedsApp = String(localized: "批准只会发到正开着 Tokling 的手机。手机锁屏或切到别的 App 时，电脑上的 AI 会照常在电脑上问你。", bundle: AppLang.bundle)
 
     // 电脑上没装 AI 工具
-    static let noToolTitle = String(localized: "电脑上还没装 Claude Code、Codex 或 Antigravity，装好并登录其中一个就能对话。")
-    static let copied = String(localized: "已复制，到电脑终端里粘贴运行")
-    static let tapToCopy = String(localized: "点一下复制")
-    static let recheck = String(localized: "装好了，再检查一次")
-    static let refreshTip = String(localized: "装好后回到这里点「装好了，再检查一次」。")
-    static let panelTip = String(localized: "电脑上的小助手面板「遥控」里也有这些命令，在电脑上直接复制更方便。")
+    static let noToolTitle = String(localized: "电脑上还没装 Claude Code、Codex 或 Antigravity，装好并登录其中一个就能对话。", bundle: AppLang.bundle)
+    static let copied = String(localized: "已复制，到电脑终端里粘贴运行", bundle: AppLang.bundle)
+    static let tapToCopy = String(localized: "点一下复制", bundle: AppLang.bundle)
+    static let recheck = String(localized: "装好了，再检查一次", bundle: AppLang.bundle)
+    static let refreshTip = String(localized: "装好后回到这里点「装好了，再检查一次」。", bundle: AppLang.bundle)
+    static let panelTip = String(localized: "电脑上的小助手面板「遥控」里也有这些命令，在电脑上直接复制更方便。", bundle: AppLang.bundle)
 }
 
 /// 一家 AI 工具在电脑上怎么装：先说什么、要复制到终端的命令（Antigravity 没有，要装桌面应用）、装完怎么登录
@@ -35,14 +35,14 @@ enum ToolInstallGuide {
     static func step(_ tool: String) -> ToolInstallStep? {
         switch tool {
         case "claude":
-            ToolInstallStep(tool: tool, before: String(localized: "在终端里运行"), command: "npm install -g @anthropic-ai/claude-code",
-                            after: String(localized: "装完运行 claude 按提示登录。"))
+            ToolInstallStep(tool: tool, before: String(localized: "在终端里运行", bundle: AppLang.bundle), command: "npm install -g @anthropic-ai/claude-code",
+                            after: String(localized: "装完运行 claude 按提示登录。", bundle: AppLang.bundle))
         case "codex":
-            ToolInstallStep(tool: tool, before: String(localized: "在终端里运行"), command: "npm install -g @openai/codex",
-                            after: String(localized: "装完运行 codex login。"))
+            ToolInstallStep(tool: tool, before: String(localized: "在终端里运行", bundle: AppLang.bundle), command: "npm install -g @openai/codex",
+                            after: String(localized: "装完运行 codex login。", bundle: AppLang.bundle))
         case "antigravity":
-            ToolInstallStep(tool: tool, before: String(localized: "在电脑上装 Antigravity（antigravity.google），打开后「设置」→「安装命令行工具」，"),
-                            command: nil, after: String(localized: "再在终端运行一次 agy 登录。"))
+            ToolInstallStep(tool: tool, before: String(localized: "在电脑上装 Antigravity（antigravity.google），打开后「设置」→「安装命令行工具」，", bundle: AppLang.bundle),
+                            command: nil, after: String(localized: "再在终端运行一次 agy 登录。", bundle: AppLang.bundle))
         default: nil
         }
     }
@@ -136,7 +136,7 @@ struct ToolInstallLine: View {
     private func lead(_ s: ToolInstallStep) -> AttributedString {
         var a = AttributedString()
         if showName {
-            var n = AttributedString(localized: "装 \(AgentTools.name(s.tool))：")
+            var n = AttributedString(localized: "装 \(AgentTools.name(s.tool))：", bundle: AppLang.bundle)
             n.font = .system(size: 13, weight: .semibold)
             n.foregroundColor = text
             a += n

@@ -10,6 +10,8 @@ fun hex(rgb: Long, alpha: Float = 1f): Color = Color(
     alpha = alpha,
 )
 
+enum class EyeEffect { None, Holo, Rain, Ember, Shine }
+
 data class Theme(
     val id: String,
     private val nameRes: Int,
@@ -26,6 +28,8 @@ data class Theme(
     val data: Color? = null, // 面板里额度环、柱状图的颜色，默认同眼睛色
     val isLight: Boolean = false,
     val scanlines: Boolean = false, // 琥珀主题加 CRT 扫描线
+    val eye2: Color? = null,
+    val effect: EyeEffect = EyeEffect.None,
 ) {
     val name: String get() = localized(nameRes)
     val dataColor: Color get() = data ?: eye
@@ -43,13 +47,17 @@ data class Theme(
             hex(0xD97706), hex(0xDC2626), hex(0x111827), hex(0x6B7280), Color.White.copy(alpha = 0.75f),
             data = hex(0x2563EB), isLight = true)
         val holo = Theme("holo", R.string.theme_holo_purple, hex(0x07041A), hex(0x120A33), hex(0x060316), hex(0xB79CFF), hex(0x4FF2FF),
-            hex(0xFFD84A), hex(0xFF5A7A), Color.White, hex(0x9A8CC8), hex(0x1A1240, 0.72f))
+            hex(0xFFD84A), hex(0xFF5A7A), Color.White, hex(0x9A8CC8), hex(0x1A1240, 0.72f),
+            eye2 = hex(0x5EF2FF), effect = EyeEffect.Holo)
         val matrix = Theme("matrix", R.string.theme_code_rain, hex(0x000400), hex(0x021006), hex(0x000300), hex(0x00FF41), hex(0xB6FF00),
-            hex(0xE9FF70), hex(0xFF4A4A), hex(0xC8FFD4), hex(0x4FA066), hex(0x03160A, 0.78f), scanlines = true)
+            hex(0xE9FF70), hex(0xFF4A4A), hex(0xC8FFD4), hex(0x4FA066), hex(0x03160A, 0.78f), scanlines = true,
+            eye2 = hex(0xB6FFC9), effect = EyeEffect.Rain)
         val lava = Theme("lava", R.string.theme_lava_red, hex(0x120303), hex(0x220806), hex(0x0D0202), hex(0xFF5A2A), hex(0xFFB020),
-            hex(0xFFD84A), hex(0xFFFFFF), hex(0xFFE6DC), hex(0xB8857A), hex(0x2A0D08, 0.74f))
+            hex(0xFFD84A), hex(0xFFFFFF), hex(0xFFE6DC), hex(0xB8857A), hex(0x2A0D08, 0.74f),
+            eye2 = hex(0xFFC23D), effect = EyeEffect.Ember)
         val gold = Theme("gold", R.string.theme_bling_gold, hex(0x0C0902), hex(0x1C1404), hex(0x0A0702), hex(0xFFD45A), hex(0xFF8A3C),
-            hex(0xFFF1B0), hex(0xFF5A5A), hex(0xFFF4D6), hex(0xB39A62), hex(0x261C07, 0.75f))
+            hex(0xFFF1B0), hex(0xFF5A5A), hex(0xFFF4D6), hex(0xB39A62), hex(0x261C07, 0.75f),
+            eye2 = hex(0xFF9D1A), effect = EyeEffect.Shine)
 
         /** 哪几套要靠成就解锁由成就奖励决定（见 notify 的 Growth.lockedThemes），这里不另写清单 */
         val all: List<Theme> = listOf(neon, magenta, amber, aurora, mono, holo, matrix, lava, gold)

@@ -10,8 +10,8 @@ struct UnlockToast: View {
     /// 比如 "连续 7 天都在用 AI，解锁了眼睛「猫眼」"
     static func line(_ b: Badge) -> String {
         guard let r = b.reward else { return b.detail }
-        if case .accessory = r { return String(localized: "\(b.detail)，解锁了\(r.name)，已经戴上了") }
-        return String(localized: "\(b.detail)，解锁了\(r.name)")
+        if case .accessory = r { return String(localized: "\(b.detail)，解锁了\(r.name)，已经戴上了", bundle: AppLang.bundle) }
+        return String(localized: "\(b.detail)，解锁了\(r.name)", bundle: AppLang.bundle)
     }
 
     var body: some View {

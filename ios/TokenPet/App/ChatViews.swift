@@ -25,7 +25,7 @@ enum ChatText {
 
     /// 录屏模式下对话标题也是正文，打码
     static func title(_ chat: ManagedChat) -> String {
-        Privacy.on || chat.title.isEmpty ? String(localized: "对话") : chat.title
+        Privacy.on || chat.title.isEmpty ? String(localized: "对话", bundle: AppLang.bundle) : chat.title
     }
 
     /// 项目 · 工具；从电脑上复制出来的再说一句
@@ -41,7 +41,7 @@ enum ChatText {
             ?? AttributedString(s)
     }
 
-    static let masked = String(localized: "（录屏模式下不显示）")
+    static let masked = String(localized: "（录屏模式下不显示）", bundle: AppLang.bundle)
 
     /// 录屏模式下这条 system 文字能不能原样显示：只放行小助手的几句固定文案，
     /// 其余（可能带出错原文、路径、命令输出）一律打码
@@ -57,7 +57,7 @@ enum ChatText {
     /// 这条 system 文字是不是“已停止”（小助手出的可能是中文或英文，手机自己补的按当前语言）
     static func isStopped(_ text: String) -> Bool {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        return t == "已停止" || t.lowercased() == "stopped" || t == String(localized: "已停止")
+        return t == "已停止" || t.lowercased() == "stopped" || t == String(localized: "已停止", bundle: AppLang.bundle)
     }
 
     /// 回复正文按围栏代码块切成段：``` 开头的行到下一个 ``` 行之间是代码（围栏行和语言名不要），
@@ -348,7 +348,7 @@ struct ChatView: View {
             if UserDefaults.standard.bool(forKey: "chatAuto"), chat.fromPC, chat.forked != true {
                 try? await Task.sleep(nanoseconds: 4_000_000_000)
                 if !chat.running, !(feed.items[initial.key] ?? []).contains(where: ChatFailed.isFailed) {
-                    draft = String(localized: "列表页也换成骨架屏")
+                    draft = String(localized: "列表页也换成骨架屏", bundle: AppLang.bundle)
                     sendNow()
                 }
             }
@@ -363,14 +363,14 @@ struct ChatView: View {
                     nextChoice = v
                     ChatModels.save(v, tool: c.tool)
                 }
-            ), note: String(localized: "从下一条消息起生效，已经在跑的这一轮不变。"))
+            ), note: String(localized: "从下一条消息起生效，已经在跑的这一轮不变。", bundle: AppLang.bundle))
         }
     }
 
     /// 顶上的小字：接管电脑会话的说回电脑怎么看，复制出来的说原来的不受影响
     private func originHint(_ c: ManagedChat) -> String? {
         if Privacy.on { return nil }
-        if c.fromPC, c.forked == true { return String(localized: "复制自电脑上的对话，电脑上原来那个不受影响") }
+        if c.fromPC, c.forked == true { return String(localized: "复制自电脑上的对话，电脑上原来那个不受影响", bundle: AppLang.bundle) }
         return AdoptFlow.resumeHint(c)
     }
 

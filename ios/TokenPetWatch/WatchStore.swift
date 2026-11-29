@@ -128,16 +128,16 @@ final class WatchStore: NSObject, ObservableObject {
         let name = WatchSessions.title(s)
         let c = UNMutableNotificationContent()
         switch ev.type {
-        case "done": c.title = String(localized: "\(name) 完成") + (s.last.map { String(localized: " · 用时 \(SessionText.duration($0.durationSec))") } ?? "")
+        case "done": c.title = String(localized: "\(name) 完成", bundle: AppLang.bundle) + (s.last.map { String(localized: " · 用时 \(SessionText.duration($0.durationSec))", bundle: AppLang.bundle) } ?? "")
         case "failed": c.title = "\(name) \(SessionText.phase(s))"
         case "needsAction": c.title = "\(name) \(SessionText.phase(s))"
-        case "stalled": c.title = String(localized: "\(name) 可能卡住了")
-        case "aborted": c.title = String(localized: "\(name) 被中断")
-        case "started": c.title = String(localized: "\(name) 开工了")
+        case "stalled": c.title = String(localized: "\(name) 可能卡住了", bundle: AppLang.bundle)
+        case "aborted": c.title = String(localized: "\(name) 被中断", bundle: AppLang.bundle)
+        case "started": c.title = String(localized: "\(name) 开工了", bundle: AppLang.bundle)
         default: c.title = "\(name) \(SessionText.phase(s))"
         }
         if ev.type == "done", let t = s.last?.tokens, t > 0 { c.body = Fmt.tokenCount(t) }
-        if ev.type == "needsAction" { c.body = String(localized: "回电脑上处理") }
+        if ev.type == "needsAction" { c.body = String(localized: "回电脑上处理", bundle: AppLang.bundle) }
         c.sound = alert == "light" ? nil : .default
         c.threadIdentifier = "session"
         let req = UNNotificationRequest(identifier: "session.\(ev.key).\(ev.type)", content: c, trigger: nil)
@@ -147,7 +147,7 @@ final class WatchStore: NSObject, ObservableObject {
     /// 让手机去问电脑要最新数据
     func refresh() {
         guard WCSession.default.activationState == .activated, WCSession.default.isReachable else {
-            message = String(localized: "手机不在身边或没打开 Tokling")
+            message = String(localized: "手机不在身边或没打开 Tokling", bundle: AppLang.bundle)
             Haptics.shared.warning()
             return
         }
@@ -162,7 +162,7 @@ final class WatchStore: NSObject, ObservableObject {
         }, errorHandler: { err in
             Task { @MainActor in
                 self.refreshing = false
-                self.message = String(localized: "刷新失败：\(err.localizedDescription)")
+                self.message = String(localized: "刷新失败：\(err.localizedDescription)", bundle: AppLang.bundle)
             }
         })
     }

@@ -50,11 +50,18 @@ export function requestLang(req: Request): Lang {
 }
 
 let sys: Lang | null = null;
+let chosen: Lang | null = null;
 
-/** 电脑的系统语言。环境变量 TOKENPET_LANG 可以指定（测试、调试用） */
+/** 用户在面板上手动选的电脑端语言（配置里的 lang），null 是跟随系统 */
+export function setChosenLang(lang: Lang | null): void {
+  chosen = lang;
+}
+
+/** 电脑这边用的语言：用户在面板上选过就用选的，否则看系统语言。环境变量 TOKENPET_LANG 可以指定（测试、调试用） */
 export function systemLang(): Lang {
   const forced = parseLang(process.env.TOKENPET_LANG);
   if (forced) return forced;
+  if (chosen) return chosen;
   if (sys) return sys;
   sys = detectSystemLang();
   return sys;

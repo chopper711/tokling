@@ -210,16 +210,16 @@ struct SessionsComplicationView: View {
     /// 表盘上地方小，状态说短一点
     private func phase(_ s: AISession) -> String {
         switch s.state {
-        case "needsAction": return s.need == "permission" ? String(localized: "等你批准") : String(localized: "在问你问题")
+        case "needsAction": return s.need == "permission" ? String(localized: "等你批准", bundle: AppLang.bundle) : String(localized: "在问你问题", bundle: AppLang.bundle)
         case "failed": return SessionText.phase(s)
-        case "stalled": return String(localized: "可能卡住了")
+        case "stalled": return String(localized: "可能卡住了", bundle: AppLang.bundle)
         default: return SessionText.phase(s)
         }
     }
 
     private func countsText(_ m: WatchSessions.Summary) -> String {
-        if m.running == 0 && m.waiting == 0 { return m.failed > 0 ? String(localized: "出错 \(m.failed)") : String(localized: "空闲 · 今天 \(m.turnsDone) 轮") }
-        return String(localized: "跑着 \(m.running)") + (m.waiting > 0 ? String(localized: " · 等你 \(m.waiting)") : "")
+        if m.running == 0 && m.waiting == 0 { return m.failed > 0 ? String(localized: "出错 \(m.failed)", bundle: AppLang.bundle) : String(localized: "空闲 · 今天 \(m.turnsDone) 轮", bundle: AppLang.bundle) }
+        return String(localized: "跑着 \(m.running)", bundle: AppLang.bundle) + (m.waiting > 0 ? String(localized: " · 等你 \(m.waiting)", bundle: AppLang.bundle) : "")
     }
 }
 

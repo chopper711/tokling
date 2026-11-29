@@ -70,6 +70,8 @@ export interface Config {
   updateUrl?: string;
   /** 手机遥控，默认全关 */
   control: ControlConfig;
+  /** 电脑端界面语言（面板、菜单栏、托盘、电脑上的弹窗）：用户手动选的，没有就跟随系统 */
+  lang?: "zh" | "en";
   /** 面板顶部“打开开机自动运行”的提示点过“不用”了 */
   autostartHintDismissed?: boolean;
   /** 面板上各块的顺序和隐藏了哪些，用户在面板的「自定义」里改 */
@@ -96,6 +98,9 @@ export function normalizeLayout(raw: unknown): PanelLayout {
 export const CONTENT_LEVELS = ["tool", "project", "detail"] as const;
 
 export const REFRESH_CHOICES = [5, 10, 20];
+/** 面板上能选的电脑端语言：auto 是跟随系统（配置里不写 lang） */
+export const PANEL_LANGS: readonly string[] = ["auto", "zh", "en"];
+export type PanelLang = "auto" | "zh" | "en";
 
 function defaults(): Config {
   return {
@@ -150,7 +155,8 @@ export function loadConfig(): Config {
     addedIds = true;
     return { ...d, id: newDeviceId() };
   });
-  const c: Config = { ...defaults(), ...raw, devices, apiKeys: raw.apiKeys ?? {}, monthlyPriceUSD: raw.monthlyPriceUSD ?? {}, plans: raw.plans ?? {}, enabled: raw.enabled ?? {}, refreshMinutes: REFRESH_CHOICES.includes(raw.refreshMinutes) ? raw.refreshMinutes : 10, contentLevel: (CONTENT_LEVELS as readonly string[]).includes(raw.contentLevel) ? raw.contentLevel : "project", control: normalizeControl(raw.control) };
+  const c: Config = { ...defaults(), ...raw, devices, apiKeys: raw.apiKeys ?? {}, monthlyPriceUSD: raw.monthlyPriceUSD ?? {}, plans: raw.plans ?? {}, enabled: raw.enabled ?? {}, refreshMinutes: REFRESH_CHOICES.includes(raw.refreshMinutes) ? raw.refreshMinutes : 10, contentLevel: (CONTENT_LEVELS as readonly string[]).includes(raw.contentLevel) ? raw.contentLevel : "project", control: normalizeControl(raw.control), lang: raw.lang === "zh" || raw.lang === "en" ? raw.lang : undefined };
+  if (!c.lang) delete c.lang;
   if (addedIds) saveConfig(c);
   return c;
 }

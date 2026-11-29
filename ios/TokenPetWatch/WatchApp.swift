@@ -120,9 +120,9 @@ struct WatchRoot: View {
 
     private func shortPhase(_ s: AISession) -> String {
         switch s.state {
-        case "needsAction": return s.need == "permission" ? String(localized: "等你批准") : String(localized: "在问你")
-        case "failed": return String(localized: "停了")
-        case "stalled": return String(localized: "可能卡住")
+        case "needsAction": return s.need == "permission" ? String(localized: "等你批准", bundle: AppLang.bundle) : String(localized: "在问你", bundle: AppLang.bundle)
+        case "failed": return String(localized: "停了", bundle: AppLang.bundle)
+        case "stalled": return String(localized: "可能卡住", bundle: AppLang.bundle)
         default: return SessionText.phase(s)
         }
     }
@@ -243,9 +243,9 @@ struct SavingsPage: View {
                 if store.refreshing { ProgressView() } else { Label("刷新", systemImage: "arrow.clockwise") }
             }
             .padding(.top, 4)
-            Text(store.helperOld ? String(localized: "电脑上的小助手要更新，看 iPhone 上的提示")
-                 : store.phonePaired == false ? String(localized: "先在 iPhone 的 Tokling 里连接电脑")
-                 : store.isDemo ? String(localized: "演示数据 · 打开手机上的 Tokling 同步") : (store.message ?? String(localized: "\(Fmt.ago(store.receivedAt))同步")))
+            Text(store.helperOld ? String(localized: "电脑上的小助手要更新，看 iPhone 上的提示", bundle: AppLang.bundle)
+                 : store.phonePaired == false ? String(localized: "先在 iPhone 的 Tokling 里连接电脑", bundle: AppLang.bundle)
+                 : store.isDemo ? String(localized: "演示数据 · 打开手机上的 Tokling 同步", bundle: AppLang.bundle) : (store.message ?? String(localized: "\(Fmt.ago(store.receivedAt))同步", bundle: AppLang.bundle)))
                 .font(.system(size: 9)).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
         .padding(.horizontal, 4)

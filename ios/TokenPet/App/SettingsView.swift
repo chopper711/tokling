@@ -9,6 +9,8 @@ struct SettingsView: View {
     /// 遥控页点了「开始新对话」：由主屏收起设置、打开会话列表进新对话页
     var onStartChat: () -> Void = {}
     @EnvironmentObject private var control: ControlClient
+    /// 换语言时整页重算，标题等已经算好的文字跟着换
+    @ObservedObject private var lang = AppLang.State.shared
     @EnvironmentObject private var controlFeed: ControlFeed
     @Environment(\.dismiss) private var dismiss
 
@@ -35,6 +37,8 @@ struct SettingsView: View {
     @AppStorage(PetLiveActivity.enabledKey) private var liveActivity = true
     @ObservedObject private var growth = GrowthStore.shared
     @State private var lockedHint: String?
+    /// 设置里选的界面语言，选了马上生效
+    @State private var langChoice = AppLang.choice
     @AppStorage("accessory") private var accessoryRaw = Accessory.none.rawValue
     @ObservedObject private var store = Store.shared
     @State private var showPaywall = false
@@ -98,7 +102,7 @@ struct SettingsView: View {
                                 Label(issue.message, systemImage: "exclamationmark.triangle.fill")
                                     .font(.subheadline.weight(.semibold)).foregroundStyle(.orange)
                                 if issue == .helperTooOld {
-                                    HelperDownloadBlock(fallback: String(localized: "在电脑上重新安装最新版的 Tokling 小助手。"))
+                                    HelperDownloadBlock(fallback: String(localized: "在电脑上重新安装最新版的 Tokling 小助手。", bundle: AppLang.bundle))
                                 }
                             }
                             .padding(.vertical, 2)
@@ -255,7 +259,7 @@ struct SettingsView: View {
                     NavigationLink {
                         MoodGalleryView()
                     } label: {
-                        LabeledContent(String(localized: "表情馆"), value: String(localized: "\(Mood.catalog.count) 种表情，点哪个演哪个"))
+                        LabeledContent(String(localized: "表情馆", bundle: AppLang.bundle), value: String(localized: "\(Mood.catalog.count) 种表情，点哪个演哪个", bundle: AppLang.bundle))
                     }
                     Toggle("简洁模式：全屏只显示两只眼睛", isOn: $minimal)
                     Toggle("纯净版：纯黑底，只剩两只眼睛", isOn: $pure)
@@ -295,12 +299,12 @@ struct SettingsView: View {
                     }
                     .padding(.vertical, 2)
                     Toggle("登录过期、Key 失效时提醒", isOn: $remindAuth)
-                    Button(alertTestNote ?? String(localized: "测试手表提醒：5 秒后发一条")) {
+                    Button(alertTestNote ?? String(localized: "测试手表提醒：5 秒后发一条", bundle: AppLang.bundle)) {
                         Haptics.shared.button()
                         if let err = PetLiveActivity.shared.testAlert(client.snapshot, style: styleRaw, themeId: themeId, after: 5) {
                             alertTestNote = err
                         } else {
-                            alertTestNote = String(localized: "已排上，5 秒后看手表")
+                            alertTestNote = String(localized: "已排上，5 秒后看手表", bundle: AppLang.bundle)
                             DispatchQueue.main.asyncAfter(deadline: .now() + 8) { alertTestNote = nil }
                         }
                     }
@@ -372,12 +376,27 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Picker("界面语言", selection: $langChoice) {
+                        Text("跟随系统").tag("auto")
+                        Text(verbatim: "简体中文").tag("zh")
+                        Text(verbatim: "English").tag("en")
+                    }
+                    .onChange(of: langChoice) { _, v in
+                        AppLang.State.shared.reopenSettings = true
+                        AppLang.choose(v)
+                        Task { await client.reloadForLanguage() } // 电脑给的文字也按新语言重拉
+                    }
+                } header: {
+                    Text("语言")
+                }
+
+                Section {
                     EmptyView()
                 } footer: {
                     Text("费用按各家 API 公开标价估算（价格表来自 models.dev），只用来对比订阅值不值，不等于实际扣费。")
                 }
             }
-            .navigationTitle("设置")
+            .navigationTitle(String(localized: "设置", bundle: AppLang.bundle)) // 用字符串：换语言时标题跟着变（导航栏不会因为 \.locale 变了重新取字）
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -434,7 +453,7 @@ struct StylePreview: View {
             }
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .stroke(selected ? Color.accentColor : Color.secondary.opacity(0.25), lineWidth: selected ? 2.5 : 1))
-            Text(kept ? String(localized: "\(style.name) · 已在用") : style.name)
+            Text(kept ? String(localized: "\(style.name) · 已在用", bundle: AppLang.bundle) : style.name)
                 .font(.caption.weight(selected ? .bold : .regular))
                 .foregroundStyle(selected ? Color.accentColor : locked ? .secondary : .primary)
                 .lineLimit(1).minimumScaleFactor(0.7)
@@ -481,7 +500,7 @@ struct ThemeChip: View {
                     Image(systemName: "lock.fill").foregroundStyle(.white)
                 }
             }
-            Text(kept ? String(localized: "\(theme.name) · 已在用") : theme.name).font(.caption).foregroundStyle(locked ? .secondary : .primary)
+            Text(kept ? String(localized: "\(theme.name) · 已在用", bundle: AppLang.bundle) : theme.name).font(.caption).foregroundStyle(locked ? .secondary : .primary)
         }
     }
 }
@@ -508,9 +527,9 @@ struct PairingView: View {
         let needCode = code.count != 6
         let needAddr = address.trimmingCharacters(in: .whitespaces).isEmpty && !hostPicked
         switch (needCode, needAddr) {
-        case (true, true): return String(localized: "还差 6 位配对码和电脑地址")
-        case (true, false): return String(localized: "还差 6 位配对码")
-        case (false, true): return String(localized: "还差电脑地址")
+        case (true, true): return String(localized: "还差 6 位配对码和电脑地址", bundle: AppLang.bundle)
+        case (true, false): return String(localized: "还差 6 位配对码", bundle: AppLang.bundle)
+        case (false, true): return String(localized: "还差电脑地址", bundle: AppLang.bundle)
         default: return nil
         }
     }
@@ -598,7 +617,7 @@ struct PairingView: View {
                         .onChange(of: code) { _, v in code = String(v.filter(\.isNumber).prefix(6)) }
                     VStack(alignment: .leading, spacing: 4) {
                         Text("第 2 步：填电脑地址").font(.subheadline.weight(.semibold))
-                        Text(selected.map { String(localized: "已选「\($0.name)」，可以不填。") } ?? String(localized: "地址显示在电脑的小助手面板「已连接的手机」里。"))
+                        Text(selected.map { String(localized: "已选「\($0.name)」，可以不填。", bundle: AppLang.bundle) } ?? String(localized: "地址显示在电脑的小助手面板「已连接的手机」里。", bundle: AppLang.bundle))
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                     TextField("比如 192.168.1.18", text: $manualAddress)
@@ -686,7 +705,7 @@ struct PairingView: View {
         } else if let h = selected {
             err = await client.pair(with: h, code: code)
         } else {
-            err = String(localized: "先在上面点一台电脑")
+            err = String(localized: "先在上面点一台电脑", bundle: AppLang.bundle)
         }
         if let err {
             message = err
@@ -752,12 +771,12 @@ struct DirectKeysView: View {
         DirectBalance.setKey(id, k)
         let p = await DirectBalance.fetch(id)
         if let b = p.balance {
-            result[id] = String(localized: "✓ 读到了，余额 \(b.currency == "CNY" ? "¥" : "$")\(String(format: "%.2f", b.amount))")
+            result[id] = String(localized: "✓ 读到了，余额 \(b.currency == "CNY" ? "¥" : "$")\(String(format: "%.2f", b.amount))", bundle: AppLang.bundle)
             input[id] = ""
             Haptics.shared.happy()
         } else {
             DirectBalance.setKey(id, nil) // Key 不对就不留着
-            result[id] = String(localized: "没读到：\(p.error ?? String(localized: "未知错误"))")
+            result[id] = String(localized: "没读到：\(p.error ?? String(localized: "未知错误", bundle: AppLang.bundle))", bundle: AppLang.bundle)
             Haptics.shared.warning()
         }
         checking = nil

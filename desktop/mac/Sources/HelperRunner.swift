@@ -16,8 +16,8 @@ final class HelperRunner: ObservableObject {
     /// 这一轮启动前日志有多长：找原因时只看这之后写的，不被以前的报错带偏
     private var logStart: UInt64 = 0
 
-    private static let dataDir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".tokenpet")
-    private static let configURL = dataDir.appendingPathComponent("config.json")
+    nonisolated private static let dataDir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".tokenpet")
+    nonisolated private static let configURL = dataDir.appendingPathComponent("config.json")
     static let logURL = dataDir.appendingPathComponent("helper.log")
 
     private init() {
@@ -25,9 +25,23 @@ final class HelperRunner: ObservableObject {
         port = (Self.readConfig()?["port"] as? Int) ?? 47615
     }
 
-    private static func readConfig() -> [String: Any]? {
+    nonisolated private static func readConfig() -> [String: Any]? {
         guard let d = try? Data(contentsOf: configURL) else { return nil }
         return (try? JSONSerialization.jsonObject(with: d)) as? [String: Any]
+    }
+
+    /// 面板上选的电脑端语言：zh / en，没选过（跟随系统）是 auto
+    nonisolated static func chosenLanguage() -> String {
+        (readConfig()?["lang"] as? String) ?? "auto"
+    }
+
+    /// 把语言写进本 App 的 AppleLanguages：系统按它挑本地化；跟随系统就删掉，回到系统设置
+    nonisolated static func applyChosenLanguage(_ lang: String) {
+        switch lang {
+        case "zh": UserDefaults.standard.set(["zh-Hans"], forKey: "AppleLanguages")
+        case "en": UserDefaults.standard.set(["en"], forKey: "AppleLanguages")
+        default: UserDefaults.standard.removeObject(forKey: "AppleLanguages")
+        }
     }
 
     /// 配对过几台手机（读小助手的配置文件）。用来决定第一次启动要不要自动弹出面板、要不要提示开机自动运行

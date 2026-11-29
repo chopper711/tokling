@@ -29,8 +29,8 @@ enum DemoData {
         let codex = ProviderSnapshot(
             id: "codex", name: "Codex", kind: "subscription", status: "ok", error: nil, plan: "Plus", monthlyPriceUSD: 20,
             windows: [
-                QuotaWindow(id: "primary", label: String(localized: "5 小时"), usedPercent: 24, resetsAt: at(2.6), windowMinutes: 300),
-                QuotaWindow(id: "secondary", label: String(localized: "本周"), usedPercent: 33, resetsAt: at(21.5), windowMinutes: 10080),
+                QuotaWindow(id: "primary", label: String(localized: "5 小时", bundle: AppLang.bundle), usedPercent: 24, resetsAt: at(2.6), windowMinutes: 300),
+                QuotaWindow(id: "secondary", label: String(localized: "本周", bundle: AppLang.bundle), usedPercent: 33, resetsAt: at(21.5), windowMinutes: 10080),
             ],
             balance: nil,
             usage: UsageSummary(today: TokenTotals(tokens: 3.6e6, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUSD: 3.16),
@@ -40,8 +40,8 @@ enum DemoData {
         let claude = ProviderSnapshot(
             id: "claude", name: "Claude Code", kind: "subscription", status: "ok", error: nil, plan: "Max 5x", monthlyPriceUSD: 100,
             windows: [
-                QuotaWindow(id: "five_hour", label: String(localized: "5 小时"), usedPercent: 62, resetsAt: at(1.2), windowMinutes: 300),
-                QuotaWindow(id: "seven_day", label: String(localized: "本周"), usedPercent: 41, resetsAt: at(80), windowMinutes: 10080),
+                QuotaWindow(id: "five_hour", label: String(localized: "5 小时", bundle: AppLang.bundle), usedPercent: 62, resetsAt: at(1.2), windowMinutes: 300),
+                QuotaWindow(id: "seven_day", label: String(localized: "本周", bundle: AppLang.bundle), usedPercent: 41, resetsAt: at(80), windowMinutes: 10080),
             ],
             balance: nil,
             usage: UsageSummary(today: TokenTotals(tokens: 7.4e7, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUSD: 55.6),
@@ -51,22 +51,22 @@ enum DemoData {
         let ag = ProviderSnapshot(
             id: "antigravity", name: "Antigravity", kind: "subscription", status: "ok", error: nil, plan: nil, monthlyPriceUSD: nil,
             windows: [
-                QuotaWindow(id: "g5", label: String(localized: "Gemini 5 小时"), usedPercent: 8, resetsAt: at(3), windowMinutes: 300),
-                QuotaWindow(id: "gw", label: String(localized: "Gemini 本周"), usedPercent: 12, resetsAt: at(150), windowMinutes: 10080),
-                QuotaWindow(id: "c5", label: String(localized: "Claude/GPT 5 小时"), usedPercent: 0, resetsAt: at(3), windowMinutes: 300),
-                QuotaWindow(id: "cw", label: String(localized: "Claude/GPT 本周"), usedPercent: 52, resetsAt: at(150), windowMinutes: 10080),
+                QuotaWindow(id: "g5", label: String(localized: "Gemini 5 小时", bundle: AppLang.bundle), usedPercent: 8, resetsAt: at(3), windowMinutes: 300),
+                QuotaWindow(id: "gw", label: String(localized: "Gemini 本周", bundle: AppLang.bundle), usedPercent: 12, resetsAt: at(150), windowMinutes: 10080),
+                QuotaWindow(id: "c5", label: String(localized: "Claude/GPT 5 小时", bundle: AppLang.bundle), usedPercent: 0, resetsAt: at(3), windowMinutes: 300),
+                QuotaWindow(id: "cw", label: String(localized: "Claude/GPT 本周", bundle: AppLang.bundle), usedPercent: 52, resetsAt: at(150), windowMinutes: 10080),
             ],
             balance: nil, usage: nil, updatedAt: at(0))
         let ds = ProviderSnapshot(
             id: "deepseek", name: "DeepSeek", kind: "balance", status: "ok", error: nil, plan: nil, monthlyPriceUSD: nil, windows: [],
-            balance: Balance(amount: 86.42, currency: "CNY", detail: String(localized: "充值 80.00 · 赠送 6.42")), usage: nil, updatedAt: at(0))
+            balance: Balance(amount: 86.42, currency: "CNY", detail: String(localized: "充值 80.00 · 赠送 6.42", bundle: AppLang.bundle)), usage: nil, updatedAt: at(0))
         let kimi = ProviderSnapshot(
-            id: "kimi", name: String(localized: "Kimi 开放平台"), kind: "balance", status: "ok", error: nil, plan: nil, monthlyPriceUSD: nil, windows: [],
-            balance: Balance(amount: 23.10, currency: "CNY", detail: String(localized: "现金 15.00 · 代金券 8.10")), usage: nil, updatedAt: at(0))
+            id: "kimi", name: String(localized: "Kimi 开放平台", bundle: AppLang.bundle), kind: "balance", status: "ok", error: nil, plan: nil, monthlyPriceUSD: nil, windows: [],
+            balance: Balance(amount: 23.10, currency: "CNY", detail: String(localized: "现金 15.00 · 代金券 8.10", bundle: AppLang.bundle)), usage: nil, updatedAt: at(0))
 
         let cost = codex.usage!.last30d.costUSD + claude.usage!.last30d.costUSD
         return Snapshot(
-            version: 1, generatedAt: at(0), host: HostInfo(id: "demo", name: String(localized: "演示数据")),
+            version: 1, generatedAt: at(0), host: HostInfo(id: "demo", name: String(localized: "演示数据", bundle: AppLang.bundle)),
             providers: [codex, claude, ag, ds, kimi],
             serviceStatus: serviceStatus(now: now),
             topProjectsToday: insights(days: 1, now: now).projects.prefix(3).map { TopProject(name: $0.name, tokens: $0.tokens, costUSD: $0.costUSD) },
@@ -130,12 +130,12 @@ enum DemoData {
     static func serviceStatus(now: Date = Date()) -> [ServiceStatus] {
         let at = ISO8601DateFormatter().string(from: now)
         func ok(_ id: String, _ name: String, _ comps: [String], _ url: String) -> ServiceStatus {
-            ServiceStatus(id: id, name: name, level: "ok", summary: String(localized: "正常"), components: comps.map { ServiceComponent(name: $0, status: "operational") },
+            ServiceStatus(id: id, name: name, level: "ok", summary: String(localized: "正常", bundle: AppLang.bundle), components: comps.map { ServiceComponent(name: $0, status: "operational") },
                           incidents: [], url: url, checkedAt: at, error: nil)
         }
         var codex = ok("codex", "Codex / OpenAI", ["Codex in ChatGPT Desktop", "Responses", "Login"], "https://status.openai.com")
         codex.level = "minor"
-        codex.summary = String(localized: "部分功能变慢或报错：Responses变慢")
+        codex.summary = String(localized: "部分功能变慢或报错：Responses变慢", bundle: AppLang.bundle)
         codex.components[1].status = "degraded_performance"
         codex.incidents = [StatusIncident(name: "Elevated errors on Codex cloud tasks", impact: "minor", status: "monitoring", updatedAt: at,
                                           update: "We have applied a mitigation and are monitoring the results.")]
@@ -143,9 +143,9 @@ enum DemoData {
             ok("claude", "Claude", ["claude.ai", "Claude API (api.anthropic.com)", "Claude Code"], "https://status.claude.com"),
             codex,
             ok("antigravity", "Gemini / Antigravity", [], "https://www.google.com/appsstatus/dashboard/"),
-            ok("kimi", String(localized: "Kimi（月之暗面）"), ["Kimi"], "https://status.moonshot.cn"),
-            ServiceStatus(id: "deepseek", name: "DeepSeek", level: "unknown", summary: String(localized: "查不到"), components: [], incidents: [],
-                          url: "https://status.deepseek.com", checkedAt: at, error: String(localized: "连不上状态页（可能被网络拦了）")),
+            ok("kimi", String(localized: "Kimi（月之暗面）", bundle: AppLang.bundle), ["Kimi"], "https://status.moonshot.cn"),
+            ServiceStatus(id: "deepseek", name: "DeepSeek", level: "unknown", summary: String(localized: "查不到", bundle: AppLang.bundle), components: [], incidents: [],
+                          url: "https://status.deepseek.com", checkedAt: at, error: String(localized: "连不上状态页（可能被网络拦了）", bundle: AppLang.bundle)),
         ]
     }
 }

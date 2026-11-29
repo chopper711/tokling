@@ -28,8 +28,11 @@ struct TokenPetApp: App {
     /// 遥控事件流：待批准和对话的内存状态，批准卡片和对话页只读它
     @StateObject private var controlFeed: ControlFeed
     @Environment(\.scenePhase) private var phase
+    /// 界面语言：设置里换了语言，整棵界面按新语言重建
+    @ObservedObject private var lang = AppLang.State.shared
 
     init() {
+        AppLang.install() // 最先做：之后查到的文字都按设置里选的语言
         let c = HelperClient()
         _client = StateObject(wrappedValue: c)
         let ctl = ControlClient(helper: c)
@@ -43,7 +46,12 @@ struct TokenPetApp: App {
             if UserDefaults.standard.bool(forKey: "moodSheet") {
                 MoodSheetView()
             } else {
-                RootView(client: client)
+                // 外面套一层 ZStack：换语言只重建里面，下面的 onAppear 不会再跑一遍
+                ZStack {
+                    RootView(client: client)
+                        .environment(\.locale, AppLang.locale)
+                        .id(lang.lang)
+                }
                     .environmentObject(control)
                     .environmentObject(controlFeed)
                     .onAppear {

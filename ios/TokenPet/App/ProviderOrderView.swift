@@ -115,13 +115,13 @@ struct ProviderOrderView: View {
     }
 
     private static func detail(_ p: ProviderSnapshot) -> String {
-        if p.status == "disabled" { return String(localized: "已停用，电脑上不取数") }
-        if p.isBalance { return p.balance.map { String(localized: "余额 \(Fmt.money($0.amount, currency: $0.currency))") } ?? String(localized: "按量付费") }
+        if p.status == "disabled" { return String(localized: "已停用，电脑上不取数", bundle: AppLang.bundle) }
+        if p.isBalance { return p.balance.map { String(localized: "余额 \(Fmt.money($0.amount, currency: $0.currency))", bundle: AppLang.bundle) } ?? String(localized: "按量付费", bundle: AppLang.bundle) }
         var parts: [String] = []
         if let plan = p.plan { parts.append(plan) }
-        if let w = p.windows.max(by: { $0.usedPercent < $1.usedPercent }) { parts.append(String(localized: "最紧的额度剩 \(Int(100 - w.usedPercent))%")) }
-        if p.status == "error" { parts.append(String(localized: "读取出错")) }
-        return parts.isEmpty ? String(localized: "订阅") : parts.joined(separator: " · ")
+        if let w = p.windows.max(by: { $0.usedPercent < $1.usedPercent }) { parts.append(String(localized: "最紧的额度剩 \(Int(100 - w.usedPercent))%", bundle: AppLang.bundle)) }
+        if p.status == "error" { parts.append(String(localized: "读取出错", bundle: AppLang.bundle)) }
+        return parts.isEmpty ? String(localized: "订阅", bundle: AppLang.bundle) : parts.joined(separator: " · ")
     }
 
     /// 设置页那一行右边的小字
@@ -129,6 +129,6 @@ struct ProviderOrderView: View {
         let shown = ProviderPrefs.sorted(s.providers).filter { !ProviderPrefs.hidden.contains($0.id) }
         let hiddenCount = s.providers.count - shown.count
         let first = shown.first.map { shortProviderName($0) } ?? ""
-        return hiddenCount > 0 ? String(localized: "\(first) 排第一 · 藏了 \(hiddenCount) 家") : String(localized: "\(first) 排第一")
+        return hiddenCount > 0 ? String(localized: "\(first) 排第一 · 藏了 \(hiddenCount) 家", bundle: AppLang.bundle) : String(localized: "\(first) 排第一", bundle: AppLang.bundle)
     }
 }

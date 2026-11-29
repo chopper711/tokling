@@ -53,9 +53,9 @@ enum PCHistoryFlow {
     /// 没法显示时那块位置上的一句话；能点的（去遥控设置）由界面决定
     static func hint(_ mode: Mode) -> String? {
         switch mode {
-        case .needGrant: String(localized: "开通遥控后能在这里看到对话内容")
-        case .needFull: String(localized: "遥控升级为「可以对话」后能在这里看到对话内容")
-        case .oldHelper: String(localized: "电脑上的 Tokling 更新到新版后能在这里看到对话内容")
+        case .needGrant: String(localized: "开通遥控后能在这里看到对话内容", bundle: AppLang.bundle)
+        case .needFull: String(localized: "遥控升级为「可以对话」后能在这里看到对话内容", bundle: AppLang.bundle)
+        case .oldHelper: String(localized: "电脑上的 Tokling 更新到新版后能在这里看到对话内容", bundle: AppLang.bundle)
         case .hidden, .show: nil
         }
     }
@@ -136,20 +136,20 @@ extension ControlDemo {
             return x
         }
         let codex = tool == "codex"
-        let topic = title.isEmpty ? (codex ? String(localized: "霓虹字幕换行修一下") : String(localized: "登录按钮点了没反应")) : title
+        let topic = title.isEmpty ? (codex ? String(localized: "霓虹字幕换行修一下", bundle: AppLang.bundle) : String(localized: "登录按钮点了没反应", bundle: AppLang.bundle)) : title
         return [
-            it(3600, "user", String(localized: "\(topic)。先看看是哪里的问题。")),
+            it(3600, "user", String(localized: "\(topic)。先看看是哪里的问题。", bundle: AppLang.bundle)),
             step(3590, "read", "src/components/LoginForm.tsx", "text", readFile, ms: 40),
             step(3580, "search", "onSubmit", "text", searchResult, ms: 180),
-            it(3560, "assistant", String(localized: "找到了：「登录」按钮放在 `<form>` 外面，点了不会触发表单的 `onSubmit`。\n\n要我直接改吗？改完顺手跑一下相关的测试。")),
-            it(3300, "user", String(localized: "改吧，改完跑测试")),
+            it(3560, "assistant", String(localized: "找到了：「登录」按钮放在 `<form>` 外面，点了不会触发表单的 `onSubmit`。\n\n要我直接改吗？改完顺手跑一下相关的测试。", bundle: AppLang.bundle)),
+            it(3300, "user", String(localized: "改吧，改完跑测试", bundle: AppLang.bundle)),
             step(3290, "edit", "src/components/LoginForm.tsx", "diff", fixDiff, ms: 820),
             step(3270, "shell", "npm test -- LoginForm", "output", firstRun, ms: 4200, exit: 0),
             it(3250, "assistant", firstSummary),
-            it(600, "user", String(localized: "再把注册页也检查一遍，有同样的问题就一起改")),
-            step(590, "search", "type=\"submit\"", "text", String(localized: "src/components/SignupForm.tsx:41:  <button type=\"submit\">注册</button>"), ms: 120),
-            step(580, "read", "src/components/SignupForm.tsx", "text", String(localized: "export function SignupForm() {\n  // 按钮在 form 里面，没问题\n}"), ms: 30),
-            it(560, "assistant", String(localized: "注册页没有这个问题：按钮本来就在表单里，`type=\"submit\"` 也写了。\n\n- 登录页：已修好，测试全过\n- 注册页：不用改\n\n还有别的页面要查吗？")),
+            it(600, "user", String(localized: "再把注册页也检查一遍，有同样的问题就一起改", bundle: AppLang.bundle)),
+            step(590, "search", "type=\"submit\"", "text", String(localized: "src/components/SignupForm.tsx:41:  <button type=\"submit\">注册</button>", bundle: AppLang.bundle), ms: 120),
+            step(580, "read", "src/components/SignupForm.tsx", "text", String(localized: "export function SignupForm() {\n  // 按钮在 form 里面，没问题\n}", bundle: AppLang.bundle), ms: 30),
+            it(560, "assistant", String(localized: "注册页没有这个问题：按钮本来就在表单里，`type=\"submit\"` 也写了。\n\n- 登录页：已修好，测试全过\n- 注册页：不用改\n\n还有别的页面要查吗？", bundle: AppLang.bundle)),
         ]
     }
 }

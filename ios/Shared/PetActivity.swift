@@ -55,11 +55,11 @@ extension PetActivityAttributes.ContentState {
 
     var sessionStateName: String {
         switch sessionState {
-        case "working": return String(localized: "进行中")
-        case "needsAction": return String(localized: "等你处理")
-        case "failed": return String(localized: "出错停了")
-        case "stalled": return String(localized: "可能卡住")
-        default: return String(localized: "空闲")
+        case "working": return String(localized: "进行中", bundle: AppLang.bundle)
+        case "needsAction": return String(localized: "等你处理", bundle: AppLang.bundle)
+        case "failed": return String(localized: "出错停了", bundle: AppLang.bundle)
+        case "stalled": return String(localized: "可能卡住", bundle: AppLang.bundle)
+        default: return String(localized: "空闲", bundle: AppLang.bundle)
         }
     }
 

@@ -6,11 +6,11 @@ enum Accessory: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var name: String {
         switch self {
-        case .none: return String(localized: "不戴")
-        case .antenna: return String(localized: "天线")
-        case .headphones: return String(localized: "耳机")
-        case .halo: return String(localized: "光环")
-        case .crown: return String(localized: "皇冠")
+        case .none: return String(localized: "不戴", bundle: AppLang.bundle)
+        case .antenna: return String(localized: "天线", bundle: AppLang.bundle)
+        case .headphones: return String(localized: "耳机", bundle: AppLang.bundle)
+        case .halo: return String(localized: "光环", bundle: AppLang.bundle)
+        case .crown: return String(localized: "皇冠", bundle: AppLang.bundle)
         }
     }
     var symbol: String {

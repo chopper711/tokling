@@ -138,7 +138,7 @@ struct TaskDetail: View {
                     if t.subagents > 0 { row("子任务", Text("\(t.subagents) 个")) }
                 }
                 if let l = s.last, !s.isActive {
-                    row("上一轮", Text("\(l.outcome == "done" ? String(localized: "完成") : l.outcome == "aborted" ? String(localized: "被中断") : String(localized: "出错")) · \(SessionText.duration(l.durationSec))"))
+                    row("上一轮", Text("\(l.outcome == "done" ? String(localized: "完成", bundle: AppLang.bundle) : l.outcome == "aborted" ? String(localized: "被中断", bundle: AppLang.bundle) : String(localized: "出错", bundle: AppLang.bundle)) · \(SessionText.duration(l.durationSec))"))
                     row("token", Text(Fmt.tokens(l.tokens)))
                 }
                 if s.isGuess {

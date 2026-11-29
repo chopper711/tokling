@@ -1,5 +1,5 @@
 # Tokling 小助手的 Windows 托盘图标。由 tokenpet.exe 启动，小助手进程退出时自己跟着退出
-param([int]$Port = 47615, [int]$HelperPid = 0, [int]$FirstRun = 0)
+param([int]$Port = 47615, [int]$HelperPid = 0, [int]$FirstRun = 0, [string]$ConfigPath = '')
 
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
@@ -7,8 +7,18 @@ Add-Type -AssemblyName System.Drawing
 
 $Base = "http://127.0.0.1:$Port"
 
-# 文字按系统界面语言：中文（简繁都算）用中文，其他都用英文
-$ZH = (Get-UICulture).Name -like 'zh*'
+# 文字语言：面板上手动选过（配置文件里的 lang）就用选的；跟随系统时看系统界面语言，中文（简繁都算）用中文，其他都用英文
+function Get-Zh {
+  if ($ConfigPath -and (Test-Path $ConfigPath)) {
+    try {
+      $l = (Get-Content -Raw -Encoding UTF8 $ConfigPath | ConvertFrom-Json).lang
+      if ($l -eq 'zh') { return $true }
+      if ($l -eq 'en') { return $false }
+    } catch {}
+  }
+  return (Get-UICulture).Name -like 'zh*'
+}
+$ZH = Get-Zh
 function T([string]$zh, [string]$en) { if ($ZH) { $zh } else { $en } }
 
 function Open-Panel {
@@ -40,14 +50,25 @@ $tray.Text = (T 'Tokling 小助手' 'Tokling Helper')
 $tray.Visible = $true
 
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
-$menu.Items.Add((T '打开面板' 'Open Panel')).add_Click({ Open-Panel }) | Out-Null
-$menu.Items.Add((T '立即刷新额度' 'Refresh Quota Now')).add_Click({ Post-Local '/local/refresh' }) | Out-Null
+$itemOpen = $menu.Items.Add((T '打开面板' 'Open Panel'))
+$itemOpen.add_Click({ Open-Panel })
+$itemRefresh = $menu.Items.Add((T '立即刷新额度' 'Refresh Quota Now'))
+$itemRefresh.add_Click({ Post-Local '/local/refresh' })
 $menu.Items.Add('-') | Out-Null
-$menu.Items.Add((T '退出小助手' 'Quit Helper')).add_Click({
+$itemQuit = $menu.Items.Add((T '退出小助手' 'Quit Helper'))
+$itemQuit.add_Click({
   Post-Local '/local/quit'
   $tray.Visible = $false
   [System.Windows.Forms.Application]::Exit()
-}) | Out-Null
+})
+# 每次弹菜单前重读语言：面板上改了语言，不用重启托盘
+$menu.add_Opening({
+  $script:ZH = Get-Zh
+  $itemOpen.Text = (T '打开面板' 'Open Panel')
+  $itemRefresh.Text = (T '立即刷新额度' 'Refresh Quota Now')
+  $itemQuit.Text = (T '退出小助手' 'Quit Helper')
+  $tray.Text = (T 'Tokling 小助手' 'Tokling Helper')
+})
 $tray.ContextMenuStrip = $menu
 $tray.add_MouseClick({ param($s, $e) if ($e.Button -eq [System.Windows.Forms.MouseButtons]::Left) { Open-Panel } })
 

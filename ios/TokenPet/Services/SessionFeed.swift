@@ -15,13 +15,12 @@ final class SessionFeed: ObservableObject {
     private weak var client: HelperClient?
     private var task: Task<Void, Never>?
     private(set) var clockSkew: TimeInterval = 0 // 手机时间 - 电脑时间
-    private let session: URLSession = {
-        let c = URLSessionConfiguration.ephemeral
+    /// 语言改了会换成带新 Accept-Language 的会话
+    private let langSession = AppLang.Session { c in
         c.timeoutIntervalForRequest = 40
         c.timeoutIntervalForResource = 24 * 3600
-        c.httpAdditionalHeaders = AppLang.headers // 小助手按这个语言出报错、提醒等文字
-        return URLSession(configuration: c)
-    }()
+    }
+    private var session: URLSession { langSession.current }
 
     var sessions: [AISession] {
         (state?.sessions ?? []).filter { $0.state != "gone" }.sorted { a, b in
@@ -238,7 +237,7 @@ final class SessionFeed: ObservableObject {
                 action: (String, String)? = nil, since: Double = 0, tokens: Double = 0, last: SessionLast? = nil) -> AISession {
             let tool = key.hasPrefix("codex") ? "codex" : "claude"
             return AISession(key: key, tool: tool, entry: "terminal", project: tool == "codex" ? "video-studio" : "tokling",
-                             title: tool == "codex" ? String(localized: "修字幕换行") : String(localized: "补现场页"), branch: tool == "codex" ? "main" : "feat/session-phone",
+                             title: tool == "codex" ? String(localized: "修字幕换行", bundle: AppLang.bundle) : String(localized: "补现场页", bundle: AppLang.bundle), branch: tool == "codex" ? "main" : "feat/session-phone",
                              model: tool == "codex" ? "gpt-6.1-terra" : "claude-opus-5-5",
                              state: st, phase: phase, need: need, confidence: guess ? "guess" : "high", source: guess ? "infer" : "log",
                              action: action.map { SessionAction(kind: $0.0, name: $0.1, summary: nil, startedAt: ago(3)) },
@@ -290,9 +289,9 @@ final class SessionFeed: ObservableObject {
             // 可能卡住 → 恢复 → 出错
             (68, { sa = mk(a, state: "stalled", since: 600, tokens: 1.2e5); emit("stalled", sa) }),
             (76, { sa = mk(a, state: "working", phase: "tool", action: ("read", "Read"), since: 608, tokens: 1.3e5); emit("resumed", sa) }),
-            (82, { sa = mk(a, state: "failed", since: 614, tokens: 1.4e5, last: ended("failed", 614, 1.4e5, reason: String(localized: "额度用完"))); emit("failed", sa) }),
+            (82, { sa = mk(a, state: "failed", since: 614, tokens: 1.4e5, last: ended("failed", 614, 1.4e5, reason: String(localized: "额度用完", bundle: AppLang.bundle))); emit("failed", sa) }),
             // 待机：没有活跃会话，状态条显示今日战绩
-            (92, { sa = mk(a, state: "idle", last: ended("failed", 614, 1.4e5, reason: String(localized: "额度用完"))); emit("progress", sa) }),
+            (92, { sa = mk(a, state: "idle", last: ended("failed", 614, 1.4e5, reason: String(localized: "额度用完", bundle: AppLang.bundle))); emit("progress", sa) }),
             // 打瞌睡：假装最后一次活动在 45 分钟前
             (104, {
                 sa = mk(a, state: "idle", last: ended("done", 754, 3.1e5, ago: 2700))
@@ -318,20 +317,20 @@ final class SessionFeed: ObservableObject {
         let iso = ISO8601DateFormatter()
         let codex = s.tool == "codex"
         let steps: [(Double, String, String, String, Double)] = codex ? [
-            (0, "read", "read_file", String(localized: "读 studio/neon/core.js"), 0.3),
-            (3, "search", "rg", String(localized: "搜索 “wrapText”"), 0.6),
-            (6, "edit", "apply_patch", String(localized: "改 studio/neon/core.js"), 0.4),
+            (0, "read", "read_file", String(localized: "读 studio/neon/core.js", bundle: AppLang.bundle), 0.3),
+            (3, "search", "rg", String(localized: "搜索 “wrapText”", bundle: AppLang.bundle), 0.6),
+            (6, "edit", "apply_patch", String(localized: "改 studio/neon/core.js", bundle: AppLang.bundle), 0.4),
             (11, "shell", "shell", "node studio/neon/record.mjs --still 3", 14),
-            (40, "edit", "apply_patch", String(localized: "改 studio/neon/engine.js"), 0.3),
+            (40, "edit", "apply_patch", String(localized: "改 studio/neon/engine.js", bundle: AppLang.bundle), 0.3),
         ] : [
-            (0, "read", "Read", String(localized: "读 SessionFeed.swift"), 0.4),
-            (3, "search", "Grep", String(localized: "搜索 “runDemo”"), 0.8),
+            (0, "read", "Read", String(localized: "读 SessionFeed.swift", bundle: AppLang.bundle), 0.4),
+            (3, "search", "Grep", String(localized: "搜索 “runDemo”", bundle: AppLang.bundle), 0.8),
             (6, "shell", "Bash", "xcodegen generate", 2.1),
-            (10, "edit", "Edit", String(localized: "改 SessionViews.swift"), 0.3),
+            (10, "edit", "Edit", String(localized: "改 SessionViews.swift", bundle: AppLang.bundle), 0.3),
             (14, "shell", "Bash", "xcodebuild build", 48),
-            (90, "agent", "Task", String(localized: "子任务：检查横屏截图"), 95),
-            (200, "web", "WebFetch", String(localized: "查 SwiftUI 手势文档"), 3.2),
-            (240, "edit", "Edit", String(localized: "改 DashboardView.swift"), 0.2),
+            (90, "agent", "Task", String(localized: "子任务：检查横屏截图", bundle: AppLang.bundle), 95),
+            (200, "web", "WebFetch", String(localized: "查 SwiftUI 手势文档", bundle: AppLang.bundle), 3.2),
+            (240, "edit", "Edit", String(localized: "改 DashboardView.swift", bundle: AppLang.bundle), 0.2),
             (300, "shell", "Bash", "xcrun simctl io booted screenshot", 1.4),
         ]
         let start = local(s.turnStart) ?? Date().addingTimeInterval(-(s.last?.durationSec ?? 600))
@@ -354,8 +353,8 @@ final class SessionFeed: ObservableObject {
             if !codex && items.count > 4 { items[2].status = "denied" } // 演示一条被拒绝的
         }
         let reply: String? = s.state == "working" ? nil : codex
-            ? String(localized: "字幕换行改成按标点断：长句先在逗号处断开，还放不下再按字数切。静帧 3 秒处已经截好，放在 build/still_3.png。")
-            : String(localized: "改好了：现场页放在各服务商页前面，状态条可以左右滑切换会话，两指点屏幕静音 30 分钟。编译通过，横屏截图存在 build/ 里。")
+            ? String(localized: "字幕换行改成按标点断：长句先在逗号处断开，还放不下再按字数切。静帧 3 秒处已经截好，放在 build/still_3.png。", bundle: AppLang.bundle)
+            : String(localized: "改好了：现场页放在各服务商页前面，状态条可以左右滑切换会话，两指点屏幕静音 30 分钟。编译通过，横屏截图存在 build/ 里。", bundle: AppLang.bundle)
         return SessionDetailData(session: s, timeline: items, lastReply: reply)
     }
 }

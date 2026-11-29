@@ -257,8 +257,8 @@ struct ControlError: Error, Equatable, LocalizedError {
 
     var errorDescription: String? { message }
 
-    static let demo = ControlError(code: "demo", message: String(localized: "演示模式，连上电脑后才能用"), status: 0)
-    static let offline = ControlError(code: nil, message: String(localized: "连不上电脑。确认电脑开着、和手机连着同一个 Wi-Fi，再试一次。"), status: 0)
+    static let demo = ControlError(code: "demo", message: String(localized: "演示模式，连上电脑后才能用", bundle: AppLang.bundle), status: 0)
+    static let offline = ControlError(code: nil, message: String(localized: "连不上电脑。确认电脑开着、和手机连着同一个 Wi-Fi，再试一次。", bundle: AppLang.bundle), status: 0)
 
     /// 出错回复：明文 { error, code } 加状态码
     static func parse(status: Int, data: Data) -> ControlError {
@@ -268,6 +268,6 @@ struct ControlError: Error, Equatable, LocalizedError {
     }
 
     private static func fallback(_ status: Int) -> String {
-        status == 404 ? String(localized: "电脑上的 Tokling 版本太旧，先在电脑上更新到最新版") : String(localized: "电脑那边出了点问题（\(status)），过一会儿再试")
+        status == 404 ? String(localized: "电脑上的 Tokling 版本太旧，先在电脑上更新到最新版", bundle: AppLang.bundle) : String(localized: "电脑那边出了点问题（\(status)），过一会儿再试", bundle: AppLang.bundle)
     }
 }

@@ -95,7 +95,7 @@ struct ChatHubView: View {
 
     /// 菜单里一行的小字：在跑 / 等你批准 / 多久以前 · 项目 · 工具
     private func recentNote(_ c: ManagedChat, waiting: Bool) -> String {
-        let state = waiting ? String(localized: "等你批准") : c.running ? String(localized: "在干活") : Fmt.ago(parseISODate(c.updatedAt))
+        let state = waiting ? String(localized: "等你批准", bundle: AppLang.bundle) : c.running ? String(localized: "在干活", bundle: AppLang.bundle) : Fmt.ago(parseISODate(c.updatedAt))
         return state + " · " + ChatText.subtitle(c)
     }
 }

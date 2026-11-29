@@ -276,6 +276,9 @@
     <string name="settings_screen_alerts">"Alerts"</string>
     <string name="settings_screen_used_up">"Used up"</string>
     <string name="settings_screen_intensity">"Intensity"</string>
+    <string name="settings_screen_language">"Language"</string>
+    <string name="settings_screen_app_language">"App language"</string>
+    <string name="settings_screen_language_system">"System default"</string>
     <string name="settings_screen_always_on">"Always On"</string>
     <string name="settings_screen_unlocked">"Unlocked"</string>
     <string name="settings_screen_paired">"Paired"</string>
