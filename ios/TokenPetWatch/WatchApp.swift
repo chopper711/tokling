@@ -244,8 +244,8 @@ struct SavingsPage: View {
             }
             .padding(.top, 4)
             Text(store.helperOld ? String(localized: "电脑上的小助手要更新，看 iPhone 上的提示")
-                 : store.phonePaired == false ? String(localized: "先在 iPhone 的 TokenPet 里连接电脑")
-                 : store.isDemo ? String(localized: "演示数据 · 打开手机上的 TokenPet 同步") : (store.message ?? String(localized: "\(Fmt.ago(store.receivedAt))同步")))
+                 : store.phonePaired == false ? String(localized: "先在 iPhone 的 Tokling 里连接电脑")
+                 : store.isDemo ? String(localized: "演示数据 · 打开手机上的 Tokling 同步") : (store.message ?? String(localized: "\(Fmt.ago(store.receivedAt))同步")))
                 .font(.system(size: 9)).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
         .padding(.horizontal, 4)

@@ -28,7 +28,7 @@ internal object SessionDemo {
         val tool = if (key.startsWith("codex")) "codex" else "claude"
         val codex = tool == "codex"
         return AISession(
-            key = key, tool = tool, entry = "terminal", project = if (codex) "video-studio" else "token-pet",
+            key = key, tool = tool, entry = "terminal", project = if (codex) "video-studio" else "tokling",
             title = if (codex) {
                 demoText("霓虹字幕换行修一下", "Fix neon caption wrapping")
             } else {

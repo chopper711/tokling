@@ -8,7 +8,7 @@ enum ControlGuide {
         case pairingLost
         /// 上次连上时支持遥控，现在连不上电脑
         case offline
-        /// 电脑上的 TokenPet 太旧，没有遥控
+        /// 电脑上的 Tokling 太旧，没有遥控
         case outdated
         /// 还没开通（电脑上关着遥控也算）：一个「开始设置」
         case start
@@ -137,7 +137,7 @@ struct ControlSettingsView: View {
         case .pairingLost:
             Section {
                 notice(String(localized: "和电脑断开了配对"), icon: "link.badge.plus",
-                       String(localized: "电脑那边已经不认这台手机了（可能在电脑上删掉了它，或者重装过 TokenPet）。重新连接一次电脑就好。"))
+                       String(localized: "电脑那边已经不认这台手机了（可能在电脑上删掉了它，或者重装过 Tokling）。重新连接一次电脑就好。"))
                 NavigationLink {
                     PairingView(client: client.helperClient)
                 } label: {
@@ -147,7 +147,7 @@ struct ControlSettingsView: View {
         case .offline:
             Section {
                 notice(String(localized: "现在连不上电脑"), icon: "wifi.exclamationmark",
-                       String(localized: "确认电脑开着、TokenPet 在运行，手机和电脑连着同一个 Wi-Fi。连上后这里会自动显示。"))
+                       String(localized: "确认电脑开着、Tokling 在运行，手机和电脑连着同一个 Wi-Fi。连上后这里会自动显示。"))
                 Button("再连一次") {
                     Haptics.shared.button()
                     Task {
@@ -158,9 +158,9 @@ struct ControlSettingsView: View {
             }
         case .outdated:
             Section {
-                notice(String(localized: "电脑上的 TokenPet 太旧了"), icon: "arrow.down.circle",
+                notice(String(localized: "电脑上的 Tokling 太旧了"), icon: "arrow.down.circle",
                        client.helperClient.snapshot.helperNotice
-                        ?? String(localized: "这个版本还不能遥控。在电脑上装最新版的 TokenPet，装好后回到这里会自动显示。"))
+                        ?? String(localized: "这个版本还不能遥控。在电脑上装最新版的 Tokling，装好后回到这里会自动显示。"))
                 Button("装好了，再检查一次") {
                     Haptics.shared.button()
                     Task { await client.refreshStatus() }
@@ -171,7 +171,7 @@ struct ControlSettingsView: View {
         case .switchOn:
             Section {
                 notice(String(localized: "先在电脑上打开遥控"), icon: "desktopcomputer",
-                       String(localized: "电脑上还没打开遥控。点电脑菜单栏（Windows 是右下角托盘）的 TokenPet 图标，打开「遥控」开关，这里会自动继续。"))
+                       String(localized: "电脑上还没打开遥控。点电脑菜单栏（Windows 是右下角托盘）的 Tokling 图标，打开「遥控」开关，这里会自动继续。"))
                 HStack(spacing: 8) {
                     ProgressView()
                     Text("正在等电脑…").foregroundStyle(.secondary)
@@ -230,7 +230,7 @@ struct ControlSettingsView: View {
                 Text(code)
                     .font(.system(size: 56, weight: .bold, design: .monospaced))
                     .kerning(8)
-                Text("看电脑屏幕：会弹出一个 TokenPet 的确认框，上面的数字和这里一样就点「允许」。")
+                Text("看电脑屏幕：会弹出一个 Tokling 的确认框，上面的数字和这里一样就点「允许」。")
                     .multilineTextAlignment(.center)
                 ProgressView()
                 Text("没看到确认框？可能被别的窗口挡住了，把电脑上的窗口挪开找一下。一分钟没人点会自动作废。")
@@ -342,10 +342,10 @@ struct ControlSettingsView: View {
                         Task { await client.revoke() }
                     }
                 } message: {
-                    Text("这台手机以后不能再批准或发起对话，要用得重新设置。电脑那边的记录在电脑的 TokenPet 面板「遥控」里删。")
+                    Text("这台手机以后不能再批准或发起对话，要用得重新设置。电脑那边的记录在电脑的 Tokling 面板「遥控」里删。")
                 }
         } footer: {
-            Text("电脑上随时可以在 TokenPet 面板里停掉遥控。手机和电脑之间传的内容都加了密。")
+            Text("电脑上随时可以在 Tokling 面板里停掉遥控。手机和电脑之间传的内容都加了密。")
         }
     }
 

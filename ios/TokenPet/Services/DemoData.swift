@@ -76,7 +76,7 @@ enum DemoData {
     static func insights(days: Int, now: Date = Date()) -> Insights {
         let iso = ISO8601DateFormatter()
         let scale = Double(days == 1 ? 1 : days) * (days == 1 ? 1 : 0.8)
-        let raw: [(String, Double, Double)] = [("token-pet", 0.46, 0.8), ("video-studio", 0.31, 0.95), ("lili-wiki", 0.12, 0.2), ("blog", 0.07, 1), ("dotfiles", 0.04, 0.5)]
+        let raw: [(String, Double, Double)] = [("tokling", 0.46, 0.8), ("video-studio", 0.31, 0.95), ("lili-wiki", 0.12, 0.2), ("blog", 0.07, 1), ("dotfiles", 0.04, 0.5)]
         let total = 58.77 * scale
         let projects = raw.map { name, share, claudeShare -> InsightsProject in
             let cost = total * share

@@ -27,7 +27,7 @@ data class FoundHost(
     companion object {
         fun from(serviceName: String, txt: Map<String, String>, url: String?): FoundHost = FoundHost(
             id = txt["id"]?.takeIf { it.isNotEmpty() } ?: serviceName,
-            name = txt["name"]?.takeIf { it.isNotEmpty() } ?: serviceName.replace("TokenPet ", ""),
+            name = txt["name"]?.takeIf { it.isNotEmpty() } ?: serviceName.removePrefix("Tokling ").removePrefix("TokenPet "), // 老版本小助手的服务名前缀是 TokenPet
             serviceName = serviceName,
             url = url,
         )

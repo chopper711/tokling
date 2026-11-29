@@ -107,7 +107,7 @@ final class PhoneSync: NSObject {
     }
 
     /// 一条会话事件（不含 progress）：按手表提醒设置决定发不发。
-    /// 手表开着 TokenPet 时 sendMessage 立刻震；不在前台时 transferUserInfo，手表被唤醒后自己发本地通知
+    /// 手表开着 Tokling 时 sendMessage 立刻震；不在前台时 transferUserInfo，手表被唤醒后自己发本地通知
     @MainActor
     func pushEvent(_ ev: SessionEvent, clockSkew: TimeInterval = 0) {
         #if canImport(WatchConnectivity) && os(iOS)

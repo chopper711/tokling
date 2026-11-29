@@ -39,7 +39,7 @@ const PAIR_TTL_MS = 10 * 60 * 1000;
 const json = (o: any, status = 200) =>
   new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json; charset=utf-8" } });
 /** 配对码过期、错太多次时告诉手机去哪重新拿 */
-const newCodeTip = () => tr("在电脑的 TokenPet 小助手面板里点「用配对码连接」重新拿一个", "Get a new one from the TokenPet Helper panel on your computer (Connect with pairing code)");
+const newCodeTip = () => tr("在电脑的 Tokling 小助手面板里点「用配对码连接」重新拿一个", "Get a new one from the Tokling Helper panel on your computer (Connect with pairing code)");
 
 /**
  * 两家驱动。每次开进程时才找可执行文件，装上 / 换了位置不用重启小助手。
@@ -656,7 +656,7 @@ export class Helper {
 
     const bonjour = new Bonjour();
     bonjour.publish({
-      name: `TokenPet ${this.cfg.hostName}`,
+      name: `Tokling ${this.cfg.hostName}`,
       type: "tokenpet",
       protocol: "tcp",
       port: portFor(this.cfg),

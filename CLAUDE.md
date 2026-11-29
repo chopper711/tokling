@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-TokenPet：iPhone 横放常亮的“备屏”桌宠。左边是科技感眼睛宠物，右边是 AI 订阅额度面板，省下的钱按 API 价折算；电脑上的 AI 会话完成、等批准时，手机和手表跟着提醒。设计见 `docs/design.md`，任务状态设计见 `docs/superpowers/specs/2026-11-25-session-state-design.md`。
+Tokling（2026-11-29 前叫 TokenPet，代码目录、包名、内部编号仍用 tokenpet，界面和商店里一律写 Tokling）：iPhone 横放常亮的“备屏”桌宠。左边是科技感眼睛宠物，右边是 AI 订阅额度面板，省下的钱按 API 价折算；电脑上的 AI 会话完成、等批准时，手机和手表跟着提醒。设计见 `docs/design.md`，任务状态设计见 `docs/superpowers/specs/2026-11-25-session-state-design.md`。
 
 所有回复、文档、注释用简体中文。
 
@@ -27,19 +27,19 @@ cd ios && xcodebuild -project TokenPet.xcodeproj -scheme TokenPet -destination '
 # 真机：编译 → 安装 → 启动
 cd ios && xcodebuild -project TokenPet.xcodeproj -scheme TokenPet -destination 'id=00008130-0002292E1404001C' -derivedDataPath build -allowProvisioningUpdates build
 xcrun devicectl device install app --device 1725C3EA-0D1F-5574-9643-2E7EF1E7B3B4 ios/build/Build/Products/Debug-iphoneos/TokenPet.app
-xcrun devicectl device process launch --device 1725C3EA-0D1F-5574-9643-2E7EF1E7B3B4 com.tokenpet.ios
+xcrun devicectl device process launch --device 1725C3EA-0D1F-5574-9643-2E7EF1E7B3B4 com.tokling.ios
 
 # 真手表（Series 9）：要用手表当编译目标，Xcode 才会把手表注册进描述文件；第一次安装偶尔报 IXRemoteErrorDomain 6，再装一次就好
 cd ios && xcodebuild -project TokenPet.xcodeproj -scheme TokenPetWatch -destination 'id=00008310-000512EC1A98A01E' -derivedDataPath build -allowProvisioningUpdates build
 xcrun devicectl device install app --device 7658687F-E5F4-5708-BDFB-5240F260E6B7 ios/build/Build/Products/Debug-watchos/TokenPetWatch.app
-xcrun devicectl device process launch --device 7658687F-E5F4-5708-BDFB-5240F260E6B7 com.tokenpet.ios.watchkitapp
+xcrun devicectl device process launch --device 7658687F-E5F4-5708-BDFB-5240F260E6B7 com.tokling.ios.watchkitapp
 ```
 
 手表连不上电脑时：Xcode 27 的设备窗口是独立的 Device Hub（`Window → Devices and Simulators`），点左上角 `+` 选第一个图标，显示 “Waiting to pair” 时到手表「设置 → 隐私与安全性 → 开发者模式」打开并配对。图文说明见 `docs/guides/watch-dev-mode/`。
 
-小助手版本检查：手机端要求的最低版本是 `Snapshot.minHelperVersion`（iOS `Models.swift`）/ `MIN_HELPER_VERSION`（安卓 `core/Models.kt`），手机用到小助手新接口时两边一起调高。小助手查新版本读 `latest.json`（格式见 `helper/src/update.ts`），地址 `DEFAULT_UPDATE_URL` 指向官网 `https://chopper711.github.io/tokenpet/helper/latest.json`（官网源文件在 `website/`；发版时把安装包放进 `website/downloads/`（不进 git）、改 `website/helper/latest.json` 和 `website/config.js` 的版本号，再跑 `scripts/publish.sh site` 推到公开仓库 `chopper711/tokenpet` 的 `gh-pages` 分支）。代码开源（MIT），公开仓库的 `main` 只放快照、不带本地历史：`scripts/publish.sh code "说明"`，要求工作区干净；本机测试用环境变量 `TOKENPET_UPDATE_URL` 或配置里的 `updateUrl`。
+小助手版本检查：手机端要求的最低版本是 `Snapshot.minHelperVersion`（iOS `Models.swift`）/ `MIN_HELPER_VERSION`（安卓 `core/Models.kt`），手机用到小助手新接口时两边一起调高。小助手查新版本读 `latest.json`（格式见 `helper/src/update.ts`），地址 `DEFAULT_UPDATE_URL` 指向官网 `https://chopper711.github.io/tokling/helper/latest.json`（官网源文件在 `website/`；发版时把安装包放进 `website/downloads/`（不进 git）、改 `website/helper/latest.json` 和 `website/config.js` 的版本号，再跑 `scripts/publish.sh site` 推到公开仓库 `chopper711/tokling` 的 `gh-pages` 分支）。代码开源（MIT），公开仓库的 `main` 只放快照、不带本地历史：`scripts/publish.sh code "说明"`，要求工作区干净；本机测试用环境变量 `TOKENPET_UPDATE_URL` 或配置里的 `updateUrl`。
 
-内购（设计见 `docs/superpowers/specs/2026-11-26-iap-design.md`）：功能全部免费，没有 Pro；只有一个买断商品“外观全解锁”，逻辑在 `ios/TokenPet/Services/Store.swift`，开关在 `ios/Shared/Entitlements.swift`，默认没买。以后的订阅只管离开局域网的远程推送，还没做。本地商品配置 `ios/Products.storekit` 只在从 Xcode 运行或跑测试时生效。调试时用启动参数 `-skins.override 1` 强制解锁外观（只在 Debug 生效，带参数启动一次就记住，传 0 关掉；真机：`xcrun devicectl device process launch --terminate-existing --device 1725C3EA-0D1F-5574-9643-2E7EF1E7B3B4 com.tokenpet.ios -- -skins.override 1`）。跑测试：把上面模拟器那条命令末尾的 `build` 换成 `test`。
+内购（设计见 `docs/superpowers/specs/2026-11-26-iap-design.md`）：功能全部免费，没有 Pro；只有一个买断商品“外观全解锁”，逻辑在 `ios/TokenPet/Services/Store.swift`，开关在 `ios/Shared/Entitlements.swift`，默认没买。以后的订阅只管离开局域网的远程推送，还没做。本地商品配置 `ios/Products.storekit` 只在从 Xcode 运行或跑测试时生效。调试时用启动参数 `-skins.override 1` 强制解锁外观（只在 Debug 生效，带参数启动一次就记住，传 0 关掉；真机：`xcrun devicectl device process launch --terminate-existing --device 1725C3EA-0D1F-5574-9643-2E7EF1E7B3B4 com.tokling.ios -- -skins.override 1`）。跑测试：把上面模拟器那条命令末尾的 `build` 换成 `test`。
 
 安卓（要 JDK 17 或 21；Gradle 输出要重定向到文件，直接接管道会让命令不返回）：
 
@@ -54,11 +54,13 @@ adb shell am start -n com.tokenpet.app/.MainActivity --ez skins.override true --
 
 安卓启动参数只在调试包里有用：`skins.override` 强制解锁外观，`theme`、`petStyle` 换外观，`open` 取 `settings`、`sessions`、`moods`、`share` 直接打开对应页面。
 
+耗电：模拟器用 CPU 模拟显卡，CPU 读数不能代表真机，要在真机上量。调试包带启动参数 `-cpuMeter 1`，每 10 秒往控制台打一行 `CPUMETER xx%`（本进程 CPU），用 `xcrun devicectl device process launch --console --terminate-existing --device 1725C3EA-0D1F-5574-9643-2E7EF1E7B3B4 com.tokling.ios -- -cpuMeter 1` 看；手机走无线连接时 Instruments 常连不上，靠它对比改动前后。主屏一直在动的东西别用 SwiftUI 的 `repeatForever` 或 `.animation` 时间表（会让整个窗口按屏幕刷新率重算），宠物和 HUD 放在 `IsolatedHost` 里单独刷新，小动画交给 Core Animation（见 `PulseDot`）。
+
 模拟器截图是竖屏，`sips -r -90` 转成横屏再看。分享页截图用 `-openShare YES -shareKind saved|appetite|profile`。改偏好测试用启动参数（`-key value`），`simctl spawn defaults` 写不到 App 的容器里。没配对电脑的演示模式里（已配对的设备带 `-demoSessions 1` 也算）能看到遥控的假数据：会话列表里有一个假对话，剧本演到“等批准”那段（启动后约 13～21 秒）会出现一张待批准卡片，操作都只改本地；调试包加 `-open sessions|chat|newchat|control` 直接打开会话列表、对话页、新对话、遥控设置页。
 
 ## 现状（2026-11-25）
 
-- 签名用公司开发者账号（组织，中国大陆，Team 9KA8KB3YAM，2026-11-28 已续费）。iOS 包名是 `com.tokenpet.ios`（`com.tokenpet.app` 被个人免费团队占了，公司团队注册不了），App Group 是 `group.com.tokenpet.app.shared`。安卓包名仍是 `com.tokenpet.app`。内购商品 ID 仍是 `com.tokenpet.app.skins`。推送还没开。
+- 签名用公司开发者账号（组织，中国大陆，Team 9KA8KB3YAM，2026-11-28 已续费）。iOS 包名是 `com.tokling.ios`（2026-11-29 上架前从 com.tokenpet.ios 改过来），App Group 是 `group.com.tokling.ios`。安卓包名仍是 `com.tokenpet.app`。内购商品 ID：iOS `com.tokling.ios.skins`，安卓 `com.tokenpet.app.skins`。推送还没开。
 - 上架计划：用公司账号，首发不选中国大陆（备案、ICP 证、AI 内容审核风险），先上海外地区。
 - 离开电脑也要收到提醒：走苹果推送 + 中转服务器（香港/海外地域，不用备案，需域名和 HTTPS）。
 - 2026-11-26 已升级 Xcode 27.2，真机手表（watchOS 27.2.1）能装能跑。（以前用免费团队时签名 7 天过期，换公司账号后没这个限制。）

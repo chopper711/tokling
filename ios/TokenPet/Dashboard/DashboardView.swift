@@ -453,23 +453,23 @@ private struct TopProjectsLine: View {
     }
 }
 
-/// 标题旁的 LIVE 小标：有任务在跑时圆点呼吸
+/// 标题旁的 LIVE 小标：有任务在跑时圆点呼吸（呼吸交给 Core Animation，见 PulseDot 的说明）
 private struct LiveTag: View {
     let theme: Theme
     let hot: Bool
-    @State private var pulse = false
 
     var body: some View {
         HStack(spacing: 4) {
-            Circle().fill(hot ? theme.warn : theme.dim).frame(width: 6, height: 6)
-                .opacity(hot && pulse ? 0.35 : 1)
-                .shadow(color: hot ? theme.warn.opacity(0.8) : .clear, radius: 3)
+            if hot {
+                PulseDot(color: theme.warn, size: 6, period: 1.8, glow: 3...3)
+            } else {
+                Circle().fill(theme.dim).frame(width: 6, height: 6)
+            }
             Text("LIVE").font(.system(size: 9.5, weight: .heavy, design: .monospaced))
         }
         .foregroundStyle(hot ? theme.warn : theme.dim)
         .padding(.horizontal, 6).padding(.vertical, 2)
         .background(Capsule().stroke((hot ? theme.warn : theme.dim).opacity(0.6), lineWidth: 1))
-        .onAppear { withAnimation(.easeInOut(duration: 0.9).repeatForever()) { pulse = true } }
     }
 }
 

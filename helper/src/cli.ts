@@ -96,7 +96,7 @@ function showPairCode(code: string, mins = 10) {
   console.log("  ┌──────────────────────────────┐");
   console.log(`  │   手机配对码：  ${code.split("").join(" ")}   │`);
   console.log("  └──────────────────────────────┘");
-  console.log(`  手机和电脑连同一个 Wi-Fi，打开 TokenPet → 设置 → 连接电脑，点这台电脑就能连上。`);
+  console.log(`  手机和电脑连同一个 Wi-Fi，打开 Tokling → 设置 → 连接电脑，点这台电脑就能连上。`);
   console.log(`  找不到这台电脑的话，在同一页点「用配对码和地址连接」，输入上面的 6 位数（${mins} 分钟内有效）。`);
   console.log("");
 }
@@ -120,7 +120,7 @@ async function main() {
         // 第一次用：直接把面板弹出来教用户连手机；从压缩包里直接打开的，也弹出来提醒先解压
         if (firstRun || runningFromTemp()) setTimeout(() => openPanel(port), 1500);
       }
-      console.log(`TokenPet 小助手已启动：${cfg.hostName}，端口 ${portFor(cfg)}`);
+      console.log(`Tokling 小助手已启动：${cfg.hostName}，端口 ${portFor(cfg)}`);
       console.log(`配置文件：${configPath()}`);
       if (cfg.devices.length) console.log(`已配对设备：${cfg.devices.map((d) => d.name).join("、")}`);
       showPairCode(h.newPairCode());
@@ -171,7 +171,7 @@ async function main() {
     case "version":
     case "--version":
     case "-v": {
-      console.log(`TokenPet 小助手 ${VERSION}`);
+      console.log(`Tokling 小助手 ${VERSION}`);
       const cfg = loadConfig();
       const u = new UpdateChecker(() => process.env.TOKENPET_UPDATE_URL ?? cfg.updateUrl ?? DEFAULT_UPDATE_URL);
       if (!u.enabled) break;
@@ -255,7 +255,7 @@ async function main() {
         cfg.control.hook = false;
         saveConfig(cfg);
       }
-      console.log("已从 Claude Code、Codex 的设置里卸掉 TokenPet 的权限钩子（没装过就什么也没改）");
+      console.log("已从 Claude Code、Codex 的设置里卸掉 Tokling 的权限钩子（没装过就什么也没改）");
       break;
     }
     default:
@@ -272,7 +272,7 @@ async function main() {
   sessions [--json]     打印 AI 会话状态和"需要操作"推断的误报统计
   watch [--all]         实时打印会话事件（--all 连重建/补读的也打）
   install / uninstall   开机自启
-  uninstall-hook        从 Claude Code、Codex 里卸掉 TokenPet 的权限钩子
+  uninstall-hook        从 Claude Code、Codex 里卸掉 Tokling 的权限钩子
   version               显示版本号，顺便查有没有新版本`);
   }
 }

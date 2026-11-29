@@ -39,7 +39,7 @@ final class ChatPickerTests: XCTestCase {
 
     func testEmptyText() {
         XCTAssertEqual(ChatProjects.emptyText(tool: "codex", picker: true),
-                       "电脑上还没用 Codex 干过活。先在电脑上用一次，或者在电脑的 TokenPet 面板里「遥控 → 添加文件夹」。")
+                       "电脑上还没用 Codex 干过活。先在电脑上用一次，或者在电脑的 Tokling 面板里「遥控 → 添加文件夹」。")
         XCTAssertTrue(ChatProjects.emptyText(tool: "claude", picker: true).contains("Claude Code"))
         XCTAssertTrue(ChatProjects.emptyText(tool: "codex", picker: false).contains("Claude Code / Codex"), "旧版不按工具说")
     }
@@ -50,7 +50,7 @@ final class ChatPickerTests: XCTestCase {
         let x = Set(ChatProjects.forTool(all, tool: "codex").map(\.name))
         XCTAssertNotEqual(c, x)
         XCTAssertTrue(c.contains("scripts") && x.contains("scripts"), "手动加的两边都有")
-        XCTAssertFalse(x.contains("token-pet"))
+        XCTAssertFalse(x.contains("tokling"))
         XCTAssertFalse(c.contains("video-studio"))
     }
 
@@ -325,7 +325,7 @@ final class ChatPickerTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(h.count, 2)
         XCTAssertTrue(h[0].open, "第一个窗口开着，演示确认框")
         XCTAssertFalse(h[1].open)
-        XCTAssertTrue(ControlDemo.history(tool: "codex", projectId: "demo-token-pet").isEmpty, "Codex 没用过这个项目")
+        XCTAssertTrue(ControlDemo.history(tool: "codex", projectId: "demo-tokling").isEmpty, "Codex 没用过这个项目")
         let ctx = ControlDemo.pcContext(tool: "claude", title: "修个按钮")
         XCTAssertEqual(ctx.map(\.n), Array(1...ctx.count))
         XCTAssertEqual(ctx.first?.role, "user")

@@ -178,7 +178,7 @@ async function api<T>(method: "GET" | "POST", path: string, body: unknown = {}):
   console.error(`✗ ${e.code ?? `HTTP ${r.status}`}：${e.error}`);
   if (e.code === "unpaired") die("令牌失效了，重新运行会重新配对");
   if (e.code === "notGranted" || e.code === "scopeTooLow") die("遥控授权没了或不够，重新运行会重新申请");
-  if (e.code === "notEnabled") die("电脑上的遥控总开关关着，先在 TokenPet 面板里打开");
+  if (e.code === "notEnabled") die("电脑上的遥控总开关关着，先在 Tokling 面板里打开");
   return null;
 }
 
@@ -240,7 +240,7 @@ async function enroll(): Promise<void> {
   st.keys ??= newKeyPair();
   delete st.key;
   const r = await call("/v1/control/enroll", { method: "POST", body: JSON.stringify({ pub: st.keys.pub, ...(wantScope ? { scope: wantScope } : {}) }) });
-  if (r.status === 409) die("电脑上还没打开遥控，先在 TokenPet 面板里打开“遥控”总开关");
+  if (r.status === 409) die("电脑上还没打开遥控，先在 Tokling 面板里打开“遥控”总开关");
   if (r.status === 429) die(`暂时不能申请：${await errOf(r)}`);
   if (!r.ok) die(`申请遥控失败：${await errOf(r)}`);
   const { id, pub } = (await r.json()) as { id: string; pub: string };
@@ -350,7 +350,7 @@ async function connect(retry = true): Promise<Response> {
   const r = await call(path, { headers: { "x-tp-env": envHeader(path), accept: "text/event-stream" } });
   if (r.ok) return r;
   const e = await errInfo(r);
-  if (e.code === "notEnabled") die("电脑上的遥控总开关关着，先在 TokenPet 面板里打开");
+  if (e.code === "notEnabled") die("电脑上的遥控总开关关着，先在 Tokling 面板里打开");
   if (e.code === "notGranted" && retry) {
     // 授权没了（比如电脑那边收回过），重新申请一次
     console.log(`连事件流被拒（${e.error}），重新申请遥控`);
@@ -615,7 +615,7 @@ async function pickProject(): Promise<{ id: string; name: string }> {
   );
   if (!r) die("拉项目列表失败");
   const all = r.projects;
-  if (!all.length) die("电脑上还没有可用的项目，先在 TokenPet 面板的“遥控”里加一个");
+  if (!all.length) die("电脑上还没有可用的项目，先在 Tokling 面板的“遥控”里加一个");
   let cands = all;
   if (opt.project) {
     const q = opt.project.toLowerCase();
@@ -722,7 +722,7 @@ async function chat(): Promise<never> {
     log(...a);
   };
   const info = await controlInfo();
-  if (!info.enabled) die("电脑上还没打开遥控，先在 TokenPet 面板里打开“遥控”总开关");
+  if (!info.enabled) die("电脑上还没打开遥控，先在 Tokling 面板里打开“遥控”总开关");
   if (!info.granted || !st.key || info.scope !== "full") {
     if (info.granted && info.scope !== "full") console.log("这台手机只获准批准操作，聊天要再申请一次完整授权");
     await enroll();
@@ -823,6 +823,6 @@ async function chat(): Promise<never> {
 console.log(`模拟手机“${deviceName}” → ${base}`);
 if (chatMode) await chat();
 const info = await controlInfo();
-if (!info.enabled) die("电脑上还没打开遥控，先在 TokenPet 面板里打开“遥控”总开关");
+if (!info.enabled) die("电脑上还没打开遥控，先在 Tokling 面板里打开“遥控”总开关");
 if (!info.granted || !st.key) await enroll();
 await listen();

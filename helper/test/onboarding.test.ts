@@ -31,13 +31,13 @@ test("平台标记", () => {
 describe("从压缩包里直接打开", () => {
   const tmp = "C:\\Users\\a\\AppData\\Local\\Temp";
   test("在临时目录里算", () => {
-    expect(runningFromTemp("C:\\Users\\a\\AppData\\Local\\Temp\\Temp1_TokenPet.zip\\TokenPet\\TokenPet.exe", "win32", tmp)).toBe(true);
+    expect(runningFromTemp("C:\\Users\\a\\AppData\\Local\\Temp\\Temp1_TokenPet.zip\\Tokling\\Tokling.exe", "win32", tmp)).toBe(true);
     expect(runningFromTemp("C:/Users/a/AppData/Local/Temp/x/TokenPet.exe", "win32", tmp)).toBe(true);
     // TEMP 改到别处时，看路径里的 Temp1_xxx.zip
-    expect(runningFromTemp("D:\\tmp\\Temp2_TokenPet-1.0.zip\\TokenPet\\TokenPet.exe", "win32", "E:\\other")).toBe(true);
+    expect(runningFromTemp("D:\\tmp\\Temp2_TokenPet-1.0.zip\\Tokling\\Tokling.exe", "win32", "E:\\other")).toBe(true);
   });
   test("固定位置、Mac、用 bun 跑源码都不算", () => {
-    expect(runningFromTemp("C:\\Users\\a\\Documents\\TokenPet\\TokenPet.exe", "win32", tmp)).toBe(false);
+    expect(runningFromTemp("C:\\Users\\a\\Documents\\Tokling\\Tokling.exe", "win32", tmp)).toBe(false);
     expect(runningFromTemp("/private/var/folders/x/T/tokenpet", "darwin", "/private/var/folders/x/T")).toBe(false);
     expect(runningFromTemp("C:\\Users\\a\\AppData\\Local\\Temp\\bun.exe", "win32", tmp)).toBe(false);
   });
@@ -197,6 +197,6 @@ describe("没装 AI 工具时的装法", () => {
   });
   test("钩子关着时说清 Antigravity 不支持、手机要开着", () => {
     expect(HOOK_OFF_TIP).toContain("Antigravity 暂不支持");
-    expect(HOOK_OFF_TIP).toContain("手机要开着 TokenPet");
+    expect(HOOK_OFF_TIP).toContain("手机要开着 Tokling");
   });
 });

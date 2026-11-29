@@ -31,7 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @MainActor private func showWelcome() {
         if welcome == nil {
             let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 380, height: 640), styleMask: [.titled, .closable], backing: .buffered, defer: false)
-            w.title = String(localized: "TokenPet 小助手")
+            w.title = String(localized: "Tokling 小助手")
             w.isReleasedWhenClosed = false
             w.contentView = NSHostingView(rootView: PanelView())
             w.center()

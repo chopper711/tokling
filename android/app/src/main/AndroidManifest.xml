@@ -12,7 +12,7 @@
     <application
         android:name=".TokenPetApp"
         android:allowBackup="true"
-        android:label="TokenPet"
+        android:label="Tokling"
         android:localeConfig="@xml/locales_config"
         android:supportsRtl="true"
         android:usesCleartextTraffic="true"

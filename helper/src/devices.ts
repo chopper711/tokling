@@ -4,7 +4,7 @@ import { systemLang, type Lang } from "./i18n";
 
 export interface PairInput {
   name: string;
-  /** 手机上 TokenPet 的固定编号；老版本 App 不带 */
+  /** 手机上 Tokling 的固定编号；老版本 App 不带 */
   installId?: string;
   token: string;
   newId: () => string;

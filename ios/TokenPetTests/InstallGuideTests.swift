@@ -39,7 +39,7 @@ final class InstallGuideTests: XCTestCase {
     }
 
     func testGuideTexts() {
-        XCTAssertTrue(GuideText.approvalNeedsApp.contains("正开着 TokenPet"))
+        XCTAssertTrue(GuideText.approvalNeedsApp.contains("正开着 Tokling"))
         XCTAssertTrue(GuideText.macBlocked.contains("仍要打开"))
         XCTAssertTrue(GuideText.winBlocked.contains("更多信息"))
         XCTAssertTrue(GuideText.winBlocked.contains("仍要运行"))

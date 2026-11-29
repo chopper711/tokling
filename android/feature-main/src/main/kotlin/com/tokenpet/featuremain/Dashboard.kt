@@ -475,14 +475,17 @@ private fun TopProjectsLine(projects: List<TopProject>, theme: Theme, modifier: 
 @Composable
 private fun LiveTag(theme: Theme, hot: Boolean) {
     val c = if (hot) theme.warn else theme.dim
-    val pulse by rememberInfiniteTransition(label = "live").animateFloat(
-        1f, 0.35f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "pulse",
-    )
+    // 只在有任务时才跑循环动画；没任务时圆点不变，循环动画照样每帧刷新，白耗电
+    val pulse = if (hot) {
+        rememberInfiniteTransition(label = "live").animateFloat(
+            1f, 0.35f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "pulse",
+        ).value
+    } else 1f
     Row(
         Modifier.border(1.dp, c.copy(alpha = c.alpha * 0.6f), CircleShape).padding(horizontal = 6.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Box(Modifier.size(6.dp).alpha(if (hot) pulse else 1f).clip(CircleShape).background(c))
+        Box(Modifier.size(6.dp).alpha(pulse).clip(CircleShape).background(c))
         T("LIVE", 9.5f, c, weight = FontWeight.Black, mono = true)
     }
 }

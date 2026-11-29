@@ -49,6 +49,9 @@ struct TokenPetApp: App {
                     .onAppear {
                         setAwake(true)
                         controlFeed.start()
+                        #if DEBUG
+                        CPUMeter.startIfAsked()
+                        #endif
                     }
                     .onChange(of: phase) { _, p in
                         setAwake(p == .active)
@@ -67,3 +70,32 @@ struct TokenPetApp: App {
         #endif
     }
 }
+
+#if DEBUG
+/// 调试用：启动参数 -cpuMeter 1 时每 10 秒在控制台打印一次本进程的 CPU 占用（用户态 + 内核态），量耗电时对比用
+enum CPUMeter {
+    private static var started = false
+
+    static func startIfAsked() {
+        guard UserDefaults.standard.bool(forKey: "cpuMeter"), !started else { return }
+        started = true
+        Thread.detachNewThread {
+            var last = (cpu: used(), wall: Date())
+            while true {
+                Thread.sleep(forTimeInterval: 10)
+                let now = (cpu: used(), wall: Date())
+                let pct = (now.cpu - last.cpu) / now.wall.timeIntervalSince(last.wall) * 100
+                print(String(format: "CPUMETER %.1f%%", pct))
+                last = now
+            }
+        }
+    }
+
+    private static func used() -> Double {
+        var r = rusage()
+        getrusage(RUSAGE_SELF, &r)
+        func s(_ t: timeval) -> Double { Double(t.tv_sec) + Double(t.tv_usec) / 1e6 }
+        return s(r.ru_utime) + s(r.ru_stime)
+    }
+}
+#endif

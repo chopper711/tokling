@@ -1,4 +1,4 @@
-/* TokenPet 官网样式。主题色由 app.js 写到 --eye / --eye-rgb 上，整页跟着宠物换色。 */
+/* Tokling 官网样式。主题色由 app.js 写到 --eye / --eye-rgb 上，整页跟着宠物换色。 */
 :root {
   --eye: #2ce8ff;
   --eye-rgb: 44, 232, 255;

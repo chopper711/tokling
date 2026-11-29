@@ -3,10 +3,10 @@
 import { compareVersions, VERSION } from "./version";
 
 /**
- * 默认去哪查新版本：官网（GitHub Pages，仓库 chopper711/tokenpet）上的 latest.json，发版时更新它。
+ * 默认去哪查新版本：官网（GitHub Pages，仓库 chopper711/tokling）上的 latest.json，发版时更新它。
  * 本机测试可以用环境变量 TOKENPET_UPDATE_URL 或 ~/.tokenpet/config.json 里的 updateUrl 覆盖
  */
-export const DEFAULT_UPDATE_URL = "https://chopper711.github.io/tokenpet/helper/latest.json";
+export const DEFAULT_UPDATE_URL = "https://chopper711.github.io/tokling/helper/latest.json";
 
 /** latest.json 的格式 */
 export interface UpdateManifest {
@@ -90,7 +90,7 @@ export class UpdateChecker {
     if (!url) return (this.latest = null);
     const r = await fetch(url, {
       signal: AbortSignal.timeout(10_000),
-      headers: { Accept: "application/json", "User-Agent": `TokenPet-Helper/${VERSION}` },
+      headers: { Accept: "application/json", "User-Agent": `Tokling-Helper/${VERSION}` },
     });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     this.latest = pickUpdate(await r.json());

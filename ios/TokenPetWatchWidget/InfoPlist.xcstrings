@@ -7,19 +7,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet Quota"
+            "value" : "Tokling Quota"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet 额度"
+            "value" : "Tokling 额度"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet 额度"
+            "value" : "Tokling 额度"
           }
         }
       }

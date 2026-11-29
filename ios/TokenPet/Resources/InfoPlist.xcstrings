@@ -7,19 +7,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet"
+            "value" : "Tokling"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet"
+            "value" : "Tokling"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet"
+            "value" : "Tokling"
           }
         }
       }
@@ -30,19 +30,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet"
+            "value" : "Tokling"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet"
+            "value" : "Tokling"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet"
+            "value" : "Tokling"
           }
         }
       }
@@ -53,19 +53,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Finds the computer running the TokenPet Helper on your local network to read your AI usage."
+            "value" : "Finds the computer running the Tokling Helper on your local network to read your AI usage."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在局域网里寻找运行 TokenPet 小助手的电脑，读取 AI 用量。"
+            "value" : "在局域网里寻找运行 Tokling 小助手的电脑，读取 AI 用量。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在局域网里寻找运行 TokenPet 小助手的电脑，读取 AI 用量。"
+            "value" : "在局域网里寻找运行 Tokling 小助手的电脑，读取 AI 用量。"
           }
         }
       }

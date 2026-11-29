@@ -38,7 +38,7 @@ const SESSION_SETTLED = new Set<SessionEvent["type"]>(["done", "aborted", "faile
 const DECISIONS: ApprovalDecision[] = ["allow", "deny", "allowSession"];
 const SCOPES: ControlScope[] = ["approve", "full"];
 // 回给手机的固定文案按请求的语言出，所以写成函数
-const NOT_ENABLED = () => tr("电脑上还没打开遥控，在 TokenPet 面板里打开", "Remote Control is off on your computer. Turn it on in the TokenPet panel.");
+const NOT_ENABLED = () => tr("电脑上还没打开遥控，在 Tokling 面板里打开", "Remote Control is off on your computer. Turn it on in the Tokling panel.");
 const NOT_GRANTED = () => tr("这台手机还没获准遥控", "This phone isn’t approved for Remote Control yet");
 const SCOPE_TOO_LOW = () => tr("这台手机只获准批准操作，要发起对话得在电脑上再确认一次", "This phone can only approve actions. To start chats, confirm again on your computer.");
 const MANAGED_SCOPE_TOO_LOW = () => tr("这是手机发起的对话里的操作，只有获准发起对话的手机能处理", "This action is from a chat started on a phone. Only phones allowed to chat can handle it.");

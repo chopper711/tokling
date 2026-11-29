@@ -100,6 +100,7 @@ import kotlin.random.Random
  * @param onOpenSettings 设置页在别的模块，由外面打开
  * @param onOpenSessions 会话列表页在别的模块，由外面打开
  * @param celebrateToken 每次加一，宠物庆祝一次（外面的付费页买成功时用）
+ * @param covered 外面有页面盖住了挂机屏（设置、会话、遥控）：宠物和装饰停下，不在看不见的地方重画
  */
 @Composable
 fun RootScreen(
@@ -113,6 +114,7 @@ fun RootScreen(
     approvalCard: @Composable () -> Unit = {},
     celebrateToken: Int = 0,
     openShare: Boolean = false, // 截图用：一启动就打开分享页
+    covered: Boolean = false,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -136,7 +138,19 @@ fun RootScreen(
     val pure = Prefs.bool("pure")
     val accessoryRaw = Prefs.string(GrowthStore.ACCESSORY_KEY)
     val accessory = Accessory.byRaw(accessoryRaw).takeIf { GrowthStore.isUnlockedAccessory(it.raw) } ?: Accessory.None
-    val fps = if (lowPower) 30.0 else 60.0
+    // 宠物平时 30 帧（摸它时临时 60）；省电开关、系统省电模式、夜里调暗时降到 24
+    val powerManager = remember { context.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager }
+    var systemSaver by remember { mutableStateOf(powerManager.isPowerSaveMode) }
+    DisposableEffect(powerManager) {
+        val receiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: android.content.Context?, i: android.content.Intent?) { systemSaver = powerManager.isPowerSaveMode }
+        }
+        context.registerReceiver(receiver, android.content.IntentFilter(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED))
+        onDispose { context.unregisterReceiver(receiver) }
+    }
+    val fps = if (lowPower || systemSaver || (nightDim && ctrl.isNight)) 24.0 else 30.0
+    // 有页面盖住挂机屏：宠物、HUD、扫描线都停下
+    val paused = covered || ctrl.overlay != null
 
     val online = client.state == ConnectionState.Connected
     val linkText = when (client.state) {
@@ -212,7 +226,7 @@ fun RootScreen(
                     // 简洁模式：全屏只有两只大眼睛。右下角留一个淡淡的按钮回到面板；
                     // 纯净版连这个按钮也藏起来：碰一下屏幕才露出 3 秒
                     PetView(
-                        brain, theme, style, modifier = Modifier.fillMaxSize().then(driftMod), fps = fps, minimal = true, pure = pure,
+                        brain, theme, style, modifier = Modifier.fillMaxSize().then(driftMod), fps = fps, paused = paused, minimal = true, pure = pure,
                         onTouch = if (pure) ctrl::revealExit else null, onTwoFingerTap = ctrl::toggleMute,
                     )
                     Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -230,7 +244,7 @@ fun RootScreen(
                             contentAlignment = Alignment.Center,
                         ) { Ic(Icons.Outlined.SpaceDashboard, theme.dim, 20.dp) }
                     }
-                    if (ambient && !pure) ScanSweep(theme, Modifier.fillMaxSize())
+                    if (ambient && !pure) ScanSweep(theme, Modifier.fillMaxSize(), paused = paused)
                 } else {
                     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                         val w = maxWidth
@@ -240,17 +254,17 @@ fun RootScreen(
                         } else 0.42f
                         val petPane: @Composable (Modifier) -> Unit = { modifier ->
                             Box(modifier) {
-                                PetView(brain, theme, style, accessory, Modifier.fillMaxSize(), fps = fps, onTwoFingerTap = ctrl::toggleMute)
+                                PetView(brain, theme, style, accessory, Modifier.fillMaxSize(), fps = fps, paused = paused, onTwoFingerTap = ctrl::toggleMute)
                                 PetHUD(
                                     brain, theme, client.snapshot, linkText, online, Modifier.fillMaxSize(),
-                                    level = GrowthStore.level.lv, showToday = !feed.supported,
+                                    level = GrowthStore.level.lv, showToday = !feed.supported, paused = paused,
                                 )
                                 SessionBar(
                                     feed, theme, brain, Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp).padding(horizontal = 16.dp),
                                     onClick = onOpenSessions,
                                 )
                                 // 扫描线只扫宠物这一侧，不划过右边的数字
-                                if (ambient) ScanSweep(theme, Modifier.fillMaxSize())
+                                if (ambient) ScanSweep(theme, Modifier.fillMaxSize(), paused = paused)
                             }
                         }
                         val panel: @Composable (Modifier) -> Unit = { modifier ->

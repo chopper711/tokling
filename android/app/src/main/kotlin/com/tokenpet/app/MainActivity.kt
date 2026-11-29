@@ -80,7 +80,8 @@ class MainActivity : ComponentActivity() {
                     RootScreen(client, feed, onOpenSettings = { showSettings = true }, onOpenSessions = { showSessions = true },
                         onOpenChat = if (control.isDemo || "control" in control.capabilities) ({ remotePage = "newchat" }) else null,
                         chatRunning = remote.chats.any { it.running }, pendingApprovals = remote.approvals.size, approvalCard = { HomeApproval(remote) },
-                        celebrateToken = celebrate, openShare = open == "share")
+                        celebrateToken = celebrate, openShare = open == "share",
+                        covered = showSettings || showSessions || remotePage != null)
                     if (showSessions) SessionsScreen(client, feed, remote, onDone = { showSessions = false })
                     if (showSettings) SettingsScreen(client, feed, remote, onDone = { showSettings = false }, onPurchased = { celebrate += 1 })
                     remotePage?.let { RemoteScreen(remote, it) { remotePage = null } }

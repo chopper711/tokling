@@ -3,14 +3,15 @@ window.TOKENPET_CONFIG = {
   version: "0.2.0",
 
   // 下载地址。留空的平台按钮会显示“即将开放”，填上地址后自动变成可点的下载按钮。
-  // mac、windows 用相对路径，安装包放在 website/downloads/ 里。
+  // 安装包放在 GitHub Releases（scripts/publish.sh release 上传），这里写 Release 的下载地址。
   downloads: {
     ios: "",      // App Store 链接，上架后填
-    android: "https://github.com/chopper711/tokenpet",  // 没上 Google Play，按钮显示“从源码编译”；上架后换成商店链接并把 androidSource 改成 false
-    mac: "downloads/TokenPet-Helper-0.2.0.dmg",
-    windows: "downloads/TokenPet-Windows-0.2.0.zip",
+    android: "https://github.com/chopper711/tokling/releases/download/v0.2.0/TokenPet-Android-0.1.0.apk",  // 签名安装包直接下载；以后上 Google Play 换成商店链接
+    mac: "https://github.com/chopper711/tokling/releases/download/v0.2.0/TokenPet-Helper-0.2.0.dmg",
+    windows: "https://github.com/chopper711/tokling/releases/download/v0.2.0/TokenPet-Windows-0.2.0.zip",
   },
-  androidSource: true,
+  // true 时安卓按钮显示“从源码编译”（指向 GitHub）；现在有签名安装包，所以是 false
+  androidSource: false,
 
   // “外观全解锁”的一次买断价。留空显示“价格见应用内”。
   looksPrice: "$4.99",
@@ -22,5 +23,5 @@ window.TOKENPET_CONFIG = {
   conceptStyles: true,
 
   // 开源仓库，导航、页脚和“联系”都指向这里
-  github: "https://github.com/chopper711/tokenpet",
+  github: "https://github.com/chopper711/tokling",
 };

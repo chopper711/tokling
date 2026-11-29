@@ -149,7 +149,7 @@ struct ShareCard: View {
 
     private var header: some View {
         HStack {
-            Text("TOKENPET")
+            Text("TOKLING")
                 .font(.system(size: 11, weight: .heavy, design: .monospaced))
                 .kerning(1.5)
                 .foregroundStyle(theme.eye)
@@ -582,7 +582,7 @@ struct ShareSheet: View {
             .buttonStyle(.bordered)
             #endif
             if let image {
-                ShareLink(item: image, preview: SharePreview("TokenPet \(kind.name)卡", image: image)) {
+                ShareLink(item: image, preview: SharePreview("Tokling \(kind.name)卡", image: image)) {
                     Label("分享", systemImage: "square.and.arrow.up")
                         .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
                 }
@@ -637,7 +637,7 @@ struct ShareSheet: View {
         Haptics.shared.button()
         PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
             guard status == .authorized || status == .limited else {
-                DispatchQueue.main.async { note = String(localized: "没有相册权限，到系统设置里给 TokenPet 打开「添加照片」") }
+                DispatchQueue.main.async { note = String(localized: "没有相册权限，到系统设置里给 Tokling 打开「添加照片」") }
                 return
             }
             PHPhotoLibrary.shared().performChanges {

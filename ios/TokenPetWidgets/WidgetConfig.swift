@@ -29,7 +29,7 @@ struct ProviderQuery: EntityQuery {
 }
 
 struct PetWidgetIntent: WidgetConfigurationIntent {
-    static var title: LocalizedStringResource = "TokenPet 小组件"
+    static var title: LocalizedStringResource = "Tokling 小组件"
     static var description = IntentDescription("选这个小组件盯着哪一家服务。不选就自动显示最紧张的那家。")
 
     @Parameter(title: "看哪一家")

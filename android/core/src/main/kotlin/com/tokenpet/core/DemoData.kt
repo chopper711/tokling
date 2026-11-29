@@ -80,7 +80,7 @@ object DemoData {
 
     fun insights(days: Int, now: Instant = Instant.now()): Insights {
         val scale = (if (days == 1) 1.0 else days.toDouble()) * (if (days == 1) 1.0 else 0.8)
-        val raw = listOf(Triple("token-pet", 0.46, 0.8), Triple("video-studio", 0.31, 0.95), Triple("lili-wiki", 0.12, 0.2),
+        val raw = listOf(Triple("tokling", 0.46, 0.8), Triple("video-studio", 0.31, 0.95), Triple("lili-wiki", 0.12, 0.2),
             Triple("blog", 0.07, 1.0), Triple("dotfiles", 0.04, 0.5))
         val total = 58.77 * scale
         val projects = raw.map { (name, share, claudeShare) ->

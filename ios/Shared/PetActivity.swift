@@ -30,7 +30,7 @@ struct PetActivityAttributes: ActivityAttributes {
 extension PetActivityAttributes.ContentState {
     init(snapshot s: Snapshot, now: Date = Date()) {
         let w = s.worstWindow
-        label = w.map { $0.1.fullName(provider: shortProviderName($0.0)) } ?? "TokenPet"
+        label = w.map { $0.1.fullName(provider: shortProviderName($0.0)) } ?? "Tokling"
         remain = 100 - min(100, max(0, w?.1.usedPercent ?? 0))
         resetsAt = w?.1.resetDate
         runOut = w?.1.pace(now: now)?.runOut

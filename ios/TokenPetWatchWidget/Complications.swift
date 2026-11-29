@@ -11,7 +11,7 @@ struct QuotaEntry: TimelineEntry {
 
 struct QuotaProvider: TimelineProvider {
     private func current() -> QuotaEntry {
-        let d = UserDefaults(suiteName: "group.com.tokenpet.app.shared") ?? .standard
+        let d = UserDefaults(suiteName: "group.com.tokling.ios") ?? .standard
         let snap = d.data(forKey: "snapshot").flatMap { try? JSONDecoder().decode(Snapshot.self, from: $0) }
         return QuotaEntry(date: Date(), snapshot: snap ?? DemoData.snapshot(), isDemo: snap == nil, themeId: d.string(forKey: "theme") ?? "neon")
     }
@@ -73,7 +73,7 @@ struct ComplicationView: View {
                         .tint(tint)
                 }
         case .accessoryInline:
-            if entry.isDemo { Text("演示 · 打开 TokenPet 连接电脑") }
+            if entry.isDemo { Text("演示 · 打开 Tokling 连接电脑") }
             else if DisplayPrefs.showUsed { Text("省\(Fmt.usd(entry.snapshot.totals.savedUSD)) · \(worst.map { shortName($0.0) } ?? "")用\(Int(shown))%") }
             else { Text("省\(Fmt.usd(entry.snapshot.totals.savedUSD)) · \(worst.map { shortName($0.0) } ?? "")剩\(Int(shown))%") }
         default:
@@ -90,7 +90,7 @@ struct ComplicationView: View {
                     }
                 }
                 if entry.isDemo {
-                    Text("打开 TokenPet 连接电脑").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary).lineLimit(1)
+                    Text("打开 Tokling 连接电脑").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary).lineLimit(1)
                 }
                 ForEach(entry.snapshot.providers.filter { !$0.isBalance && !$0.windows.isEmpty }.prefix(2)) { p in
                     let w = p.windows.max { $0.usedPercent < $1.usedPercent }!
@@ -113,7 +113,7 @@ struct TokenPetQuotaWidget: Widget {
             ComplicationView(entry: entry)
                 .containerBackground(.clear, for: .widget)
         }
-        .configurationDisplayName("TokenPet 额度")
+        .configurationDisplayName("Tokling 额度")
         .description("最紧张的额度还剩多少、订阅省了多少钱")
         .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryCorner, .accessoryInline])
     }
@@ -199,7 +199,7 @@ struct SessionsComplicationView: View {
                         Spacer()
                         MiniEyes(style: entry.style, color: theme.eye, mood: 1, glow: false).frame(width: 24, height: 12)
                     }
-                    Text(entry.state == nil ? "打开手机上的 TokenPet" : "空闲中").font(.system(size: 12)).foregroundStyle(.secondary)
+                    Text(entry.state == nil ? "打开手机上的 Tokling" : "空闲中").font(.system(size: 12)).foregroundStyle(.secondary)
                     Text("今天完成 \(m.turnsDone) 轮").font(.system(size: 13, weight: .semibold))
                 }
             }
@@ -229,7 +229,7 @@ struct TokenPetSessionsWidget: Widget {
             SessionsComplicationView(entry: entry)
                 .containerBackground(.clear, for: .widget)
         }
-        .configurationDisplayName("TokenPet 任务")
+        .configurationDisplayName("Tokling 任务")
         .description("电脑上的 AI 任务：在跑几个、有没有等你处理")
         .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryCorner, .accessoryInline])
     }

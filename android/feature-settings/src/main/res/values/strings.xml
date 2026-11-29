@@ -67,7 +67,7 @@
     <string name="chat_screen_install_and_sign_in_to_claude_code">"Install and sign in to Claude Code, Codex, or Antigravity on your computer to start a chat."</string>
     <string name="chat_screen_close_and_reopen_this_chat_in_on">"Close and reopen this chat in %1$s on your computer to see messages from your phone. Typing in the old window will fork the chat."</string>
     <string name="chat_screen_on_your_computer_run_agy_conversation_to">"On your computer, run agy --conversation %1$s to continue with the messages from your phone."</string>
-    <string name="chat_screen_you_haven_t_used_on_your_computer">"You haven\'t used %1$s on your computer yet. Use it there once first, or click “Remote Control → Add Folder” in the TokenPet panel on your computer."</string>
+    <string name="chat_screen_you_haven_t_used_on_your_computer">"You haven\'t used %1$s on your computer yet. Use it there once first, or click “Remote Control → Add Folder” in the Tokling panel on your computer."</string>
     <string name="growth_screen_back">"Back"</string>
     <string name="growth_screen_accessories">"Accessories"</string>
     <string name="growth_screen_achievements">"Achievements"</string>
@@ -107,11 +107,11 @@
     <string name="pairing_screen_looking_for_computers_on_the_same_wi">"Looking for computers on the same Wi-Fi…"</string>
     <string name="pairing_screen_couldn_t_read_it">"Couldn\'t read it: %1$s"</string>
     <string name="pairing_screen_some_routers_block_local_discovery_enter_your">"Some routers block local discovery. Enter your computer\'s IP address."</string>
-    <string name="pairing_screen_a_tokenpet_confirmation_dialog_popped_up_on">"A TokenPet confirmation dialog popped up on your computer. It\'s valid for 60 seconds."</string>
+    <string name="pairing_screen_a_tokenpet_confirmation_dialog_popped_up_on">"A Tokling confirmation dialog popped up on your computer. It\'s valid for 60 seconds."</string>
     <string name="pairing_screen_your_key_stays_in_this_app_s">"Your key stays in this app\'s private storage and is sent only to the provider\'s official balance API."</string>
-    <string name="pairing_screen_open_tokenpet_helper_on_your_computer_tap">"Open TokenPet Helper on your computer. Tap the computer here, then click Allow on your computer to connect."</string>
+    <string name="pairing_screen_open_tokenpet_helper_on_your_computer_tap">"Open Tokling Helper on your computer. Tap the computer here, then click Allow on your computer to connect."</string>
     <string name="pairing_screen_run_tokenpet_pair_on_your_computer_to">"Run tokenpet pair on your computer to get a six-digit code. Use this if you can\'t reach the confirmation prompt or your computer has no display."</string>
-    <string name="pairing_screen_to_see_claude_code_codex_and_antigravity">"To see Claude Code, Codex and Antigravity quotas, plus alerts when AI finishes, install the TokenPet Helper on your computer."</string>
+    <string name="pairing_screen_to_see_claude_code_codex_and_antigravity">"To see Claude Code, Codex and Antigravity quotas, plus alerts when AI finishes, install the Tokling Helper on your computer."</string>
     <string name="pc_session_remote_recent_chats">"Recent Chats"</string>
     <string name="pc_session_remote_load_earlier">"Load Earlier"</string>
     <string name="pc_session_remote_continue_on_phone">"Continue on Phone"</string>
@@ -120,7 +120,7 @@
     <string name="pc_session_remote_no_messages_in_this_session_yet">"No messages in this session yet"</string>
     <string name="pc_session_remote_set_up_remote_control_to_see_the">"Set up Remote Control to see the conversation here"</string>
     <string name="pc_session_remote_upgrade_remote_control_to_chat_to_see">"Upgrade Remote Control to “Chat” to see the conversation here"</string>
-    <string name="pc_session_remote_update_tokenpet_on_your_computer_to_see">"Update TokenPet on your computer to see the conversation here"</string>
+    <string name="pc_session_remote_update_tokenpet_on_your_computer_to_see">"Update Tokling on your computer to see the conversation here"</string>
     <string name="provider_order_screen_not_set">"Not set"</string>
     <string name="provider_order_screen_free">"Free"</string>
     <string name="provider_order_screen_subscription">"Subscription"</string>
@@ -172,15 +172,15 @@
     <string name="remote_screen_control_ai_on_your_computer_from_your">"Control AI on your computer from your phone"</string>
     <string name="remote_screen_try_again_in_s">"Try again in %1$ss"</string>
     <string name="remote_screen_approvals_only_no_chats_from_the_phone">"Approvals only, no chats from the phone"</string>
-    <string name="remote_screen_tokenpet_on_your_computer_is_too_old">"TokenPet on Your Computer Is Too Old"</string>
+    <string name="remote_screen_tokenpet_on_your_computer_is_too_old">"Tokling on Your Computer Is Too Old"</string>
     <string name="remote_screen_this_is_a_demo_once_connected_you">"This is a demo. Once connected, you\'ll see real chats from your computer"</string>
     <string name="remote_screen_if_a_confirmation_dialog_is_already_showing">"If a confirmation dialog is already showing on your computer, click “Deny” there."</string>
     <string name="remote_screen_approve_commands_and_file_edits_from_ai">"Approve commands and file edits from AI on your computer, or put it to work right from your phone."</string>
-    <string name="remote_screen_this_version_can_t_do_remote_control">"This version can\'t do Remote Control yet. Install the latest TokenPet on your computer; this will update once it\'s installed."</string>
-    <string name="remote_screen_look_at_your_computer_a_tokenpet_confirmation">"Look at your computer: a TokenPet confirmation dialog will pop up. If the number matches this one, click “Allow”."</string>
+    <string name="remote_screen_this_version_can_t_do_remote_control">"This version can\'t do Remote Control yet. Install the latest Tokling on your computer; this will update once it\'s installed."</string>
+    <string name="remote_screen_look_at_your_computer_a_tokenpet_confirmation">"Look at your computer: a Tokling confirmation dialog will pop up. If the number matches this one, click “Allow”."</string>
     <string name="remote_screen_don_t_see_the_dialog_it_may">"Don\'t see the dialog? It may be behind another window. Move the windows on your computer aside to find it. It expires if nobody clicks within a minute."</string>
-    <string name="remote_screen_make_sure_your_computer_is_on_tokenpet">"Make sure your computer is on, TokenPet is running, and your phone and computer are on the same Wi-Fi. This will update once connected."</string>
-    <string name="remote_screen_this_phone_will_no_longer_be_able">"This phone will no longer be able to approve or start chats; you\'d need to set it up again. Remove the record on your computer under Remote Control in the TokenPet panel."</string>
+    <string name="remote_screen_make_sure_your_computer_is_on_tokenpet">"Make sure your computer is on, Tokling is running, and your phone and computer are on the same Wi-Fi. This will update once connected."</string>
+    <string name="remote_screen_this_phone_will_no_longer_be_able">"This phone will no longer be able to approve or start chats; you\'d need to set it up again. Remove the record on your computer under Remote Control in the Tokling panel."</string>
     <string name="remote_screen_expires_in_sec">"Expires in %1$s sec"</string>
     <string name="remote_screen_remote_control_was_turned_off_on_your">"Remote Control was turned off on your computer, so you can\'t tap this now. Go to Settings → Remote Control, tap “Set Up” and click “Allow” on your computer to approve again, or handle it on the computer."</string>
     <string name="sessions_screen_today">"Today"</string>
@@ -293,7 +293,7 @@
     <string name="settings_screen_min">"%1$s min"</string>
     <string name="settings_screen_alert_when_quota_resets">"Alert when quota resets"</string>
     <string name="settings_screen_floating_particles_and_scanlines">"Floating particles and scanlines"</string>
-    <string name="settings_screen_power_saving_30_fps">"Power saving (30 fps)"</string>
+    <string name="settings_screen_power_saving_fps">"Power saving (24 fps)"</string>
     <string name="settings_screen_quota_refresh_on_computer">"Quota refresh on computer"</string>
     <string name="settings_screen_unpair_and_go_back_to_demo_mode">"Unpair and Go Back to Demo Mode"</string>
     <string name="settings_screen_alert_when_a_lot_is_left_close">"Alert when a lot is left close to reset"</string>
@@ -314,12 +314,12 @@
     <string name="settings_screen_costs_are_estimated_from_each_provider_s">"Costs are estimated from each provider\'s public API prices (price list from models.dev). They\'re only for judging whether a plan is worth it and aren\'t actual charges."</string>
     <string name="settings_screen_choose_vibration_and_sound_for_when_claude">"Choose vibration and sound for when Claude Code, Codex, or Antigravity starts, finishes, or needs approval. Your pet\'s eyes always follow the current state."</string>
     <string name="settings_screen_the_last_three_eye_styles_and_locked">"The last three eye styles, and locked themes and accessories, unlock through achievements. Tap one to see how far you are; accessories go on automatically once unlocked. Tap the pet in the preview to try it out. In Minimal mode, tap the button at the bottom right to get back to the panel; Pure mode has no button, so touch the screen to show it for 3 seconds."</string>
-    <string name="settings_screen_the_screen_stays_awake_while_tokenpet_is">"The screen stays awake while TokenPet is open. To keep it on this app, search Android Settings for “App pinning” or “Screen pinning” and turn it on. Then tap the TokenPet icon in Recents and choose Pin."</string>
+    <string name="settings_screen_the_screen_stays_awake_while_tokenpet_is">"The screen stays awake while Tokling is open. To keep it on this app, search Android Settings for “App pinning” or “Screen pinning” and turn it on. Then tap the Tokling icon in Recents and choose Pin."</string>
     <string name="settings_screen_eye_styles_themes_and_accessories_all_unlocked">"%1$s eye styles, %2$s themes and %3$s accessories, all unlocked"</string>
     <string name="guide_blocked">"Won\'t Open on Your Computer?"</string>
     <string name="guide_mac_blocked">"If your Mac says the developer “cannot be verified” or the app “is damaged”: open System Settings → Privacy &amp; Security, scroll to the bottom and click “Open Anyway”."</string>
     <string name="guide_windows_blocked">"If Windows says “Windows protected your PC”: click “More info”, then “Run anyway”."</string>
-    <string name="guide_approval_needs_app">"Approvals only go to a phone with TokenPet open. When your phone is locked or in another app, AI on your computer will ask you there as usual."</string>
+    <string name="guide_approval_needs_app">"Approvals only go to a phone with Tokling open. When your phone is locked or in another app, AI on your computer will ask you there as usual."</string>
     <string name="guide_copied">"Copied. Paste it into a terminal on your computer"</string>
     <string name="guide_tap_to_copy">"Tap to copy"</string>
     <string name="guide_recheck">"It\'s Installed, Check Again"</string>
@@ -335,6 +335,6 @@
     <string name="pairing_screen_balance_found">"✓ Balance found: %1$s"</string>
     <string name="remote_screen_revoke_question">"Stop remote control of this computer?"</string>
     <string name="guide_send_download_link">"Send Download Link to Computer"</string>
-    <string name="guide_download_subject">"TokenPet Helper for your computer"</string>
-    <string name="guide_download_message">"Open this link on your computer to download TokenPet Helper:"</string>
+    <string name="guide_download_subject">"Tokling Helper for your computer"</string>
+    <string name="guide_download_message">"Open this link on your computer to download Tokling Helper:"</string>
 </resources>

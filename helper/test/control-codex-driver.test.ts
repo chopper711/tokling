@@ -87,7 +87,7 @@ describe("握手", () => {
     expect(s.spawned()).toEqual({ bin: "/opt/bin/codex", env: s.env });
     const init = s.last("initialize");
     expect(init.jsonrpc).toBe("2.0");
-    expect(init.params).toEqual({ clientInfo: { name: "tokenpet", title: "TokenPet", version: VERSION }, capabilities: null });
+    expect(init.params).toEqual({ clientInfo: { name: "tokenpet", title: "Tokling", version: VERSION }, capabilities: null });
     expect(s.methods()).toEqual(["initialize"]);
     await handshake(s);
     expect(s.methods()).toEqual(["initialize", "initialized", "thread/start"]);
@@ -427,7 +427,7 @@ describe("批准", () => {
     await handshake(s);
     s.push({ jsonrpc: "2.0", id: 42, method: "item/tool/requestUserInput", params: {} });
     await tick();
-    expect(s.written.at(-1)).toEqual({ jsonrpc: "2.0", id: 42, error: { code: -32601, message: "TokenPet 不支持这个请求" } });
+    expect(s.written.at(-1)).toEqual({ jsonrpc: "2.0", id: 42, error: { code: -32601, message: "Tokling 不支持这个请求" } });
     expect(s.asks.length).toBe(0);
   });
 

@@ -173,11 +173,11 @@ export const CODEX_UPGRADE_CMD = "npm install -g @openai/codex@latest";
 
 /** 钩子开关关着时的说明 */
 export const HOOK_OFF_TIP = // i18n-ok 英文见 hookOffTip
-  "关着时，电脑上直接开的 Claude Code、Codex 只能在电脑上批准。Antigravity 暂不支持，它的会话只能在电脑上批准。打开后，手机要开着 TokenPet 才会发过去，否则照常在电脑上问";
+  "关着时，电脑上直接开的 Claude Code、Codex 只能在电脑上批准。Antigravity 暂不支持，它的会话只能在电脑上批准。打开后，手机要开着 Tokling 才会发过去，否则照常在电脑上问";
 export const hookOffTip = () =>
   tr(
     HOOK_OFF_TIP,
-    "When off, Claude Code and Codex sessions you start on the computer can only be approved there. Antigravity isn’t supported yet; its sessions are always approved on the computer. When on, requests go to your phone only while TokenPet is open on it; otherwise you’re asked on the computer as usual.",
+    "When off, Claude Code and Codex sessions you start on the computer can only be approved there. Antigravity isn’t supported yet; its sessions are always approved on the computer. When on, requests go to your phone only while Tokling is open on it; otherwise you’re asked on the computer as usual.",
   );
 
 /** 怎么装 Node.js 自带的 npm：装命令行工具前的前提 */
@@ -215,14 +215,14 @@ export async function openLoginTerminal(id: string, run: Runner = defaultRun, pl
     return {
       ok: false,
       error: tr(
-        "Mac 没让小助手打开终端：到「系统设置 → 隐私与安全性 → 自动化」里给 TokenPet Helper 打开「终端」。也可以自己打开终端粘贴这条命令：",
-        "macOS didn’t let the Helper open Terminal. Go to System Settings → Privacy & Security → Automation and turn on Terminal for TokenPet Helper. Or open Terminal yourself and paste this command:",
+        "Mac 没让小助手打开终端：到「系统设置 → 隐私与安全性 → 自动化」里给 Tokling Helper 打开「终端」。也可以自己打开终端粘贴这条命令：",
+        "macOS didn’t let the Helper open Terminal. Go to System Settings → Privacy & Security → Automation and turn on Terminal for Tokling Helper. Or open Terminal yourself and paste this command:",
       ),
       cmd,
     };
   }
   if (platform === "win32") {
-    const code = await run(["cmd", "/c", "start", "TokenPet", "cmd", "/k", cmd]);
+    const code = await run(["cmd", "/c", "start", "Tokling", "cmd", "/k", cmd]);
     if (code === 0) return { ok: true, tip };
     return { ok: false, error: tr("没能打开命令行窗口。可以在开始菜单里搜「命令提示符」打开，粘贴这条命令回车：", "Couldn’t open a Command Prompt window. Search for Command Prompt in the Start menu, open it, paste this command and press Enter:"), cmd };
   }

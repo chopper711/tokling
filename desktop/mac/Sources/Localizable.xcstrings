@@ -1,12 +1,12 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
-    "TokenPet 小助手": {
+    "Tokling 小助手": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "TokenPet Helper"
+            "value": "Tokling Helper"
           }
         }
       }
@@ -81,12 +81,12 @@
         }
       }
     },
-    "端口 %lld 被别的程序占着。可能已经开着另一个 TokenPet 小助手（比如以前用命令行装的），先退出那个，再点「重试」。": {
+    "端口 %lld 被别的程序占着。可能已经开着另一个 Tokling 小助手（比如以前用命令行装的），先退出那个，再点「重试」。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Port %lld is in use by another app. Another TokenPet Helper may already be running (for example, one installed from the command line). Quit it, then click Retry."
+            "value": "Port %lld is in use by another app. Another Tokling Helper may already be running (for example, one installed from the command line). Quit it, then click Retry."
           }
         }
       }

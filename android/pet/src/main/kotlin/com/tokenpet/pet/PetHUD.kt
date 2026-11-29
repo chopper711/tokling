@@ -20,21 +20,37 @@ import com.tokenpet.core.Snapshot
 import com.tokenpet.core.Theme
 import com.tokenpet.core.hex
 import java.util.Locale
+import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.log10
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
-/** 每秒最多 30 次的时钟（秒），HUD 和扫描线用 */
+/**
+ * 按帧走的时钟（秒）。fps 是上限；paused 时停住不走。
+ * 给了 period/active 时只在每个周期开头的 active 秒里出帧（扫描线），其余时间一帧都不画，省电
+ */
 @Composable
-private fun rememberClock30(): Double {
+private fun rememberClock(fps: Double, paused: Boolean = false, period: Double = 0.0, active: Double = 0.0): Double {
     var t by remember { mutableDoubleStateOf(System.currentTimeMillis() / 1000.0) }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(fps, paused, period, active) {
+        if (paused) return@LaunchedEffect
+        val gap = (1e9 / fps).toLong() - 4_000_000L
         var last = 0L
         while (true) {
+            if (period > 0) {
+                val now = System.currentTimeMillis() / 1000.0
+                val inCycle = now % period
+                if (inCycle > active + 1 / fps) {
+                    // 这个周期扫完了：先补一帧把画面清掉，再睡到下个周期开头
+                    t = now
+                    delay(((period - inCycle) * 1000).toLong().coerceAtLeast(1))
+                    continue
+                }
+            }
             withFrameNanos { now ->
-                if (now - last >= 29_000_000L) {
+                if (now - last >= gap) {
                     last = now
                     t = System.currentTimeMillis() / 1000.0
                 }
@@ -59,8 +75,10 @@ fun PetHUD(
     modifier: Modifier = Modifier,
     level: Int = 1,
     showToday: Boolean = true,
+    paused: Boolean = false,
 ) {
-    val t = rememberClock30()
+    // 取景框呼吸、示波器波形都是慢动作，15 帧足够；帧数越低越省电
+    val t = rememberClock(15.0, paused)
     Canvas(modifier) {
         val d = density
         drawIntoCanvas { cv ->
@@ -88,7 +106,7 @@ fun PetHUD(
 
             // 左上：系统名 + 闪烁光标
             val cursor = if ((t * 2).toLong() % 2 == 0L) "▍" else " "
-            pen.text("TOKENPET·OS v0.3  LV.$level$cursor", left + 8 * d, top + 10 * d, 9.5f * d, c, 0.5, align = Paint.Align.LEFT, mono = true)
+            pen.text("TOKLING·OS v0.3  LV.$level$cursor", left + 8 * d, top + 10 * d, 9.5f * d, c, 0.5, align = Paint.Align.LEFT, mono = true)
             pen.text(
                 (if (online) "● LINK " else "○ ") + linkText, left + 8 * d, top + 24 * d, 8.5f * d,
                 if (online) hex(0x3DFF8A) else theme.dim, 0.6, align = Paint.Align.LEFT, mono = true,
@@ -136,11 +154,12 @@ fun PetHUD(
 
 /** 整屏扫描线：每隔一阵从左扫到右，像屏幕在自检。period 单位是秒 */
 @Composable
-fun ScanSweep(theme: Theme, modifier: Modifier = Modifier, period: Double = 24.0) {
-    val now = rememberClock30()
+fun ScanSweep(theme: Theme, modifier: Modifier = Modifier, period: Double = 24.0, paused: Boolean = false) {
+    val dur = 2.2
+    // 只在扫的那 2.2 秒里按 30 帧刷新，其余时间不画
+    val now = rememberClock(30.0, paused, period, dur)
     Canvas(modifier) {
         val t = now % period
-        val dur = 2.2
         if (t >= dur) return@Canvas
         val d = density
         val k = t / dur

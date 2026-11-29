@@ -365,7 +365,7 @@ private fun SettingsRoot(client: HelperClient, feed: SessionFeed, covered: Boole
         ) {
             ToggleRow(localized(R.string.settings_screen_dim_from_11_pm_to_7_am), nightDim) { nightDim = it }
             RowDivider()
-            ToggleRow(localized(R.string.settings_screen_power_saving_30_fps), lowPower) { lowPower = it }
+            ToggleRow(localized(R.string.settings_screen_power_saving_fps), lowPower) { lowPower = it }
         }
 
         Footnote(

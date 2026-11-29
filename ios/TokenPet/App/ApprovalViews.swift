@@ -175,8 +175,8 @@ struct ApprovalCard: View {
         Section("普通") {
             ApprovalCard(approval: Approval(
                 id: "a1", sessionKey: "claude:1", source: "hook", tool: "claude", kind: "shell",
-                title: String(localized: "要运行命令"), detail: "rm -rf build && xcodebuild -project TokenPet.xcodeproj -scheme TokenPet build",
-                choices: nil, canAllowForSession: false, project: "token-pet", createdAt: now, expiresAt: soon, quiet: nil), feed: feed)
+                title: String(localized: "要运行命令"), detail: "rm -rf build && xcodebuild -project Tokling.xcodeproj -scheme Tokling build",
+                choices: nil, canAllowForSession: false, project: "tokling", createdAt: now, expiresAt: soon, quiet: nil), feed: feed)
         }
         Section("可整会话同意") {
             ApprovalCard(approval: Approval(
@@ -189,7 +189,7 @@ struct ApprovalCard: View {
                 id: "a3", sessionKey: "claude:3", source: "hook", tool: "claude", kind: "other",
                 title: String(localized: "有个问题要你选"), detail: String(localized: "用哪种数据库？"),
                 choices: [.init(question: String(localized: "用哪种数据库？"), options: ["SQLite", "Postgres"])],
-                canAllowForSession: false, project: "token-pet", createdAt: now, expiresAt: soon, quiet: nil), feed: feed)
+                canAllowForSession: false, project: "tokling", createdAt: now, expiresAt: soon, quiet: nil), feed: feed)
         }
     }
 }

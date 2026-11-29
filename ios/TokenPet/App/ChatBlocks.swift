@@ -74,19 +74,85 @@ struct CopyButton: View {
     }
 }
 
-/// 在呼吸的小圆点：有东西在跑
+/// 在呼吸的小圆点：有东西在跑。
+/// 不用 SwiftUI 动画：repeatForever 会让整个界面跟着屏幕刷新率（最高 120Hz）逐帧重算，
+/// 就算降到每秒十几帧，也会连带重画旁边的面板。这里交给 Core Animation，在系统渲染进程里跑，应用自己几乎不花 CPU
 struct PulseDot: View {
     let color: Color
     var size: CGFloat = 7
-    @State private var on = false
+    var period = 1.6
+    /// 最暗时的透明度
+    var dim = 0.35
+    /// 阴影半径：最暗时 → 最亮时
+    var glow: ClosedRange<CGFloat> = 1...4
 
     var body: some View {
-        Circle()
-            .fill(color)
+        BreathingDot(color: UIColor(color), period: period, dim: Float(dim), glow: glow)
             .frame(width: size, height: size)
-            .shadow(color: color.opacity(0.8), radius: on ? 4 : 1)
-            .opacity(on ? 1 : 0.35)
-            .onAppear { withAnimation(.easeInOut(duration: 0.8).repeatForever()) { on = true } }
+    }
+}
+
+private struct BreathingDot: UIViewRepresentable {
+    let color: UIColor
+    let period: Double
+    let dim: Float
+    let glow: ClosedRange<CGFloat>
+
+    func makeUIView(context: Context) -> DotView { DotView() }
+
+    func updateUIView(_ v: DotView, context: Context) {
+        v.configure(color: color, period: period, dim: dim, glow: glow)
+    }
+
+    final class DotView: UIView {
+        private var period = 1.6
+        private var dim: Float = 0.35
+        private var glow: ClosedRange<CGFloat> = 1...4
+
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            isUserInteractionEnabled = false
+            layer.shadowOffset = .zero
+            layer.shadowOpacity = 0.8
+        }
+        required init?(coder: NSCoder) { fatalError() }
+
+        func configure(color: UIColor, period: Double, dim: Float, glow: ClosedRange<CGFloat>) {
+            backgroundColor = color
+            layer.shadowColor = color.cgColor
+            let changed = period != self.period || dim != self.dim || glow != self.glow
+            self.period = period; self.dim = dim; self.glow = glow
+            if changed || layer.animation(forKey: "breath") == nil { restart() }
+        }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            layer.cornerRadius = min(bounds.width, bounds.height) / 2
+        }
+
+        // 离开窗口（切后台、页面收起）时系统会摘掉动画，回来时重新挂上
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            if window != nil { restart() }
+        }
+
+        private func restart() {
+            layer.removeAnimation(forKey: "breath")
+            let fade = CABasicAnimation(keyPath: "opacity")
+            fade.fromValue = dim
+            fade.toValue = 1
+            let shine = CABasicAnimation(keyPath: "shadowRadius")
+            shine.fromValue = glow.lowerBound
+            shine.toValue = glow.upperBound
+            let g = CAAnimationGroup()
+            g.animations = [fade, shine]
+            g.duration = period / 2
+            g.autoreverses = true
+            g.repeatCount = .infinity
+            g.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            g.isRemovedOnCompletion = false
+            layer.add(g, forKey: "breath")
+        }
     }
 }
 

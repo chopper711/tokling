@@ -45,7 +45,7 @@ struct PetLiveActivityWidget: Widget {
                                 Text(s.label).font(.system(size: 13, weight: .semibold))
                                 Spacer()
                                 if stale {
-                                    Text("打开 TokenPet 继续盯着").foregroundStyle(theme.dim)
+                                    Text("打开 Tokling 继续盯着").foregroundStyle(theme.dim)
                                 } else if let out = s.runOut {
                                     Text("约 \(Fmt.clock(out)) 用完").foregroundStyle(theme.warn)
                                 } else if let r = s.resetsAt {
@@ -170,7 +170,7 @@ struct SessionLines: View {
                 }
             }
             if stale {
-                Text("打开 TokenPet 继续盯着")
+                Text("打开 Tokling 继续盯着")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(theme.gold)
             } else if let t = state.sessionText {
@@ -260,7 +260,7 @@ struct LockScreenCard: View {
                 .tint(state.remain <= 15 ? theme.warn : theme.eye)
             HStack {
                 if stale {
-                    Text("打开 TokenPet 继续盯着").foregroundStyle(theme.gold)
+                    Text("打开 Tokling 继续盯着").foregroundStyle(theme.gold)
                 } else if let out = state.runOut {
                     Text("照现在速度约 \(Fmt.clock(out)) 用完").foregroundStyle(theme.warn)
                 } else if let r = state.resetsAt {

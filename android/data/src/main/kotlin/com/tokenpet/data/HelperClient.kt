@@ -325,7 +325,7 @@ class HelperClient(context: Context) {
         Prefs.set(PAIRED_KEY, TokenPetJson.encodeToString(PairedHost.serializer(), p))
     }
 
-    /** 这台手机上 TokenPet 的固定编号：重复配对同一台电脑时，电脑靠它认出是同一台手机，替换旧记录而不是再加一条 */
+    /** 这台手机上 Tokling 的固定编号：重复配对同一台电脑时，电脑靠它认出是同一台手机，替换旧记录而不是再加一条 */
     private val installId: String
         get() = Prefs.string("pair.installId")?.takeIf { it.isNotBlank() }
             ?: java.util.UUID.randomUUID().toString().also { Prefs.set("pair.installId", it) }

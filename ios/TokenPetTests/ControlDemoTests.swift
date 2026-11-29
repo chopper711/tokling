@@ -26,7 +26,7 @@ final class ControlDemoTests: XCTestCase {
     }
 
     func testDemoProjectsAndTools() {
-        XCTAssertEqual(ControlClient.demoProjects.map(\.name), ["my-app", "token-pet", "video-studio", "blog", "scripts"])
+        XCTAssertEqual(ControlClient.demoProjects.map(\.name), ["my-app", "tokling", "video-studio", "blog", "scripts"])
         XCTAssertEqual(ControlClient.demoTools["claude"]?.installed, true)
         XCTAssertEqual(ControlClient.demoTools["codex"]?.installed, true)
     }

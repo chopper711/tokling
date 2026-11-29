@@ -1,4 +1,4 @@
-# TokenPet 小助手的 Windows 托盘图标。由 tokenpet.exe 启动，小助手进程退出时自己跟着退出
+# Tokling 小助手的 Windows 托盘图标。由 tokenpet.exe 启动，小助手进程退出时自己跟着退出
 param([int]$Port = 47615, [int]$HelperPid = 0, [int]$FirstRun = 0)
 
 Add-Type -AssemblyName System.Windows.Forms
@@ -36,7 +36,7 @@ $icon = [System.Drawing.Icon]::FromHandle($bmp.GetHicon())
 
 $tray = New-Object System.Windows.Forms.NotifyIcon
 $tray.Icon = $icon
-$tray.Text = (T 'TokenPet 小助手' 'TokenPet Helper')
+$tray.Text = (T 'Tokling 小助手' 'Tokling Helper')
 $tray.Visible = $true
 
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
@@ -52,7 +52,7 @@ $tray.ContextMenuStrip = $menu
 $tray.add_MouseClick({ param($s, $e) if ($e.Button -eq [System.Windows.Forms.MouseButtons]::Left) { Open-Panel } })
 
 if ($FirstRun -eq 1) {
-  $tray.ShowBalloonTip(5000, (T 'TokenPet 小助手' 'TokenPet Helper'), (T '已经在后台运行。点右下角的小眼睛打开面板，连接手机。' 'Running in the background. Click the little eyes at the bottom right to open the panel and connect your phone.'), [System.Windows.Forms.ToolTipIcon]::Info)
+  $tray.ShowBalloonTip(5000, (T 'Tokling 小助手' 'Tokling Helper'), (T '已经在后台运行。点右下角的小眼睛打开面板，连接手机。' 'Running in the background. Click the little eyes at the bottom right to open the panel and connect your phone.'), [System.Windows.Forms.ToolTipIcon]::Info)
 }
 
 # 小助手退出了，托盘也收起来

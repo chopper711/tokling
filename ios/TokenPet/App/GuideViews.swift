@@ -3,13 +3,13 @@ import SwiftUI
 import UIKit
 #endif
 
-/// 对外链接集中放这里。官网在 GitHub Pages（仓库 chopper711/tokenpet）
+/// 对外链接集中放这里。官网在 GitHub Pages（仓库 chopper711/tokling）
 enum Links {
     /// 电脑端小助手的下载地址；有了地址后填上，各处会出现「把下载链接发到电脑」按钮
-    static let helperDownload: URL? = URL(string: "https://chopper711.github.io/tokenpet/")
+    static let helperDownload: URL? = URL(string: "https://chopper711.github.io/tokling/")
 }
 
-/// 打开系统设置里 TokenPet 那一页
+/// 打开系统设置里 Tokling 那一页
 @MainActor
 func openAppSettings(notifications: Bool = false) {
     #if canImport(UIKit)
@@ -21,12 +21,12 @@ func openAppSettings(notifications: Bool = false) {
 /// 去哪下载电脑端：有下载地址时给一个分享按钮（发到电脑上打开），没有时只写怎么做
 struct HelperDownloadBlock: View {
     /// 没有下载地址时显示的文字
-    var fallback = String(localized: "在电脑上安装 TokenPet 小助手（Mac 和 Windows 都有），装好后它会待在菜单栏或右下角托盘里。")
+    var fallback = String(localized: "在电脑上安装 Tokling 小助手（Mac 和 Windows 都有），装好后它会待在菜单栏或右下角托盘里。")
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             if let url = Links.helperDownload {
-                ShareLink(item: url, subject: Text("TokenPet 电脑小助手"), message: Text("在电脑上打开这个链接，下载 TokenPet 小助手")) {
+                ShareLink(item: url, subject: Text("Tokling 电脑小助手"), message: Text("在电脑上打开这个链接，下载 Tokling 小助手")) {
                     Label("把下载链接发到电脑", systemImage: "square.and.arrow.up")
                 }
             } else {
@@ -45,7 +45,7 @@ struct TroubleChecklist: View {
 
     private var items: [(String, String, String)] {
         var list: [(String, String, String)] = [
-            ("power", String(localized: "电脑上的 TokenPet 小助手开着吗"), String(localized: "Mac 看屏幕顶部菜单栏有没有 TokenPet 图标，Windows 看右下角托盘。")),
+            ("power", String(localized: "电脑上的 Tokling 小助手开着吗"), String(localized: "Mac 看屏幕顶部菜单栏有没有 Tokling 图标，Windows 看右下角托盘。")),
             ("wifi", String(localized: "手机和电脑是同一个 Wi-Fi 吗"), String(localized: "手机不能用流量，先关掉 VPN；访客网络不行。")),
             ("moon.zzz", String(localized: "电脑是不是睡着了"), String(localized: "合上盖子或者锁屏太久，电脑会断网，叫醒它再试。")),
             ("shield.lefthalf.filled", String(localized: "Windows 防火墙放行了吗"), String(localized: "第一次运行时防火墙会弹窗，要勾「专用网络」并点「允许」。")),
@@ -83,14 +83,14 @@ struct WelcomeView: View {
             VStack(alignment: .leading, spacing: 22) {
                 VStack(alignment: .leading, spacing: 10) {
                     Image(systemName: "eyes").font(.system(size: 44, weight: .semibold)).foregroundStyle(Color.accentColor)
-                    Text("欢迎使用 TokenPet").font(.largeTitle.bold())
-                    Text("TokenPet 要配合电脑上的免费小助手一起用，它负责读取你电脑上 AI 的用量，手机这边负责显示和提醒。")
+                    Text("欢迎使用 Tokling").font(.largeTitle.bold())
+                    Text("Tokling 要配合电脑上的免费小助手一起用，它负责读取你电脑上 AI 的用量，手机这边负责显示和提醒。")
                         .font(.body).foregroundStyle(.secondary)
                 }
                 VStack(alignment: .leading, spacing: 14) {
                     step(1, "在电脑上装小助手") { HelperDownloadBlock() }
                     step(2, "打开小助手，让它开着") {
-                        Text("Mac 在屏幕顶部菜单栏，Windows 在右下角托盘，能看到 TokenPet 图标就对了。")
+                        Text("Mac 在屏幕顶部菜单栏，Windows 在右下角托盘，能看到 Tokling 图标就对了。")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                     step(3, "手机和电脑连同一个 Wi-Fi，回来点下面的按钮") { EmptyView() }
@@ -158,11 +158,11 @@ struct ConnectionHelpView: View {
                 }
             case .helperTooOld:
                 Section {
-                    HelperDownloadBlock(fallback: String(localized: "在电脑上重新安装最新版的 TokenPet 小助手，装好后这里会自己连上。"))
+                    HelperDownloadBlock(fallback: String(localized: "在电脑上重新安装最新版的 Tokling 小助手，装好后这里会自己连上。"))
                 }
             case .phoneTooOld:
                 Section {
-                    Text("打开 App Store，搜索 TokenPet 点「更新」。更新后重新打开就能看到数据。")
+                    Text("打开 App Store，搜索 Tokling 点「更新」。更新后重新打开就能看到数据。")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             default:

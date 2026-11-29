@@ -5,7 +5,10 @@ struct PetView: View {
     let brain: PetBrain
     let theme: Theme
     let style: PetStyle
-    var fps: Double = 60
+    /// 平时的帧数；手指碰到宠物后的几秒里提到 60 帧，跟手更顺
+    var fps: Double = 30
+    /// 被弹窗盖住时停下，不再重画
+    var paused = false
     var minimal = false
     var accessory: Accessory = .none
     var pure = false
@@ -21,11 +24,14 @@ struct PetView: View {
     @State private var longPressTask: Task<Void, Never>?
     /// 这次触摸里落下了第二根手指：单指的点、长按都不算
     @State private var twoFinger = false
+    /// 正在摸、或者刚摸完几秒：跑 60 帧
+    @State private var touchBoost = false
+    @State private var boostTask: Task<Void, Never>?
 
     var body: some View {
         GeometryReader { geo in
             let size = geo.size
-            TimelineView(.animation(minimumInterval: 1 / fps)) { tl in
+            TimelineView(FrameSchedule(fps: touchBoost && fps >= 30 ? 60 : fps, paused: paused)) { tl in
                 Canvas { ctx, sz in
                     let frame = brain.step(to: tl.date.timeIntervalSinceReferenceDate)
                     PetRenderer.draw(&ctx, size: sz, f: frame, theme: theme, style: style, minimal: minimal, accessory: accessory, pure: pure)
@@ -60,6 +66,8 @@ struct PetView: View {
         let p = norm(v.location, size)
         if downAt == nil {
             onTouch?()
+            boostTask?.cancel()
+            if !touchBoost { touchBoost = true }
             downAt = Date()
             downPoint = v.location
             isDrag = false
@@ -85,6 +93,13 @@ struct PetView: View {
 
     private func onEnded() {
         longPressTask?.cancel()
+        // 松手后再顺滑 4 秒（宠物的反应还在播），然后回到平时的帧数
+        boostTask?.cancel()
+        boostTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            guard !Task.isCancelled else { return }
+            touchBoost = false
+        }
         // 两指点的时候第一根手指也会走到这里：当成拖动收尾，不触发单击的反应
         brain.touchUp(isDrag: isDrag || twoFinger, wasLongPress: isLongPress && !twoFinger)
         twoFinger = false
@@ -189,6 +204,28 @@ final class TwoFingerTapRecognizer: UIGestureRecognizer {
         starts = [:]
         down = 0
         maxDown = 0
+    }
+}
+#endif
+
+#if os(iOS)
+/// 把一块一直在动的内容放进独立的 SwiftUI 宿主里。
+/// 宠物每秒刷新几十次；如果和面板在同一棵视图树里，每一帧 SwiftUI 都要把整个窗口的显示列表过一遍，
+/// 面板越复杂越费电。单独宿主之后，刷新只重算这一小块
+struct IsolatedHost<Content: View>: UIViewControllerRepresentable {
+    let content: Content
+    init(@ViewBuilder _ content: () -> Content) { self.content = content() }
+
+    func makeUIViewController(context: Context) -> UIHostingController<Content> {
+        let vc = UIHostingController(rootView: content)
+        vc.view.backgroundColor = .clear
+        vc.sizingOptions = []
+        vc.safeAreaRegions = []
+        return vc
+    }
+
+    func updateUIViewController(_ vc: UIHostingController<Content>, context: Context) {
+        vc.rootView = content
     }
 }
 #endif

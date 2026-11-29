@@ -1,10 +1,10 @@
 import AppIntents
 import Foundation
 
-/// 快捷指令里的「打开挂机屏」：配合"连上充电器"自动化，手机一放上充电座就进 TokenPet
+/// 快捷指令里的「打开挂机屏」：配合"连上充电器"自动化，手机一放上充电座就进 Tokling
 struct OpenStandbyIntent: AppIntent {
     static let title: LocalizedStringResource = "打开挂机屏"
-    static let description = IntentDescription("打开 TokenPet；可以直接进简洁模式（全屏只有两只眼睛）。")
+    static let description = IntentDescription("打开 Tokling；可以直接进简洁模式（全屏只有两只眼睛）。")
     static let openAppWhenRun = true
 
     @Parameter(title: "简洁模式", default: false)

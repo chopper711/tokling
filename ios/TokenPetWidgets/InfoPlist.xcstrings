@@ -7,19 +7,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet Widgets"
+            "value" : "Tokling Widgets"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet 小组件"
+            "value" : "Tokling 小组件"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet 小组件"
+            "value" : "Tokling 小组件"
           }
         }
       }

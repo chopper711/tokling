@@ -49,7 +49,7 @@ enum PetMood {
         let theme = SharedStore.themeId, style = SharedStore.styleRaw
         let hour = Calendar.current.component(.hour, from: date)
         let quota = worstLeft(inp.snapshot)
-        let quotaText = quota.map { String(localized: "\($0.0) 剩 \(Int($0.1.rounded()))%") } ?? String(localized: "打开手机上的 TokenPet")
+        let quotaText = quota.map { String(localized: "\($0.0) 剩 \(Int($0.1.rounded()))%") } ?? String(localized: "打开手机上的 Tokling")
         func e(_ mood: Int, _ line: String, _ detail: String, urgent: Bool = false) -> PetEntry {
             PetEntry(date: date, mood: mood, line: line, detail: detail, urgent: urgent, themeId: theme, style: style)
         }
@@ -150,7 +150,7 @@ struct TokenPetPetWidget: Widget {
             PetComplicationView(entry: entry)
                 .containerBackground(.clear, for: .widget)
         }
-        .configurationDisplayName("TokenPet 宠物")
+        .configurationDisplayName("Tokling 宠物")
         .description("把宠物的眼睛放在表盘上：额度、AI 任务都会让它换表情")
         .supportedFamilies([.accessoryRectangular, .accessoryCircular, .accessoryCorner, .accessoryInline])
     }
@@ -161,7 +161,7 @@ struct PetComplicationPreview: View {
     var body: some View {
         let moods: [(Int, String, String, Bool)] = [
             (MiniEyes.Mood.happy, String(localized: "额度充足"), String(localized: "Codex 剩 68%"), false),
-            (MiniEyes.Mood.focus, String(localized: "在干活"), "token-pet", false),
+            (MiniEyes.Mood.focus, String(localized: "在干活"), "tokling", false),
             (MiniEyes.Mood.stare, String(localized: "等你处理"), "video-studio", true),
             (MiniEyes.Mood.worried, String(localized: "额度快用完了"), String(localized: "Claude 剩 9%"), true),
             (MiniEyes.Mood.sleep, String(localized: "睡着了"), String(localized: "Codex 剩 50%"), false),

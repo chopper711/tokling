@@ -188,7 +188,7 @@
     <string name="share_card_use_it_to_compare_subscription_value_your">". Use it to compare subscription value. Your bill is separate."</string>
     <string name="share_card_label">"%1$s/%2$s"</string>
     <string name="share_card_plan_mo">"Plan %1$s / mo"</string>
-    <string name="share_card_tokenpet_card">"TokenPet %1$s card"</string>
+    <string name="share_card_tokenpet_card">"Tokling %1$s card"</string>
     <string name="share_card_at_api_prices">"At API prices: %1$s"</string>
     <string name="share_card_you_ve_used_only_of_your_subscription">"You\'ve used only %1$s%% of your subscription cost. Keep going."</string>
     <string name="share_card_with_of_tokens_read_from_cache_and">", with %1$s%% of tokens read from cache and priced at cache rates"</string>

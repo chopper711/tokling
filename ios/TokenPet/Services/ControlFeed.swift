@@ -1373,7 +1373,7 @@ enum ControlDemo {
     """)
 
     /// 会话剧本"等批准"那一段的待批准（对话剧本里也用这个，项目换成 my-app）
-    static func approval(id: String, sessionKey: String, project: String = "token-pet", now: Date = Date()) -> Approval {
+    static func approval(id: String, sessionKey: String, project: String = "tokling", now: Date = Date()) -> Approval {
         let iso = ISO8601DateFormatter()
         iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         return Approval(id: id, sessionKey: sessionKey, source: "hook", tool: "claude", kind: "shell",
@@ -1413,7 +1413,7 @@ enum ControlDemo {
         switch (tool, p.name) {
         case ("claude", "my-app"): titles = [String(localized: "首页加载动画换成骨架屏"), String(localized: "登录接口失败时自动重试"), String(localized: "升级到 React 19")]
         case ("codex", "my-app"): titles = [String(localized: "给设置页补单元测试"), String(localized: "把日期格式统一成 YYYY-MM-DD")]
-        case ("claude", "token-pet"): titles = [String(localized: "补现场页"), String(localized: "手表表盘加额度环")]
+        case ("claude", "tokling"): titles = [String(localized: "补现场页"), String(localized: "手表表盘加额度环")]
         case ("codex", "video-studio"): titles = [String(localized: "霓虹字幕换行修一下"), String(localized: "导出时加进度条")]
         case (_, "blog"): titles = [String(localized: "新写一篇周报模板"), String(localized: "RSS 输出加全文")]
         default: titles = [String(localized: "整理一下脚本目录")]

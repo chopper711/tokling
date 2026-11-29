@@ -67,7 +67,7 @@
     <string name="chat_screen_install_and_sign_in_to_claude_code">"电脑上还没装 Claude Code、Codex 或 Antigravity，装好并登录后才能对话。"</string>
     <string name="chat_screen_close_and_reopen_this_chat_in_on">"电脑上要把 %1$s 里的这个对话关掉再重新打开，才看得到手机上聊的。在没关的旧窗口里接着打字，会和手机这边岔开。"</string>
     <string name="chat_screen_on_your_computer_run_agy_conversation_to">"回到电脑上，用 agy --conversation %1$s 接着聊，能看到手机上聊的内容"</string>
-    <string name="chat_screen_you_haven_t_used_on_your_computer">"电脑上还没用 %1$s 干过活。先在电脑上用一次，或者在电脑的 TokenPet 面板里「遥控 → 添加文件夹」。"</string>
+    <string name="chat_screen_you_haven_t_used_on_your_computer">"电脑上还没用 %1$s 干过活。先在电脑上用一次，或者在电脑的 Tokling 面板里「遥控 → 添加文件夹」。"</string>
     <string name="growth_screen_back">"返回"</string>
     <string name="growth_screen_accessories">"饰品"</string>
     <string name="growth_screen_achievements">"成就"</string>
@@ -107,11 +107,11 @@
     <string name="pairing_screen_looking_for_computers_on_the_same_wi">"正在找同一个 Wi-Fi 下的电脑…"</string>
     <string name="pairing_screen_couldn_t_read_it">"没读到：%1$s"</string>
     <string name="pairing_screen_some_routers_block_local_discovery_enter_your">"有的路由器会挡住局域网发现，这时填电脑的 IP 地址。"</string>
-    <string name="pairing_screen_a_tokenpet_confirmation_dialog_popped_up_on">"电脑屏幕上弹出了 TokenPet 的确认框，60 秒内有效。"</string>
+    <string name="pairing_screen_a_tokenpet_confirmation_dialog_popped_up_on">"电脑屏幕上弹出了 Tokling 的确认框，60 秒内有效。"</string>
     <string name="pairing_screen_your_key_stays_in_this_app_s">"Key 只存在这台手机上（应用自己的私有存储），只发给对应服务的官方余额接口。"</string>
-    <string name="pairing_screen_open_tokenpet_helper_on_your_computer_tap">"电脑上要先开着 TokenPet 小助手。点一下电脑，电脑上点“允许”就连上了。"</string>
+    <string name="pairing_screen_open_tokenpet_helper_on_your_computer_tap">"电脑上要先开着 Tokling 小助手。点一下电脑，电脑上点“允许”就连上了。"</string>
     <string name="pairing_screen_run_tokenpet_pair_on_your_computer_to">"电脑上运行 tokenpet pair 会显示 6 位码。电脑没接显示器、点不到确认框时用这个。"</string>
-    <string name="pairing_screen_to_see_claude_code_codex_and_antigravity">"Claude Code、Codex、Antigravity 的订阅额度，以及 AI 干完活的提醒，要在电脑上装 TokenPet 小助手才能看到。"</string>
+    <string name="pairing_screen_to_see_claude_code_codex_and_antigravity">"Claude Code、Codex、Antigravity 的订阅额度，以及 AI 干完活的提醒，要在电脑上装 Tokling 小助手才能看到。"</string>
     <string name="pc_session_remote_recent_chats">"最近的对话"</string>
     <string name="pc_session_remote_load_earlier">"加载更早的"</string>
     <string name="pc_session_remote_continue_on_phone">"在手机上接着聊"</string>
@@ -120,7 +120,7 @@
     <string name="pc_session_remote_no_messages_in_this_session_yet">"这个会话里还没有对话内容"</string>
     <string name="pc_session_remote_set_up_remote_control_to_see_the">"开通遥控后能在这里看到对话内容"</string>
     <string name="pc_session_remote_upgrade_remote_control_to_chat_to_see">"遥控升级为「可以对话」后能在这里看到对话内容"</string>
-    <string name="pc_session_remote_update_tokenpet_on_your_computer_to_see">"电脑上的 TokenPet 更新到新版后能在这里看到对话内容"</string>
+    <string name="pc_session_remote_update_tokenpet_on_your_computer_to_see">"电脑上的 Tokling 更新到新版后能在这里看到对话内容"</string>
     <string name="provider_order_screen_not_set">"没选"</string>
     <string name="provider_order_screen_free">"免费"</string>
     <string name="provider_order_screen_subscription">"订阅"</string>
@@ -172,15 +172,15 @@
     <string name="remote_screen_control_ai_on_your_computer_from_your">"在手机上指挥电脑里的 AI"</string>
     <string name="remote_screen_try_again_in_s">"%1$s 秒后可以再试"</string>
     <string name="remote_screen_approvals_only_no_chats_from_the_phone">"只要批准，不在手机上发起对话"</string>
-    <string name="remote_screen_tokenpet_on_your_computer_is_too_old">"电脑上的 TokenPet 太旧了"</string>
+    <string name="remote_screen_tokenpet_on_your_computer_is_too_old">"电脑上的 Tokling 太旧了"</string>
     <string name="remote_screen_this_is_a_demo_once_connected_you">"这是演示，连上电脑后是你电脑上的真实对话"</string>
     <string name="remote_screen_if_a_confirmation_dialog_is_already_showing">"如果电脑上已经弹出确认框，请在电脑上点「拒绝」。"</string>
     <string name="remote_screen_approve_commands_and_file_edits_from_ai">"电脑上的 AI 要运行命令、改文件时在手机上批准，也可以直接在手机上让它干活。"</string>
-    <string name="remote_screen_this_version_can_t_do_remote_control">"这个版本还不能遥控。在电脑上装最新版的 TokenPet，装好后回到这里会自动显示。"</string>
-    <string name="remote_screen_look_at_your_computer_a_tokenpet_confirmation">"看电脑屏幕：会弹出一个 TokenPet 的确认框，上面的数字和这里一样就点「允许」。"</string>
+    <string name="remote_screen_this_version_can_t_do_remote_control">"这个版本还不能遥控。在电脑上装最新版的 Tokling，装好后回到这里会自动显示。"</string>
+    <string name="remote_screen_look_at_your_computer_a_tokenpet_confirmation">"看电脑屏幕：会弹出一个 Tokling 的确认框，上面的数字和这里一样就点「允许」。"</string>
     <string name="remote_screen_don_t_see_the_dialog_it_may">"没看到确认框？可能被别的窗口挡住了，把电脑上的窗口挪开找一下。一分钟没人点会自动作废。"</string>
-    <string name="remote_screen_make_sure_your_computer_is_on_tokenpet">"确认电脑开着、TokenPet 在运行，手机和电脑连着同一个 Wi-Fi。连上后这里会自动显示。"</string>
-    <string name="remote_screen_this_phone_will_no_longer_be_able">"这台手机以后不能再批准或发起对话，要用得重新设置。电脑那边的记录在电脑的 TokenPet 面板「遥控」里删。"</string>
+    <string name="remote_screen_make_sure_your_computer_is_on_tokenpet">"确认电脑开着、Tokling 在运行，手机和电脑连着同一个 Wi-Fi。连上后这里会自动显示。"</string>
+    <string name="remote_screen_this_phone_will_no_longer_be_able">"这台手机以后不能再批准或发起对话，要用得重新设置。电脑那边的记录在电脑的 Tokling 面板「遥控」里删。"</string>
     <string name="remote_screen_expires_in_sec">"%1$s 秒后过期"</string>
     <string name="remote_screen_remote_control_was_turned_off_on_your">"电脑上关掉了遥控，现在点不了。到「设置 → 遥控」点「开始设置」，电脑上点「允许」后就能批准；也可以直接在电脑上处理。"</string>
     <string name="sessions_screen_today">"今天"</string>
@@ -292,7 +292,7 @@
     <string name="settings_screen_min">"%1$s 分钟"</string>
     <string name="settings_screen_alert_when_quota_resets">"额度重置时提醒"</string>
     <string name="settings_screen_floating_particles_and_scanlines">"漂浮光点和扫描线"</string>
-    <string name="settings_screen_power_saving_30_fps">"省电（30 帧）"</string>
+    <string name="settings_screen_power_saving_fps">"省电（24 帧）"</string>
     <string name="settings_screen_quota_refresh_on_computer">"电脑多久拉一次额度"</string>
     <string name="settings_screen_unpair_and_go_back_to_demo_mode">"取消配对，回到演示模式"</string>
     <string name="settings_screen_alert_when_a_lot_is_left_close">"快重置了还剩很多时提醒"</string>
@@ -313,12 +313,12 @@
     <string name="settings_screen_costs_are_estimated_from_each_provider_s">"费用按各家 API 公开标价估算（价格表来自 models.dev），只用来对比订阅值不值，不等于实际扣费。"</string>
     <string name="settings_screen_choose_vibration_and_sound_for_when_claude">"电脑上 Claude Code、Codex、Antigravity 开工、完成、等你批准时怎么提醒。眼睛表情一直跟着状态，这里只管震动和声音。"</string>
     <string name="settings_screen_the_last_three_eye_styles_and_locked">"后三种眼睛、带锁的主题和饰品靠成就解锁，点一下能看到还差多少；饰品解锁后自动戴上。点预览里的宠物可以先试试手感。简洁模式下点右下角的按钮回到面板；纯净版没有按钮，碰一下屏幕它会露出 3 秒。"</string>
-    <string name="settings_screen_the_screen_stays_awake_while_tokenpet_is">"应用开着时屏幕不会自动锁定。想把手机锁在这个应用里，可以用系统的“应用固定”（有的手机叫“屏幕固定”）：在系统设置里搜这个名字打开它，然后在最近任务里点 TokenPet 的图标选“固定”。"</string>
+    <string name="settings_screen_the_screen_stays_awake_while_tokenpet_is">"应用开着时屏幕不会自动锁定。想把手机锁在这个应用里，可以用系统的“应用固定”（有的手机叫“屏幕固定”）：在系统设置里搜这个名字打开它，然后在最近任务里点 Tokling 的图标选“固定”。"</string>
     <string name="settings_screen_eye_styles_themes_and_accessories_all_unlocked">"%1$s 种眼睛、%2$s 套主题、%3$s 个饰品直接全开"</string>
     <string name="guide_blocked">"电脑上打不开？"</string>
     <string name="guide_mac_blocked">"Mac 提示「无法验证开发者」或「已损坏」：打开「系统设置 → 隐私与安全性」，拉到最下面点「仍要打开」。"</string>
     <string name="guide_windows_blocked">"Windows 提示「Windows 已保护你的电脑」：点「更多信息」，再点「仍要运行」。"</string>
-    <string name="guide_approval_needs_app">"批准只会发到正开着 TokenPet 的手机。手机锁屏或切到别的 App 时，电脑上的 AI 会照常在电脑上问你。"</string>
+    <string name="guide_approval_needs_app">"批准只会发到正开着 Tokling 的手机。手机锁屏或切到别的 App 时，电脑上的 AI 会照常在电脑上问你。"</string>
     <string name="guide_copied">"已复制，到电脑终端里粘贴运行"</string>
     <string name="guide_tap_to_copy">"点一下复制"</string>
     <string name="guide_recheck">"装好了，再检查一次"</string>
@@ -334,6 +334,6 @@
     <string name="pairing_screen_balance_found">"✓ 读到了，余额 %1$s"</string>
     <string name="remote_screen_revoke_question">"不再遥控这台电脑？"</string>
     <string name="guide_send_download_link">"把下载链接发到电脑"</string>
-    <string name="guide_download_subject">"TokenPet 电脑小助手"</string>
-    <string name="guide_download_message">"在电脑上打开这个链接，下载 TokenPet 小助手："</string>
+    <string name="guide_download_subject">"Tokling 电脑小助手"</string>
+    <string name="guide_download_message">"在电脑上打开这个链接，下载 Tokling 小助手："</string>
 </resources>

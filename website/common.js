@@ -2,7 +2,7 @@
 // 首页（app.js）和帮助、隐私页都靠它；页面把要随语言刷新的函数放进 TPPage.onLang，最后调 TPPage.start()。
 (function () {
   const CFG = window.TOKENPET_CONFIG || {}, I18N = window.TOKENPET_I18N, LANGS = window.TOKENPET_LANGS;
-  const GH = CFG.github || "https://github.com/chopper711/tokenpet";
+  const GH = CFG.github || "https://github.com/chopper711/tokling";
   const $$ = (s) => [...document.querySelectorAll(s)];
   const P = { lang: "en", onLang: [] };
 

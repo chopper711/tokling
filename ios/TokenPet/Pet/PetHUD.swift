@@ -9,9 +9,12 @@ struct PetHUD: View {
     let online: Bool
     var level = 1
     var showToday = true // 有会话状态条时，底部那行今日 token 让给状态条
+    /// 被弹窗盖住时停下，不再重画
+    var paused = false
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30)) { tl in
+        // 取景框呼吸、示波器波形都是慢动作，15 帧足够；每帧要排文字、做模糊，帧数越低越省电
+        TimelineView(FrameSchedule(fps: 15, paused: paused)) { tl in
             let t = tl.date.timeIntervalSinceReferenceDate
             Canvas { ctx, size in
                 draw(&ctx, size: size, t: t)
@@ -42,7 +45,7 @@ struct PetHUD: View {
 
         // 左上：系统名 + 闪烁光标
         let cursor = Int(t * 2) % 2 == 0 ? "▍" : " "
-        ctx.draw(mono("TOKENPET·OS v0.3  LV.\(level)" + cursor, 9.5, c.opacity(0.5)), at: CGPoint(x: r.minX + 8, y: r.minY + 10), anchor: .leading)
+        ctx.draw(mono("TOKLING·OS v0.3  LV.\(level)" + cursor, 9.5, c.opacity(0.5)), at: CGPoint(x: r.minX + 8, y: r.minY + 10), anchor: .leading)
         ctx.draw(mono((online ? "● LINK " : "○ ") + linkText, 8.5, (online ? Color(hex: 0x3DFF8A) : theme.dim).opacity(0.6)),
                  at: CGPoint(x: r.minX + 8, y: r.minY + 24), anchor: .leading)
 
@@ -86,11 +89,14 @@ struct ScanSweep: View {
     let theme: Theme
     var period = 24.0
 
+    var paused = false
+    private let dur = 2.2
+
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30)) { tl in
+        // 只在扫的那 2.2 秒里按 30 帧刷新，其余 20 多秒一帧都不画（以前全程 30 帧整屏重绘，白白耗电）
+        TimelineView(SweepSchedule(period: period, active: dur, fps: 30, paused: paused)) { tl in
             let t = tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: period)
             Canvas { ctx, size in
-                let dur = 2.2
                 guard t < dur else { return }
                 let k = t / dur
                 let x = size.width * (k * 1.2 - 0.1)
@@ -101,5 +107,53 @@ struct ScanSweep: View {
             }
         }
         .allowsHitTesting(false)
+    }
+}
+
+/// 周期动画的刷新时刻：每个周期开头的 active 秒里按 fps 出帧，结尾多给一帧把画面清掉，然后一直等到下个周期
+struct SweepSchedule: TimelineSchedule {
+    let period: Double
+    let active: Double
+    let fps: Double
+    var paused = false
+
+    func entries(from startDate: Date, mode: TimelineScheduleMode) -> AnyIterator<Date> {
+        if paused {
+            var once = false
+            return AnyIterator { defer { once = true }; return once ? nil : startDate }
+        }
+        let step = 1 / fps
+        let start = startDate.timeIntervalSinceReferenceDate
+        var cycle = (start / period).rounded(.down) * period
+        var k = max(0, ((start - cycle) / step).rounded(.down))
+        return AnyIterator {
+            if k * step > active + step { // 这个周期扫完了，跳到下个周期开头
+                cycle += period
+                k = 0
+            }
+            let d = Date(timeIntervalSinceReferenceDate: cycle + k * step)
+            k += 1
+            return d
+        }
+    }
+}
+
+/// 按固定帧数出帧的时间表。不用 `.animation`：那个会让 SwiftUI 跟着屏幕刷新率（60/120Hz）每帧都过一遍视图图，
+/// minimumInterval 只是跳过重画，CPU 照样在转。这里用定时器，只在要出帧的时刻唤醒
+struct FrameSchedule: TimelineSchedule {
+    let fps: Double
+    var paused = false
+
+    func entries(from startDate: Date, mode: TimelineScheduleMode) -> AnyIterator<Date> {
+        if paused {
+            var once = false
+            return AnyIterator { defer { once = true }; return once ? nil : startDate }
+        }
+        let step = 1 / fps
+        var next = startDate
+        return AnyIterator {
+            defer { next = next.addingTimeInterval(step) }
+            return next
+        }
     }
 }

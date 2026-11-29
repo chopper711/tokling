@@ -216,7 +216,7 @@ private fun ShareCard(
     ) {
         Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                T("TOKENPET", 11f, theme.eye, weight = FontWeight.Black, mono = true)
+                T("TOKLING", 11f, theme.eye, weight = FontWeight.Black, mono = true)
                 Spacer(Modifier.weight(1f))
                 T(Fmt.date(date.toLocalDate()), 10f, theme.dim, weight = FontWeight.Medium, mono = true)
             }
@@ -634,13 +634,13 @@ private suspend fun shareImage(context: Context, bmp: Bitmap, title: String) {
 }
 
 private suspend fun saveToGallery(context: Context, bmp: Bitmap, title: String): Boolean = withContext(Dispatchers.IO) {
-    val name = "TokenPet-${System.currentTimeMillis()}.png"
+    val name = "Tokling-${System.currentTimeMillis()}.png"
     val resolver = context.contentResolver
     if (Build.VERSION.SDK_INT >= 29) {
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, name)
             put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-            put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/TokenPet")
+            put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Tokling")
             put(MediaStore.Images.Media.IS_PENDING, 1)
         }
         val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return@withContext false

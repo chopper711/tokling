@@ -8,7 +8,9 @@ import { tr } from "./i18n";
 const MAC_LABEL = "com.tokenpet.helper";
 const MAC_PLIST = join(HOME, "Library/LaunchAgents", `${MAC_LABEL}.plist`);
 const WIN_KEY = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
-const WIN_NAME = "TokenPet";
+const WIN_NAME = "Tokling";
+/** 改名前写的注册表项，设开关时顺手删掉，免得开机起两份 */
+const WIN_LEGACY_NAME = "TokenPet";
 
 /** 编译好的可执行文件路径；用 bun 跑源码时没有 */
 export function selfExe(): string | null {
@@ -23,8 +25,9 @@ export function autostartSupported() {
 export function autostartEnabled(): boolean {
   if (process.platform === "darwin") return existsSync(MAC_PLIST);
   if (process.platform === "win32") {
-    const r = Bun.spawnSync(["reg", "query", WIN_KEY, "/v", WIN_NAME], { stdout: "pipe", stderr: "pipe" });
-    return r.exitCode === 0;
+    return [WIN_NAME, WIN_LEGACY_NAME].some(
+      (n) => Bun.spawnSync(["reg", "query", WIN_KEY, "/v", n], { stdout: "pipe", stderr: "pipe" }).exitCode === 0,
+    );
   }
   return false;
 }
@@ -57,6 +60,7 @@ export function setAutostart(on: boolean): string | null {
     return null;
   }
   if (process.platform === "win32") {
+    Bun.spawnSync(["reg", "delete", WIN_KEY, "/v", WIN_LEGACY_NAME, "/f"], { stdout: "pipe", stderr: "pipe" });
     const args = on
       ? ["reg", "add", WIN_KEY, "/v", WIN_NAME, "/t", "REG_SZ", "/d", `"${exe}" serve`, "/f"]
       : ["reg", "delete", WIN_KEY, "/v", WIN_NAME, "/f"];

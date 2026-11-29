@@ -29,9 +29,9 @@ struct TasksPage: View {
             VStack(spacing: 6) {
                 Image(systemName: "desktopcomputer").font(.title3).foregroundStyle(.secondary)
                 Text("还没收到任务数据").font(.system(size: 14, weight: .semibold))
-                Text(store.phonePaired == false ? "先在 iPhone 的 TokenPet 里连接电脑"
+                Text(store.phonePaired == false ? "先在 iPhone 的 Tokling 里连接电脑"
                      : store.helperOld ? "电脑上的小助手要更新，看 iPhone 上的提示"
-                     : "打开手机上的 TokenPet，等它连上电脑").font(.system(size: 11)).foregroundStyle(.secondary)
+                     : "打开手机上的 Tokling，等它连上电脑").font(.system(size: 11)).foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }
             .padding(.horizontal, 6)

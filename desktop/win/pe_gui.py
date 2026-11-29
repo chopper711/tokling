@@ -1,5 +1,5 @@
 """把 Windows exe 的 Subsystem 从命令行（3）改成窗口程序（2）：双击运行时不再弹黑色命令行窗口。
-等价于 Visual Studio 的 editbin /SUBSYSTEM:WINDOWS，用法：python3 pe_gui.py TokenPet.exe"""
+等价于 Visual Studio 的 editbin /SUBSYSTEM:WINDOWS，用法：python3 pe_gui.py Tokling.exe"""
 import struct
 import sys
 

@@ -12,7 +12,7 @@ enum GuideText {
     static let winBlocked = String(localized: "Windows 提示「Windows 已保护你的电脑」：点「更多信息」，再点「仍要运行」。")
 
     // 遥控：批准只发到开着 App 的手机
-    static let approvalNeedsApp = String(localized: "批准只会发到正开着 TokenPet 的手机。手机锁屏或切到别的 App 时，电脑上的 AI 会照常在电脑上问你。")
+    static let approvalNeedsApp = String(localized: "批准只会发到正开着 Tokling 的手机。手机锁屏或切到别的 App 时，电脑上的 AI 会照常在电脑上问你。")
 
     // 电脑上没装 AI 工具
     static let noToolTitle = String(localized: "电脑上还没装 Claude Code、Codex 或 Antigravity，装好并登录其中一个就能对话。")

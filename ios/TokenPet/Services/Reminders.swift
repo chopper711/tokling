@@ -39,7 +39,7 @@ final class Reminders: NSObject {
         }
     }
 
-    /// 系统里把 TokenPet 的通知关掉了
+    /// 系统里把 Tokling 的通知关掉了
     func isDenied() async -> Bool {
         await center.notificationSettings().authorizationStatus == .denied
     }
@@ -131,7 +131,7 @@ final class Reminders: NSObject {
             }
             guard !d.bool(forKey: key) else { continue }
             d.set(true, forKey: key)
-            let fix = p.isBalance ? String(localized: "在电脑上打开 TokenPet 小助手面板，在「服务」里重新粘贴 Key") : String(localized: "在电脑的小助手面板里，点这个服务旁边的修复按钮重新登录")
+            let fix = p.isBalance ? String(localized: "在电脑上打开 Tokling 小助手面板，在「服务」里重新粘贴 Key") : String(localized: "在电脑的小助手面板里，点这个服务旁边的修复按钮重新登录")
             add("auth.\(p.id)", at: nil,
                 title: String(localized: "\(p.name) 读不到额度了"),
                 body: String(localized: "登录过期或 Key 失效，额度数字会停在上一次。\(fix)。"))

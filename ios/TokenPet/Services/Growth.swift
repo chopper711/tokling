@@ -93,7 +93,7 @@ enum Growth {
 
     // id 换了新的：旧版本的 tok1e8/tok1e9/tok1e10/save* 门槛太低，不沿用
     static let badges: [Badge] = [
-        Badge(id: "link", title: String(localized: "接上电脑"), detail: String(localized: "第一次连上 TokenPet 小助手"), symbol: "link", reward: .theme("magenta"),
+        Badge(id: "link", title: String(localized: "接上电脑"), detail: String(localized: "第一次连上 Tokling 小助手"), symbol: "link", reward: .theme("magenta"),
               progress: { $0.linked ? 1 : 0 }),
         Badge(id: "streak7", title: String(localized: "一周不停"), detail: String(localized: "连续 7 天都在用 AI"), symbol: "flame", reward: .style(.cat),
               progress: { ratio(Double($0.streak), 7) }),

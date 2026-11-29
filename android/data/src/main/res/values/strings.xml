@@ -15,9 +15,9 @@
     <string name="control_enrollment_you_clicked_deny_on_your_computer_so">"You clicked “Deny” on your computer, so it didn\'t go through. To use it, wait a minute, tap %1$s again, then click “Allow” on your computer."</string>
     <string name="control_enrollment_nobody_clicked_the_dialog_on_your_computer">"Nobody clicked the dialog on your computer, so it expired. Wait a minute, tap %1$s again, then click “Allow” on your computer right away."</string>
     <string name="control_enrollment_a_confirmation_dialog_is_already_waiting_on">"A confirmation dialog is already waiting on your computer. Click it away first (Allow or Deny), then come back and tap %1$s."</string>
-    <string name="control_enrollment_your_computer_didn_t_understand_the_request">"Your computer didn\'t understand the request. The TokenPet versions may not match. Update both to the latest version and try again."</string>
+    <string name="control_enrollment_your_computer_didn_t_understand_the_request">"Your computer didn\'t understand the request. The Tokling versions may not match. Update both to the latest version and try again."</string>
     <string name="control_enrollment_lost_connection_to_the_computer_while_confirming">"Lost connection to the computer while confirming, so it didn\'t go through. Make sure your computer is on and on the same Wi-Fi as your phone, then tap %1$s again."</string>
-    <string name="control_enrollment_can_t_reach_your_computer_make_sure">"Can\'t reach your computer. Make sure it\'s on, TokenPet is running, and it\'s on the same Wi-Fi as your phone, then tap %1$s again."</string>
+    <string name="control_enrollment_can_t_reach_your_computer_make_sure">"Can\'t reach your computer. Make sure it\'s on, Tokling is running, and it\'s on the same Wi-Fi as your phone, then tap %1$s again."</string>
     <string name="control_feed_stopped">"Stopped"</string>
     <string name="control_feed_working_on_it">"Working on it"</string>
     <string name="control_feed_action_didn_t_complete">"Action didn\'t complete"</string>

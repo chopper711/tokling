@@ -37,11 +37,12 @@ class HelperLogicTest {
     }
 
     @Test fun 发现到的电脑_TXT里有就用TXT() {
-        val a = FoundHost.from("TokenPet MacBook-Pro-2", mapOf("id" to "1073cb84", "name" to "书房的 Mac", "v" to "1"), "http://10.0.0.2:47615")
-        assertEquals(FoundHost("1073cb84", "书房的 Mac", "TokenPet MacBook-Pro-2", "http://10.0.0.2:47615"), a)
-        val b = FoundHost.from("TokenPet MacBook-Pro-2", emptyMap(), null)
-        assertEquals("TokenPet MacBook-Pro-2", b.id)
+        val a = FoundHost.from("Tokling MacBook-Pro-2", mapOf("id" to "1073cb84", "name" to "书房的 Mac", "v" to "1"), "http://10.0.0.2:47615")
+        assertEquals(FoundHost("1073cb84", "书房的 Mac", "Tokling MacBook-Pro-2", "http://10.0.0.2:47615"), a)
+        val b = FoundHost.from("Tokling MacBook-Pro-2", emptyMap(), null)
+        assertEquals("Tokling MacBook-Pro-2", b.id)
         assertEquals("MacBook-Pro-2", b.name)
+        assertEquals("MacBook-Pro-2", FoundHost.from("TokenPet MacBook-Pro-2", emptyMap(), null).name) // 老版本小助手
         assertNull(b.url)
     }
 

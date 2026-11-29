@@ -8,13 +8,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "TokenPet 小助手"
+            "value": "Tokling 小助手"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "TokenPet Helper"
+            "value": "Tokling Helper"
           }
         }
       }

@@ -25,7 +25,7 @@
           "locale" : "zh_Hans"
         }
       ],
-      "productID" : "com.tokenpet.app.skins",
+      "productID" : "com.tokling.ios.skins",
       "referenceName" : "外观全解锁",
       "type" : "NonConsumable"
     }

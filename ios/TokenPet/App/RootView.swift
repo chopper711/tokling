@@ -50,6 +50,13 @@ struct RootView: View {
         var id: String { rawValue }
     }
 
+    /// 系统「低电量模式」开着
+    @State private var systemLowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+    /// 宠物平时的帧数：默认 30（摸它时临时 60）；省电开关、系统低电量模式、夜里调暗时降到 24
+    private var petFps: Double { lowPower || systemLowPower || (nightDim && isNight) ? 24 : 30 }
+    /// 有弹窗盖住主屏：宠物、HUD、扫描线都停下，不再在看不见的地方重画
+    private var covered: Bool { showSettings || showSessions || showHub || showShare || guide != nil }
+
     private var theme: Theme { Theme.byId(themeId) }
     private var style: PetStyle { PetStyle(rawValue: styleRaw) ?? .visor }
     private var accessory: Accessory {
@@ -135,16 +142,21 @@ struct RootView: View {
                     let layout = wide ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
                     layout {
                         ZStack {
-                            PetView(brain: brain, theme: theme, style: style, fps: lowPower ? 30 : 60, accessory: accessory, onTwoFingerTap: toggleMute)
-                            PetHUD(brain: brain, theme: theme, snapshot: client.snapshot, linkText: linkText, online: online,
-                                   level: Growth.level(growth.stats).lv, showToday: !feed.supported)
+                            // 宠物和 HUD 每秒刷新几十次，放进独立宿主，只重算这一块，不连带右边的面板（见 IsolatedHost）
+                            IsolatedHost {
+                                ZStack {
+                                    PetView(brain: brain, theme: theme, style: style, fps: petFps, paused: covered, accessory: accessory, onTwoFingerTap: toggleMute)
+                                    PetHUD(brain: brain, theme: theme, snapshot: client.snapshot, linkText: linkText, online: online,
+                                           level: Growth.level(growth.stats).lv, showToday: !feed.supported, paused: covered)
+                                }
+                            }
                             SessionBar(feed: feed, theme: theme, brain: brain)
                                 .onTapGesture { showSessions = true }
                                 .frame(maxHeight: .infinity, alignment: .bottom)
                                 .padding(.bottom, 8)
                                 .padding(.horizontal, 16)
                             // 扫描线只扫宠物这一块，不划过面板上的数字
-                            if ambient { ScanSweep(theme: theme) }
+                            if ambient { IsolatedHost { ScanSweep(theme: theme, paused: covered) }.allowsHitTesting(false) }
                         }
                         .frame(width: wide ? geo.size.width * HomeLayout.petWidthShare : geo.size.width,
                                height: wide ? geo.size.height : geo.size.height * HomeLayout.petHeightShare(geo.size))
@@ -171,7 +183,7 @@ struct RootView: View {
                 }
                 .transition(.opacity)
             }
-            if ambient && minimal && !pure { ScanSweep(theme: theme).ignoresSafeArea() }
+            if ambient && minimal && !pure { IsolatedHost { ScanSweep(theme: theme, paused: covered) }.allowsHitTesting(false).ignoresSafeArea() }
             if let b = toast {
                 UnlockToast(badge: b, theme: theme, onApply: applyAction(for: b))
                     .frame(maxHeight: .infinity, alignment: .top)
@@ -243,6 +255,9 @@ struct RootView: View {
         .onChange(of: accessoryRaw) { _, _ in brain.boot() }
         .onChange(of: growth.announce.count) { _, _ in showNextUnlock() }
         .task { await ticker() }
+        .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange).receive(on: RunLoop.main)) { _ in
+            systemLowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+        }
         .onReceive(NotificationCenter.default.publisher(for: .tokenPetPurchased)) { _ in
             // 付费页还盖着，等它收起来再庆祝
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { brain.celebrate() }
@@ -253,8 +268,10 @@ struct RootView: View {
     /// 纯净版连这个按钮也藏起来：碰一下屏幕才露出 3 秒
     private var minimalLayer: some View {
         ZStack(alignment: .bottomTrailing) { // 按钮放右下角：顶边是系统下拉手势区，点了会被系统先拦住
-            PetView(brain: brain, theme: theme, style: style, fps: lowPower ? 30 : 60, minimal: true, pure: pure,
-                    onTouch: pure ? revealExit : nil, onTwoFingerTap: toggleMute)
+            IsolatedHost {
+                PetView(brain: brain, theme: theme, style: style, fps: petFps, paused: covered, minimal: true, pure: pure,
+                        onTouch: pure ? revealExit : nil, onTwoFingerTap: toggleMute)
+            }
                 .offset(drift)
                 .ignoresSafeArea() // 点阵铺满整块屏幕；眼睛居中，碰不到灵动岛
             // 状态条居中靠下；纯净版只在要你处理时才露出来

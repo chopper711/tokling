@@ -2715,24 +2715,24 @@
         }
       }
     },
-    "Claude Code、Codex、Antigravity 的订阅额度，以及 AI 干完活的提醒，要在电脑上装 TokenPet 小助手才能看到。" : {
+    "Claude Code、Codex、Antigravity 的订阅额度，以及 AI 干完活的提醒，要在电脑上装 Tokling 小助手才能看到。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To see Claude Code, Codex and Antigravity quotas, plus alerts when AI finishes, install the TokenPet Helper on your computer."
+            "value" : "To see Claude Code, Codex and Antigravity quotas, plus alerts when AI finishes, install the Tokling Helper on your computer."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Claude Code、Codex、Antigravity 的订阅额度，以及 AI 干完活的提醒，要在电脑上装 TokenPet 小助手才能看到。"
+            "value" : "Claude Code、Codex、Antigravity 的订阅额度，以及 AI 干完活的提醒，要在电脑上装 Tokling 小助手才能看到。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Claude Code、Codex、Antigravity 的订阅额度，以及 AI 干完活的提醒，要在电脑上装 TokenPet 小助手才能看到。"
+            "value" : "Claude Code、Codex、Antigravity 的订阅额度，以及 AI 干完活的提醒，要在电脑上装 Tokling 小助手才能看到。"
           }
         }
       }
@@ -3155,24 +3155,24 @@
         }
       }
     },
-    "Mac 在屏幕顶部菜单栏，Windows 在右下角托盘，能看到 TokenPet 图标就对了。" : {
+    "Mac 在屏幕顶部菜单栏，Windows 在右下角托盘，能看到 Tokling 图标就对了。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "On Mac it's in the menu bar at the top of the screen; on Windows, in the system tray at the bottom right. Look for the TokenPet icon."
+            "value" : "On Mac it's in the menu bar at the top of the screen; on Windows, in the system tray at the bottom right. Look for the Tokling icon."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mac 在屏幕顶部菜单栏，Windows 在右下角托盘，能看到 TokenPet 图标就对了。"
+            "value" : "Mac 在屏幕顶部菜单栏，Windows 在右下角托盘，能看到 Tokling 图标就对了。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mac 在屏幕顶部菜单栏，Windows 在右下角托盘，能看到 TokenPet 图标就对了。"
+            "value" : "Mac 在屏幕顶部菜单栏，Windows 在右下角托盘，能看到 Tokling 图标就对了。"
           }
         }
       }
@@ -3199,24 +3199,24 @@
         }
       }
     },
-    "Mac 看屏幕顶部菜单栏有没有 TokenPet 图标，Windows 看右下角托盘。" : {
+    "Mac 看屏幕顶部菜单栏有没有 Tokling 图标，Windows 看右下角托盘。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "On Mac, look for the TokenPet icon in the menu bar at the top; on Windows, check the system tray at the bottom right."
+            "value" : "On Mac, look for the Tokling icon in the menu bar at the top; on Windows, check the system tray at the bottom right."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mac 看屏幕顶部菜单栏有没有 TokenPet 图标，Windows 看右下角托盘。"
+            "value" : "Mac 看屏幕顶部菜单栏有没有 Tokling 图标，Windows 看右下角托盘。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mac 看屏幕顶部菜单栏有没有 TokenPet 图标，Windows 看右下角托盘。"
+            "value" : "Mac 看屏幕顶部菜单栏有没有 Tokling 图标，Windows 看右下角托盘。"
           }
         }
       }
@@ -3265,24 +3265,24 @@
         }
       }
     },
-    "TOKENPET" : {
+    "TOKLING" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TOKENPET"
+            "value" : "TOKLING"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TOKENPET"
+            "value" : "TOKLING"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TOKENPET"
+            "value" : "TOKLING"
           }
         }
       }
@@ -3309,200 +3309,200 @@
         }
       }
     },
-    "TokenPet" : {
+    "Tokling" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet"
+            "value" : "Tokling"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet"
+            "value" : "Tokling"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet"
+            "value" : "Tokling"
           }
         }
       }
     },
-    "TokenPet %@卡" : {
+    "Tokling %@卡" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet %@ card"
+            "value" : "Tokling %@ card"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet %@卡"
+            "value" : "Tokling %@卡"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet %@卡"
+            "value" : "Tokling %@卡"
           }
         }
       }
     },
-    "TokenPet 任务" : {
+    "Tokling 任务" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet Tasks"
+            "value" : "Tokling Tasks"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet 任务"
+            "value" : "Tokling 任务"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet 任务"
+            "value" : "Tokling 任务"
           }
         }
       }
     },
-    "TokenPet 宠物" : {
+    "Tokling 宠物" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet Pet"
+            "value" : "Tokling Pet"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet 宠物"
+            "value" : "Tokling 宠物"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet 宠物"
+            "value" : "Tokling 宠物"
           }
         }
       }
     },
-    "TokenPet 小组件" : {
+    "Tokling 小组件" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet Widget"
+            "value" : "Tokling Widget"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet 小组件"
+            "value" : "Tokling 小组件"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet 小组件"
+            "value" : "Tokling 小组件"
           }
         }
       }
     },
-    "TokenPet 没有「本地网络」权限，找不到电脑" : {
+    "Tokling 没有「本地网络」权限，找不到电脑" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet doesn't have Local Network access, so it can't find your computer"
+            "value" : "Tokling doesn't have Local Network access, so it can't find your computer"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet 没有「本地网络」权限，找不到电脑"
+            "value" : "Tokling 没有「本地网络」权限，找不到电脑"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet 没有「本地网络」权限，找不到电脑"
+            "value" : "Tokling 没有「本地网络」权限，找不到电脑"
           }
         }
       }
     },
-    "TokenPet 电脑小助手" : {
+    "Tokling 电脑小助手" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet Helper"
+            "value" : "Tokling Helper"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet 电脑小助手"
+            "value" : "Tokling 电脑小助手"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet 电脑小助手"
+            "value" : "Tokling 电脑小助手"
           }
         }
       }
     },
-    "TokenPet 要配合电脑上的免费小助手一起用，它负责读取你电脑上 AI 的用量，手机这边负责显示和提醒。" : {
+    "Tokling 要配合电脑上的免费小助手一起用，它负责读取你电脑上 AI 的用量，手机这边负责显示和提醒。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet works with a free Helper on your computer. The Helper reads your AI usage there; your phone shows it and sends alerts."
+            "value" : "Tokling works with a free Helper on your computer. The Helper reads your AI usage there; your phone shows it and sends alerts."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet 要配合电脑上的免费小助手一起用，它负责读取你电脑上 AI 的用量，手机这边负责显示和提醒。"
+            "value" : "Tokling 要配合电脑上的免费小助手一起用，它负责读取你电脑上 AI 的用量，手机这边负责显示和提醒。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet 要配合电脑上的免费小助手一起用，它负责读取你电脑上 AI 的用量，手机这边负责显示和提醒。"
+            "value" : "Tokling 要配合电脑上的免费小助手一起用，它负责读取你电脑上 AI 的用量，手机这边负责显示和提醒。"
           }
         }
       }
     },
-    "TokenPet 额度" : {
+    "Tokling 额度" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet Quota"
+            "value" : "Tokling Quota"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet 额度"
+            "value" : "Tokling 额度"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet 额度"
+            "value" : "Tokling 额度"
           }
         }
       }
@@ -3926,24 +3926,24 @@
         }
       }
     },
-    "③ 新建空白自动化 → 添加操作「打开 App」→ 选 TokenPet" : {
+    "③ 新建空白自动化 → 添加操作「打开 App」→ 选 Tokling" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "③ Create a blank automation → add the Open App action → choose TokenPet"
+            "value" : "③ Create a blank automation → add the Open App action → choose Tokling"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "③ 新建空白自动化 → 添加操作「打开 App」→ 选 TokenPet"
+            "value" : "③ 新建空白自动化 → 添加操作「打开 App」→ 选 Tokling"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "③ 新建空白自动化 → 添加操作「打开 App」→ 选 TokenPet"
+            "value" : "③ 新建空白自动化 → 添加操作「打开 App」→ 选 Tokling"
           }
         }
       }
@@ -5084,24 +5084,24 @@
         }
       }
     },
-    "也可以加 TokenPet 自带的「打开挂机屏」操作，直接进简洁模式。" : {
+    "也可以加 Tokling 自带的「打开挂机屏」操作，直接进简洁模式。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You can also add TokenPet's own “Open Standby Screen” action to go straight to Minimal mode."
+            "value" : "You can also add Tokling's own “Open Standby Screen” action to go straight to Minimal mode."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "也可以加 TokenPet 自带的「打开挂机屏」操作，直接进简洁模式。"
+            "value" : "也可以加 Tokling 自带的「打开挂机屏」操作，直接进简洁模式。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "也可以加 TokenPet 自带的「打开挂机屏」操作，直接进简洁模式。"
+            "value" : "也可以加 Tokling 自带的「打开挂机屏」操作，直接进简洁模式。"
           }
         }
       }
@@ -5900,24 +5900,24 @@
         }
       }
     },
-    "先在 iPhone 的 TokenPet 里连接电脑" : {
+    "先在 iPhone 的 Tokling 里连接电脑" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connect a computer in TokenPet on your iPhone first"
+            "value" : "Connect a computer in Tokling on your iPhone first"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "先在 iPhone 的 TokenPet 里连接电脑"
+            "value" : "先在 iPhone 的 Tokling 里连接电脑"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "先在 iPhone 的 TokenPet 里连接电脑"
+            "value" : "先在 iPhone 的 Tokling 里连接电脑"
           }
         }
       }
@@ -8842,24 +8842,24 @@
         }
       }
     },
-    "在局域网里找电脑时出错了。退出 TokenPet 再打开试试" : {
+    "在局域网里找电脑时出错了。退出 Tokling 再打开试试" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Something went wrong searching the local network. Quit TokenPet and open it again."
+            "value" : "Something went wrong searching the local network. Quit Tokling and open it again."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在局域网里找电脑时出错了。退出 TokenPet 再打开试试"
+            "value" : "在局域网里找电脑时出错了。退出 Tokling 再打开试试"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在局域网里找电脑时出错了。退出 TokenPet 再打开试试"
+            "value" : "在局域网里找电脑时出错了。退出 Tokling 再打开试试"
           }
         }
       }
@@ -9040,90 +9040,90 @@
         }
       }
     },
-    "在电脑上安装 TokenPet 小助手（Mac 和 Windows 都有），装好后它会待在菜单栏或右下角托盘里。" : {
+    "在电脑上安装 Tokling 小助手（Mac 和 Windows 都有），装好后它会待在菜单栏或右下角托盘里。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Install the TokenPet Helper on your computer (Mac and Windows). Once installed, it lives in the menu bar or the system tray at the bottom right."
+            "value" : "Install the Tokling Helper on your computer (Mac and Windows). Once installed, it lives in the menu bar or the system tray at the bottom right."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在电脑上安装 TokenPet 小助手（Mac 和 Windows 都有），装好后它会待在菜单栏或右下角托盘里。"
+            "value" : "在电脑上安装 Tokling 小助手（Mac 和 Windows 都有），装好后它会待在菜单栏或右下角托盘里。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在电脑上安装 TokenPet 小助手（Mac 和 Windows 都有），装好后它会待在菜单栏或右下角托盘里。"
+            "value" : "在电脑上安装 Tokling 小助手（Mac 和 Windows 都有），装好后它会待在菜单栏或右下角托盘里。"
           }
         }
       }
     },
-    "在电脑上打开 TokenPet 小助手面板（Mac 点菜单栏的 TokenPet 图标，Windows 点右下角托盘图标），点「用配对码连接」，会显示 6 位数。" : {
+    "在电脑上打开 Tokling 小助手面板（Mac 点菜单栏的 Tokling 图标，Windows 点右下角托盘图标），点「用配对码连接」，会显示 6 位数。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "On your computer, open the TokenPet Helper panel (Mac: click the TokenPet icon in the menu bar; Windows: click the tray icon at the bottom right), then click “Connect with pairing code” to show a 6-digit code."
+            "value" : "On your computer, open the Tokling Helper panel (Mac: click the Tokling icon in the menu bar; Windows: click the tray icon at the bottom right), then click “Connect with pairing code” to show a 6-digit code."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在电脑上打开 TokenPet 小助手面板（Mac 点菜单栏的 TokenPet 图标，Windows 点右下角托盘图标），点「用配对码连接」，会显示 6 位数。"
+            "value" : "在电脑上打开 Tokling 小助手面板（Mac 点菜单栏的 Tokling 图标，Windows 点右下角托盘图标），点「用配对码连接」，会显示 6 位数。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在电脑上打开 TokenPet 小助手面板（Mac 点菜单栏的 TokenPet 图标，Windows 点右下角托盘图标），点「用配对码连接」，会显示 6 位数。"
+            "value" : "在电脑上打开 Tokling 小助手面板（Mac 点菜单栏的 Tokling 图标，Windows 点右下角托盘图标），点「用配对码连接」，会显示 6 位数。"
           }
         }
       }
     },
-    "在电脑上打开 TokenPet 小助手面板，在「服务」里重新粘贴 Key" : {
+    "在电脑上打开 Tokling 小助手面板，在「服务」里重新粘贴 Key" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open the TokenPet Helper panel on your computer and paste the key again under Services"
+            "value" : "Open the Tokling Helper panel on your computer and paste the key again under Services"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在电脑上打开 TokenPet 小助手面板，在「服务」里重新粘贴 Key"
+            "value" : "在电脑上打开 Tokling 小助手面板，在「服务」里重新粘贴 Key"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在电脑上打开 TokenPet 小助手面板，在「服务」里重新粘贴 Key"
+            "value" : "在电脑上打开 Tokling 小助手面板，在「服务」里重新粘贴 Key"
           }
         }
       }
     },
-    "在电脑上打开这个链接，下载 TokenPet 小助手" : {
+    "在电脑上打开这个链接，下载 Tokling 小助手" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open this link on your computer to download the TokenPet Helper"
+            "value" : "Open this link on your computer to download the Tokling Helper"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在电脑上打开这个链接，下载 TokenPet 小助手"
+            "value" : "在电脑上打开这个链接，下载 Tokling 小助手"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在电脑上打开这个链接，下载 TokenPet 小助手"
+            "value" : "在电脑上打开这个链接，下载 Tokling 小助手"
           }
         }
       }
@@ -9172,46 +9172,46 @@
         }
       }
     },
-    "在电脑上重新安装最新版的 TokenPet 小助手。" : {
+    "在电脑上重新安装最新版的 Tokling 小助手。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reinstall the latest TokenPet Helper on your computer."
+            "value" : "Reinstall the latest Tokling Helper on your computer."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在电脑上重新安装最新版的 TokenPet 小助手。"
+            "value" : "在电脑上重新安装最新版的 Tokling 小助手。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在电脑上重新安装最新版的 TokenPet 小助手。"
+            "value" : "在电脑上重新安装最新版的 Tokling 小助手。"
           }
         }
       }
     },
-    "在电脑上重新安装最新版的 TokenPet 小助手，装好后这里会自己连上。" : {
+    "在电脑上重新安装最新版的 Tokling 小助手，装好后这里会自己连上。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reinstall the latest TokenPet Helper on your computer. It will reconnect here on its own."
+            "value" : "Reinstall the latest Tokling Helper on your computer. It will reconnect here on its own."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在电脑上重新安装最新版的 TokenPet 小助手，装好后这里会自己连上。"
+            "value" : "在电脑上重新安装最新版的 Tokling 小助手，装好后这里会自己连上。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在电脑上重新安装最新版的 TokenPet 小助手，装好后这里会自己连上。"
+            "value" : "在电脑上重新安装最新版的 Tokling 小助手，装好后这里会自己连上。"
           }
         }
       }
@@ -12154,24 +12154,24 @@
         }
       }
     },
-    "手机上的 TokenPet 需要更新，到 App Store 更新" : {
+    "手机上的 Tokling 需要更新，到 App Store 更新" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet on your phone needs an update. Update it in the App Store"
+            "value" : "Tokling on your phone needs an update. Update it in the App Store"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "手机上的 TokenPet 需要更新，到 App Store 更新"
+            "value" : "手机上的 Tokling 需要更新，到 App Store 更新"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "手机上的 TokenPet 需要更新，到 App Store 更新"
+            "value" : "手机上的 Tokling 需要更新，到 App Store 更新"
           }
         }
       }
@@ -12198,24 +12198,24 @@
         }
       }
     },
-    "手机不在身边或没打开 TokenPet" : {
+    "手机不在身边或没打开 Tokling" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Phone isn't nearby or TokenPet isn't open"
+            "value" : "Phone isn't nearby or Tokling isn't open"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "手机不在身边或没打开 TokenPet"
+            "value" : "手机不在身边或没打开 Tokling"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "手机不在身边或没打开 TokenPet"
+            "value" : "手机不在身边或没打开 Tokling"
           }
         }
       }
@@ -12352,24 +12352,24 @@
         }
       }
     },
-    "手机看不懂电脑的回复，可能是电脑上的 TokenPet 版本和手机对不上。两边都更新到最新版再试。" : {
+    "手机看不懂电脑的回复，可能是电脑上的 Tokling 版本和手机对不上。两边都更新到最新版再试。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your phone can't read the computer's reply. The TokenPet versions may not match. Update both to the latest version and try again."
+            "value" : "Your phone can't read the computer's reply. The Tokling versions may not match. Update both to the latest version and try again."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "手机看不懂电脑的回复，可能是电脑上的 TokenPet 版本和手机对不上。两边都更新到最新版再试。"
+            "value" : "手机看不懂电脑的回复，可能是电脑上的 Tokling 版本和手机对不上。两边都更新到最新版再试。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "手机看不懂电脑的回复，可能是电脑上的 TokenPet 版本和手机对不上。两边都更新到最新版再试。"
+            "value" : "手机看不懂电脑的回复，可能是电脑上的 Tokling 版本和手机对不上。两边都更新到最新版再试。"
           }
         }
       }
@@ -12440,90 +12440,90 @@
         }
       }
     },
-    "打开 App Store，搜索 TokenPet 点「更新」。更新后重新打开就能看到数据。" : {
+    "打开 App Store，搜索 Tokling 点「更新」。更新后重新打开就能看到数据。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open the App Store, search for TokenPet and tap “Update”. Open it again after updating to see your data."
+            "value" : "Open the App Store, search for Tokling and tap “Update”. Open it again after updating to see your data."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开 App Store，搜索 TokenPet 点「更新」。更新后重新打开就能看到数据。"
+            "value" : "打开 App Store，搜索 Tokling 点「更新」。更新后重新打开就能看到数据。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开 App Store，搜索 TokenPet 点「更新」。更新后重新打开就能看到数据。"
+            "value" : "打开 App Store，搜索 Tokling 点「更新」。更新后重新打开就能看到数据。"
           }
         }
       }
     },
-    "打开 TokenPet 继续盯着" : {
+    "打开 Tokling 继续盯着" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open TokenPet to keep watching"
+            "value" : "Open Tokling to keep watching"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开 TokenPet 继续盯着"
+            "value" : "打开 Tokling 继续盯着"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开 TokenPet 继续盯着"
+            "value" : "打开 Tokling 继续盯着"
           }
         }
       }
     },
-    "打开 TokenPet 连接电脑" : {
+    "打开 Tokling 连接电脑" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open TokenPet to connect a computer"
+            "value" : "Open Tokling to connect a computer"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开 TokenPet 连接电脑"
+            "value" : "打开 Tokling 连接电脑"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开 TokenPet 连接电脑"
+            "value" : "打开 Tokling 连接电脑"
           }
         }
       }
     },
-    "打开 TokenPet；可以直接进简洁模式（全屏只有两只眼睛）。" : {
+    "打开 Tokling；可以直接进简洁模式（全屏只有两只眼睛）。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Opens TokenPet, optionally straight into Minimal mode (just two eyes, full screen)."
+            "value" : "Opens Tokling, optionally straight into Minimal mode (just two eyes, full screen)."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开 TokenPet；可以直接进简洁模式（全屏只有两只眼睛）。"
+            "value" : "打开 Tokling；可以直接进简洁模式（全屏只有两只眼睛）。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开 TokenPet；可以直接进简洁模式（全屏只有两只眼睛）。"
+            "value" : "打开 Tokling；可以直接进简洁模式（全屏只有两只眼睛）。"
           }
         }
       }
@@ -12594,46 +12594,46 @@
         }
       }
     },
-    "打开手机上的 TokenPet" : {
+    "打开手机上的 Tokling" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open TokenPet on your phone"
+            "value" : "Open Tokling on your phone"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开手机上的 TokenPet"
+            "value" : "打开手机上的 Tokling"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开手机上的 TokenPet"
+            "value" : "打开手机上的 Tokling"
           }
         }
       }
     },
-    "打开手机上的 TokenPet，等它连上电脑" : {
+    "打开手机上的 Tokling，等它连上电脑" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open TokenPet on your phone and wait for it to connect to your computer"
+            "value" : "Open Tokling on your phone and wait for it to connect to your computer"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开手机上的 TokenPet，等它连上电脑"
+            "value" : "打开手机上的 Tokling，等它连上电脑"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开手机上的 TokenPet，等它连上电脑"
+            "value" : "打开手机上的 Tokling，等它连上电脑"
           }
         }
       }
@@ -12726,24 +12726,24 @@
         }
       }
     },
-    "批准只会发到正开着 TokenPet 的手机。手机锁屏或切到别的 App 时，电脑上的 AI 会照常在电脑上问你。" : {
+    "批准只会发到正开着 Tokling 的手机。手机锁屏或切到别的 App 时，电脑上的 AI 会照常在电脑上问你。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Approvals only go to a phone with TokenPet open. When your phone is locked or in another app, AI on your computer will ask you there as usual."
+            "value" : "Approvals only go to a phone with Tokling open. When your phone is locked or in another app, AI on your computer will ask you there as usual."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "批准只会发到正开着 TokenPet 的手机。手机锁屏或切到别的 App 时，电脑上的 AI 会照常在电脑上问你。"
+            "value" : "批准只会发到正开着 Tokling 的手机。手机锁屏或切到别的 App 时，电脑上的 AI 会照常在电脑上问你。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "批准只会发到正开着 TokenPet 的手机。手机锁屏或切到别的 App 时，电脑上的 AI 会照常在电脑上问你。"
+            "value" : "批准只会发到正开着 Tokling 的手机。手机锁屏或切到别的 App 时，电脑上的 AI 会照常在电脑上问你。"
           }
         }
       }
@@ -13652,24 +13652,24 @@
         }
       }
     },
-    "提醒都由手机自己定时发出，不经过任何服务器；连着 Apple Watch 时手表也会响。档位提醒同一轮额度里每档只说一次，一个都不选就是关掉。实时卡片只在 TokenPet 开着时更新。" : {
+    "提醒都由手机自己定时发出，不经过任何服务器；连着 Apple Watch 时手表也会响。档位提醒同一轮额度里每档只说一次，一个都不选就是关掉。实时卡片只在 Tokling 开着时更新。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alerts are scheduled by your phone itself and never go through a server. With an Apple Watch connected, your watch alerts too. Each threshold alert fires once per quota window; select none to turn them off. The live card only updates while TokenPet is open."
+            "value" : "Alerts are scheduled by your phone itself and never go through a server. With an Apple Watch connected, your watch alerts too. Each threshold alert fires once per quota window; select none to turn them off. The live card only updates while Tokling is open."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "提醒都由手机自己定时发出，不经过任何服务器；连着 Apple Watch 时手表也会响。档位提醒同一轮额度里每档只说一次，一个都不选就是关掉。实时卡片只在 TokenPet 开着时更新。"
+            "value" : "提醒都由手机自己定时发出，不经过任何服务器；连着 Apple Watch 时手表也会响。档位提醒同一轮额度里每档只说一次，一个都不选就是关掉。实时卡片只在 Tokling 开着时更新。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "提醒都由手机自己定时发出，不经过任何服务器；连着 Apple Watch 时手表也会响。档位提醒同一轮额度里每档只说一次，一个都不选就是关掉。实时卡片只在 TokenPet 开着时更新。"
+            "value" : "提醒都由手机自己定时发出，不经过任何服务器；连着 Apple Watch 时手表也会响。档位提醒同一轮额度里每档只说一次，一个都不选就是关掉。实时卡片只在 Tokling 开着时更新。"
           }
         }
       }
@@ -15724,24 +15724,24 @@
         }
       }
     },
-    "欢迎使用 TokenPet" : {
+    "欢迎使用 Tokling" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Welcome to TokenPet"
+            "value" : "Welcome to Tokling"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "欢迎使用 TokenPet"
+            "value" : "欢迎使用 Tokling"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "欢迎使用 TokenPet"
+            "value" : "欢迎使用 Tokling"
           }
         }
       }
@@ -16340,24 +16340,24 @@
         }
       }
     },
-    "没有相册权限，到系统设置里给 TokenPet 打开「添加照片」" : {
+    "没有相册权限，到系统设置里给 Tokling 打开「添加照片」" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No photo access. Allow “Add Photos Only” for TokenPet in Settings"
+            "value" : "No photo access. Allow “Add Photos Only” for Tokling in Settings"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "没有相册权限，到系统设置里给 TokenPet 打开「添加照片」"
+            "value" : "没有相册权限，到系统设置里给 Tokling 打开「添加照片」"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "没有相册权限，到系统设置里给 TokenPet 打开「添加照片」"
+            "value" : "没有相册权限，到系统设置里给 Tokling 打开「添加照片」"
           }
         }
       }
@@ -16736,24 +16736,24 @@
         }
       }
     },
-    "演示 · 打开 TokenPet 连接电脑" : {
+    "演示 · 打开 Tokling 连接电脑" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Demo · Open TokenPet to connect a computer"
+            "value" : "Demo · Open Tokling to connect a computer"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "演示 · 打开 TokenPet 连接电脑"
+            "value" : "演示 · 打开 Tokling 连接电脑"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "演示 · 打开 TokenPet 连接电脑"
+            "value" : "演示 · 打开 Tokling 连接电脑"
           }
         }
       }
@@ -16780,24 +16780,24 @@
         }
       }
     },
-    "演示数据 · 打开手机上的 TokenPet 同步" : {
+    "演示数据 · 打开手机上的 Tokling 同步" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Demo data · Open TokenPet on your phone to sync"
+            "value" : "Demo data · Open Tokling on your phone to sync"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "演示数据 · 打开手机上的 TokenPet 同步"
+            "value" : "演示数据 · 打开手机上的 Tokling 同步"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "演示数据 · 打开手机上的 TokenPet 同步"
+            "value" : "演示数据 · 打开手机上的 Tokling 同步"
           }
         }
       }
@@ -18520,90 +18520,90 @@
         }
       }
     },
-    "电脑上的 TokenPet 太旧了" : {
+    "电脑上的 Tokling 太旧了" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet on Your Computer Is Too Old"
+            "value" : "Tokling on Your Computer Is Too Old"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电脑上的 TokenPet 太旧了"
+            "value" : "电脑上的 Tokling 太旧了"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电脑上的 TokenPet 太旧了"
+            "value" : "电脑上的 Tokling 太旧了"
           }
         }
       }
     },
-    "电脑上的 TokenPet 小助手开着吗" : {
+    "电脑上的 Tokling 小助手开着吗" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Is the TokenPet Helper running on your computer?"
+            "value" : "Is the Tokling Helper running on your computer?"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电脑上的 TokenPet 小助手开着吗"
+            "value" : "电脑上的 Tokling 小助手开着吗"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电脑上的 TokenPet 小助手开着吗"
+            "value" : "电脑上的 Tokling 小助手开着吗"
           }
         }
       }
     },
-    "电脑上的 TokenPet 更新到新版后能在这里看到对话内容" : {
+    "电脑上的 Tokling 更新到新版后能在这里看到对话内容" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Update TokenPet on your computer to see the conversation here"
+            "value" : "Update Tokling on your computer to see the conversation here"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电脑上的 TokenPet 更新到新版后能在这里看到对话内容"
+            "value" : "电脑上的 Tokling 更新到新版后能在这里看到对话内容"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电脑上的 TokenPet 更新到新版后能在这里看到对话内容"
+            "value" : "电脑上的 Tokling 更新到新版后能在这里看到对话内容"
           }
         }
       }
     },
-    "电脑上的 TokenPet 版本太旧，先在电脑上更新到最新版" : {
+    "电脑上的 Tokling 版本太旧，先在电脑上更新到最新版" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TokenPet on your computer is too old. Update it to the latest version first"
+            "value" : "Tokling on your computer is too old. Update it to the latest version first"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电脑上的 TokenPet 版本太旧，先在电脑上更新到最新版"
+            "value" : "电脑上的 Tokling 版本太旧，先在电脑上更新到最新版"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电脑上的 TokenPet 版本太旧，先在电脑上更新到最新版"
+            "value" : "电脑上的 Tokling 版本太旧，先在电脑上更新到最新版"
           }
         }
       }
@@ -19092,24 +19092,24 @@
         }
       }
     },
-    "电脑上要先开着 TokenPet 小助手。点一下电脑，电脑上点“允许”（Windows 上是“是”）就连上了。" : {
+    "电脑上要先开着 Tokling 小助手。点一下电脑，电脑上点“允许”（Windows 上是“是”）就连上了。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The TokenPet Helper needs to be running on your computer. Tap a computer, then click “Allow” on it (“Yes” on Windows) to connect."
+            "value" : "The Tokling Helper needs to be running on your computer. Tap a computer, then click “Allow” on it (“Yes” on Windows) to connect."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电脑上要先开着 TokenPet 小助手。点一下电脑，电脑上点“允许”（Windows 上是“是”）就连上了。"
+            "value" : "电脑上要先开着 Tokling 小助手。点一下电脑，电脑上点“允许”（Windows 上是“是”）就连上了。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电脑上要先开着 TokenPet 小助手。点一下电脑，电脑上点“允许”（Windows 上是“是”）就连上了。"
+            "value" : "电脑上要先开着 Tokling 小助手。点一下电脑，电脑上点“允许”（Windows 上是“是”）就连上了。"
           }
         }
       }
@@ -19136,68 +19136,68 @@
         }
       }
     },
-    "电脑上还没打开遥控。点电脑菜单栏（Windows 是右下角托盘）的 TokenPet 图标，打开「遥控」开关，这里会自动继续。" : {
+    "电脑上还没打开遥控。点电脑菜单栏（Windows 是右下角托盘）的 Tokling 图标，打开「遥控」开关，这里会自动继续。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Remote Control isn't on yet. Click the TokenPet icon in your computer's menu bar (the tray at the bottom right on Windows) and turn on “Remote Control”. This will continue automatically."
+            "value" : "Remote Control isn't on yet. Click the Tokling icon in your computer's menu bar (the tray at the bottom right on Windows) and turn on “Remote Control”. This will continue automatically."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电脑上还没打开遥控。点电脑菜单栏（Windows 是右下角托盘）的 TokenPet 图标，打开「遥控」开关，这里会自动继续。"
+            "value" : "电脑上还没打开遥控。点电脑菜单栏（Windows 是右下角托盘）的 Tokling 图标，打开「遥控」开关，这里会自动继续。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电脑上还没打开遥控。点电脑菜单栏（Windows 是右下角托盘）的 TokenPet 图标，打开「遥控」开关，这里会自动继续。"
+            "value" : "电脑上还没打开遥控。点电脑菜单栏（Windows 是右下角托盘）的 Tokling 图标，打开「遥控」开关，这里会自动继续。"
           }
         }
       }
     },
-    "电脑上还没有能用的项目。在电脑的 TokenPet 面板里点「遥控 → 添加文件夹」，或者先在电脑上用一次 Claude Code / Codex。" : {
+    "电脑上还没有能用的项目。在电脑的 Tokling 面板里点「遥控 → 添加文件夹」，或者先在电脑上用一次 Claude Code / Codex。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No usable projects on your computer yet. In the TokenPet panel on your computer, click “Remote Control → Add Folder”, or use Claude Code / Codex on your computer once first."
+            "value" : "No usable projects on your computer yet. In the Tokling panel on your computer, click “Remote Control → Add Folder”, or use Claude Code / Codex on your computer once first."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电脑上还没有能用的项目。在电脑的 TokenPet 面板里点「遥控 → 添加文件夹」，或者先在电脑上用一次 Claude Code / Codex。"
+            "value" : "电脑上还没有能用的项目。在电脑的 Tokling 面板里点「遥控 → 添加文件夹」，或者先在电脑上用一次 Claude Code / Codex。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电脑上还没有能用的项目。在电脑的 TokenPet 面板里点「遥控 → 添加文件夹」，或者先在电脑上用一次 Claude Code / Codex。"
+            "value" : "电脑上还没有能用的项目。在电脑的 Tokling 面板里点「遥控 → 添加文件夹」，或者先在电脑上用一次 Claude Code / Codex。"
           }
         }
       }
     },
-    "电脑上还没用 %@ 干过活。先在电脑上用一次，或者在电脑的 TokenPet 面板里「遥控 → 添加文件夹」。" : {
+    "电脑上还没用 %@ 干过活。先在电脑上用一次，或者在电脑的 Tokling 面板里「遥控 → 添加文件夹」。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You haven't used %@ on your computer yet. Use it there once first, or click “Remote Control → Add Folder” in the TokenPet panel on your computer."
+            "value" : "You haven't used %@ on your computer yet. Use it there once first, or click “Remote Control → Add Folder” in the Tokling panel on your computer."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电脑上还没用 %@ 干过活。先在电脑上用一次，或者在电脑的 TokenPet 面板里「遥控 → 添加文件夹」。"
+            "value" : "电脑上还没用 %@ 干过活。先在电脑上用一次，或者在电脑的 Tokling 面板里「遥控 → 添加文件夹」。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电脑上还没用 %@ 干过活。先在电脑上用一次，或者在电脑的 TokenPet 面板里「遥控 → 添加文件夹」。"
+            "value" : "电脑上还没用 %@ 干过活。先在电脑上用一次，或者在电脑的 Tokling 面板里「遥控 → 添加文件夹」。"
           }
         }
       }
@@ -19336,46 +19336,46 @@
         }
       }
     },
-    "电脑上随时可以在 TokenPet 面板里停掉遥控。手机和电脑之间传的内容都加了密。" : {
+    "电脑上随时可以在 Tokling 面板里停掉遥控。手机和电脑之间传的内容都加了密。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You can stop Remote Control anytime in the TokenPet panel on your computer. Everything between your phone and computer is encrypted."
+            "value" : "You can stop Remote Control anytime in the Tokling panel on your computer. Everything between your phone and computer is encrypted."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电脑上随时可以在 TokenPet 面板里停掉遥控。手机和电脑之间传的内容都加了密。"
+            "value" : "电脑上随时可以在 Tokling 面板里停掉遥控。手机和电脑之间传的内容都加了密。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电脑上随时可以在 TokenPet 面板里停掉遥控。手机和电脑之间传的内容都加了密。"
+            "value" : "电脑上随时可以在 Tokling 面板里停掉遥控。手机和电脑之间传的内容都加了密。"
           }
         }
       }
     },
-    "电脑回的数据手机看不懂，这次没开成。把电脑上的 TokenPet 更新到最新版再试。" : {
+    "电脑回的数据手机看不懂，这次没开成。把电脑上的 Tokling 更新到最新版再试。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your phone couldn't read the computer's reply, so it didn't go through. Update TokenPet on your computer to the latest version and try again."
+            "value" : "Your phone couldn't read the computer's reply, so it didn't go through. Update Tokling on your computer to the latest version and try again."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电脑回的数据手机看不懂，这次没开成。把电脑上的 TokenPet 更新到最新版再试。"
+            "value" : "电脑回的数据手机看不懂，这次没开成。把电脑上的 Tokling 更新到最新版再试。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电脑回的数据手机看不懂，这次没开成。把电脑上的 TokenPet 更新到最新版再试。"
+            "value" : "电脑回的数据手机看不懂，这次没开成。把电脑上的 Tokling 更新到最新版再试。"
           }
         }
       }
@@ -19402,24 +19402,24 @@
         }
       }
     },
-    "电脑屏幕上弹出了 TokenPet 的确认框，60 秒内有效。" : {
+    "电脑屏幕上弹出了 Tokling 的确认框，60 秒内有效。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A TokenPet confirmation dialog popped up on your computer. It's valid for 60 seconds."
+            "value" : "A Tokling confirmation dialog popped up on your computer. It's valid for 60 seconds."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电脑屏幕上弹出了 TokenPet 的确认框，60 秒内有效。"
+            "value" : "电脑屏幕上弹出了 Tokling 的确认框，60 秒内有效。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电脑屏幕上弹出了 TokenPet 的确认框，60 秒内有效。"
+            "value" : "电脑屏幕上弹出了 Tokling 的确认框，60 秒内有效。"
           }
         }
       }
@@ -19468,24 +19468,24 @@
         }
       }
     },
-    "电脑没听懂这次申请，可能是电脑上的 TokenPet 版本和手机对不上。两边都更新到最新版再试。" : {
+    "电脑没听懂这次申请，可能是电脑上的 Tokling 版本和手机对不上。两边都更新到最新版再试。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your computer didn't understand the request. The TokenPet versions may not match. Update both to the latest version and try again."
+            "value" : "Your computer didn't understand the request. The Tokling versions may not match. Update both to the latest version and try again."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电脑没听懂这次申请，可能是电脑上的 TokenPet 版本和手机对不上。两边都更新到最新版再试。"
+            "value" : "电脑没听懂这次申请，可能是电脑上的 Tokling 版本和手机对不上。两边都更新到最新版再试。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电脑没听懂这次申请，可能是电脑上的 TokenPet 版本和手机对不上。两边都更新到最新版再试。"
+            "value" : "电脑没听懂这次申请，可能是电脑上的 Tokling 版本和手机对不上。两边都更新到最新版再试。"
           }
         }
       }
@@ -19622,24 +19622,24 @@
         }
       }
     },
-    "电脑那边已经不认这台手机了（可能在电脑上删掉了它，或者重装过 TokenPet）。重新连接一次电脑就好。" : {
+    "电脑那边已经不认这台手机了（可能在电脑上删掉了它，或者重装过 Tokling）。重新连接一次电脑就好。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your computer no longer recognizes this phone (it may have been removed there, or TokenPet was reinstalled). Just connect to the computer again."
+            "value" : "Your computer no longer recognizes this phone (it may have been removed there, or Tokling was reinstalled). Just connect to the computer again."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电脑那边已经不认这台手机了（可能在电脑上删掉了它，或者重装过 TokenPet）。重新连接一次电脑就好。"
+            "value" : "电脑那边已经不认这台手机了（可能在电脑上删掉了它，或者重装过 Tokling）。重新连接一次电脑就好。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电脑那边已经不认这台手机了（可能在电脑上删掉了它，或者重装过 TokenPet）。重新连接一次电脑就好。"
+            "value" : "电脑那边已经不认这台手机了（可能在电脑上删掉了它，或者重装过 Tokling）。重新连接一次电脑就好。"
           }
         }
       }
@@ -20128,24 +20128,24 @@
         }
       }
     },
-    "省电（30 帧）" : {
+    "省电（24 帧）" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Power saving (30 fps)"
+            "value" : "Power saving (24 fps)"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "省电（30 帧）"
+            "value" : "省电（24 帧）"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "省电（30 帧）"
+            "value" : "省电（24 帧）"
           }
         }
       }
@@ -20216,24 +20216,24 @@
         }
       }
     },
-    "看电脑屏幕：会弹出一个 TokenPet 的确认框，上面的数字和这里一样就点「允许」。" : {
+    "看电脑屏幕：会弹出一个 Tokling 的确认框，上面的数字和这里一样就点「允许」。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Look at your computer: a TokenPet confirmation dialog will pop up. If the number matches this one, click “Allow”."
+            "value" : "Look at your computer: a Tokling confirmation dialog will pop up. If the number matches this one, click “Allow”."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "看电脑屏幕：会弹出一个 TokenPet 的确认框，上面的数字和这里一样就点「允许」。"
+            "value" : "看电脑屏幕：会弹出一个 Tokling 的确认框，上面的数字和这里一样就点「允许」。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "看电脑屏幕：会弹出一个 TokenPet 的确认框，上面的数字和这里一样就点「允许」。"
+            "value" : "看电脑屏幕：会弹出一个 Tokling 的确认框，上面的数字和这里一样就点「允许」。"
           }
         }
       }
@@ -20480,24 +20480,24 @@
         }
       }
     },
-    "确认电脑开着、TokenPet 在运行，手机和电脑连着同一个 Wi-Fi。连上后这里会自动显示。" : {
+    "确认电脑开着、Tokling 在运行，手机和电脑连着同一个 Wi-Fi。连上后这里会自动显示。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Make sure your computer is on, TokenPet is running, and your phone and computer are on the same Wi-Fi. This will update once connected."
+            "value" : "Make sure your computer is on, Tokling is running, and your phone and computer are on the same Wi-Fi. This will update once connected."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "确认电脑开着、TokenPet 在运行，手机和电脑连着同一个 Wi-Fi。连上后这里会自动显示。"
+            "value" : "确认电脑开着、Tokling 在运行，手机和电脑连着同一个 Wi-Fi。连上后这里会自动显示。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "确认电脑开着、TokenPet 在运行，手机和电脑连着同一个 Wi-Fi。连上后这里会自动显示。"
+            "value" : "确认电脑开着、Tokling 在运行，手机和电脑连着同一个 Wi-Fi。连上后这里会自动显示。"
           }
         }
       }
@@ -20712,24 +20712,24 @@
         }
       }
     },
-    "第一次连上 TokenPet 小助手" : {
+    "第一次连上 Tokling 小助手" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connect to the TokenPet Helper for the first time"
+            "value" : "Connect to the Tokling Helper for the first time"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "第一次连上 TokenPet 小助手"
+            "value" : "第一次连上 Tokling 小助手"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "第一次连上 TokenPet 小助手"
+            "value" : "第一次连上 Tokling 小助手"
           }
         }
       }
@@ -21020,24 +21020,24 @@
         }
       }
     },
-    "系统里关掉了实时活动：设置 → TokenPet → 实时活动" : {
+    "系统里关掉了实时活动：设置 → Tokling → 实时活动" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Live Activities are turned off in Settings: Settings → TokenPet → Live Activities"
+            "value" : "Live Activities are turned off in Settings: Settings → Tokling → Live Activities"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "系统里关掉了实时活动：设置 → TokenPet → 实时活动"
+            "value" : "系统里关掉了实时活动：设置 → Tokling → 实时活动"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "系统里关掉了实时活动：设置 → TokenPet → 实时活动"
+            "value" : "系统里关掉了实时活动：设置 → Tokling → 实时活动"
           }
         }
       }
@@ -21636,24 +21636,24 @@
         }
       }
     },
-    "苹果不允许应用自己在充电时启动，用快捷指令的自动化补上。手机横放充电、锁着屏时，系统会进入待机显示（StandBy），这时可以在小组件堆栈里加 TokenPet 小组件。" : {
+    "苹果不允许应用自己在充电时启动，用快捷指令的自动化补上。手机横放充电、锁着屏时，系统会进入待机显示（StandBy），这时可以在小组件堆栈里加 Tokling 小组件。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple doesn't let apps launch themselves when charging, so a Shortcuts automation fills the gap. When your phone is charging in landscape and locked, it enters StandBy, where you can add the TokenPet widget to a widget stack."
+            "value" : "Apple doesn't let apps launch themselves when charging, so a Shortcuts automation fills the gap. When your phone is charging in landscape and locked, it enters StandBy, where you can add the Tokling widget to a widget stack."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "苹果不允许应用自己在充电时启动，用快捷指令的自动化补上。手机横放充电、锁着屏时，系统会进入待机显示（StandBy），这时可以在小组件堆栈里加 TokenPet 小组件。"
+            "value" : "苹果不允许应用自己在充电时启动，用快捷指令的自动化补上。手机横放充电、锁着屏时，系统会进入待机显示（StandBy），这时可以在小组件堆栈里加 Tokling 小组件。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "苹果不允许应用自己在充电时启动，用快捷指令的自动化补上。手机横放充电、锁着屏时，系统会进入待机显示（StandBy），这时可以在小组件堆栈里加 TokenPet 小组件。"
+            "value" : "苹果不允许应用自己在充电时启动，用快捷指令的自动化补上。手机横放充电、锁着屏时，系统会进入待机显示（StandBy），这时可以在小组件堆栈里加 Tokling 小组件。"
           }
         }
       }
@@ -22254,46 +22254,46 @@
         }
       }
     },
-    "设置 → TokenPet → 打开「本地网络」，打开后回到这里会自己接着找。" : {
+    "设置 → Tokling → 打开「本地网络」，打开后回到这里会自己接着找。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Settings → TokenPet → turn on Local Network. Come back here and it will keep searching."
+            "value" : "Settings → Tokling → turn on Local Network. Come back here and it will keep searching."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "设置 → TokenPet → 打开「本地网络」，打开后回到这里会自己接着找。"
+            "value" : "设置 → Tokling → 打开「本地网络」，打开后回到这里会自己接着找。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "设置 → TokenPet → 打开「本地网络」，打开后回到这里会自己接着找。"
+            "value" : "设置 → Tokling → 打开「本地网络」，打开后回到这里会自己接着找。"
           }
         }
       }
     },
-    "设置 → TokenPet → 通知 → 打开「允许通知」" : {
+    "设置 → Tokling → 通知 → 打开「允许通知」" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Settings → TokenPet → Notifications → turn on Allow Notifications"
+            "value" : "Settings → Tokling → Notifications → turn on Allow Notifications"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "设置 → TokenPet → 通知 → 打开「允许通知」"
+            "value" : "设置 → Tokling → 通知 → 打开「允许通知」"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "设置 → TokenPet → 通知 → 打开「允许通知」"
+            "value" : "设置 → Tokling → 通知 → 打开「允许通知」"
           }
         }
       }
@@ -23542,24 +23542,24 @@
         }
       }
     },
-    "这个版本还不能遥控。在电脑上装最新版的 TokenPet，装好后回到这里会自动显示。" : {
+    "这个版本还不能遥控。在电脑上装最新版的 Tokling，装好后回到这里会自动显示。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This version can't do Remote Control yet. Install the latest TokenPet on your computer; this will update once it's installed."
+            "value" : "This version can't do Remote Control yet. Install the latest Tokling on your computer; this will update once it's installed."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这个版本还不能遥控。在电脑上装最新版的 TokenPet，装好后回到这里会自动显示。"
+            "value" : "这个版本还不能遥控。在电脑上装最新版的 Tokling，装好后回到这里会自动显示。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这个版本还不能遥控。在电脑上装最新版的 TokenPet，装好后回到这里会自动显示。"
+            "value" : "这个版本还不能遥控。在电脑上装最新版的 Tokling，装好后回到这里会自动显示。"
           }
         }
       }
@@ -23630,24 +23630,24 @@
         }
       }
     },
-    "这台手机以后不能再批准或发起对话，要用得重新设置。电脑那边的记录在电脑的 TokenPet 面板「遥控」里删。" : {
+    "这台手机以后不能再批准或发起对话，要用得重新设置。电脑那边的记录在电脑的 Tokling 面板「遥控」里删。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This phone will no longer be able to approve or start chats; you'd need to set it up again. Remove the record on your computer under Remote Control in the TokenPet panel."
+            "value" : "This phone will no longer be able to approve or start chats; you'd need to set it up again. Remove the record on your computer under Remote Control in the Tokling panel."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这台手机以后不能再批准或发起对话，要用得重新设置。电脑那边的记录在电脑的 TokenPet 面板「遥控」里删。"
+            "value" : "这台手机以后不能再批准或发起对话，要用得重新设置。电脑那边的记录在电脑的 Tokling 面板「遥控」里删。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这台手机以后不能再批准或发起对话，要用得重新设置。电脑那边的记录在电脑的 TokenPet 面板「遥控」里删。"
+            "value" : "这台手机以后不能再批准或发起对话，要用得重新设置。电脑那边的记录在电脑的 Tokling 面板「遥控」里删。"
           }
         }
       }
@@ -24246,24 +24246,24 @@
         }
       }
     },
-    "连不上电脑。确认电脑开着、TokenPet 在运行、和手机连着同一个 Wi-Fi，再点%@。" : {
+    "连不上电脑。确认电脑开着、Tokling 在运行、和手机连着同一个 Wi-Fi，再点%@。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Can't reach your computer. Make sure it's on, TokenPet is running, and it's on the same Wi-Fi as your phone, then tap %@ again."
+            "value" : "Can't reach your computer. Make sure it's on, Tokling is running, and it's on the same Wi-Fi as your phone, then tap %@ again."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "连不上电脑。确认电脑开着、TokenPet 在运行、和手机连着同一个 Wi-Fi，再点%@。"
+            "value" : "连不上电脑。确认电脑开着、Tokling 在运行、和手机连着同一个 Wi-Fi，再点%@。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "连不上电脑。确认电脑开着、TokenPet 在运行、和手机连着同一个 Wi-Fi，再点%@。"
+            "value" : "连不上电脑。确认电脑开着、Tokling 在运行、和手机连着同一个 Wi-Fi，再点%@。"
           }
         }
       }

@@ -15,9 +15,9 @@
     <string name="control_enrollment_you_clicked_deny_on_your_computer_so">"电脑上点了「拒绝」，这次没开成。要用的话，等一分钟再点%1$s，然后在电脑上点「允许」。"</string>
     <string name="control_enrollment_nobody_clicked_the_dialog_on_your_computer">"电脑上的确认框一直没人点，已经作废了。等一分钟再点%1$s，然后马上去电脑上点「允许」。"</string>
     <string name="control_enrollment_a_confirmation_dialog_is_already_waiting_on">"电脑上已经有一个确认框在等人点。先到电脑上把它点掉（允许或拒绝都行），再回来点%1$s。"</string>
-    <string name="control_enrollment_your_computer_didn_t_understand_the_request">"电脑没听懂这次申请，可能是电脑上的 TokenPet 版本和手机对不上。两边都更新到最新版再试。"</string>
+    <string name="control_enrollment_your_computer_didn_t_understand_the_request">"电脑没听懂这次申请，可能是电脑上的 Tokling 版本和手机对不上。两边都更新到最新版再试。"</string>
     <string name="control_enrollment_lost_connection_to_the_computer_while_confirming">"等确认时和电脑断开了，这次没开成。确认电脑开着、和手机连着同一个 Wi-Fi，再点%1$s。"</string>
-    <string name="control_enrollment_can_t_reach_your_computer_make_sure">"连不上电脑。确认电脑开着、TokenPet 在运行、和手机连着同一个 Wi-Fi，再点%1$s。"</string>
+    <string name="control_enrollment_can_t_reach_your_computer_make_sure">"连不上电脑。确认电脑开着、Tokling 在运行、和手机连着同一个 Wi-Fi，再点%1$s。"</string>
     <string name="control_feed_stopped">"已停止"</string>
     <string name="control_feed_working_on_it">"正在处理"</string>
     <string name="control_feed_action_didn_t_complete">"操作未完成"</string>

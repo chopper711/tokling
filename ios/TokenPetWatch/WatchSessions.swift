@@ -92,7 +92,7 @@ enum WatchSessions {
                       last: last, contextPercent: nil, updatedAt: ago(since / 10), acked: nil)
         }
         let sessions = [
-            mk("claude:a", "claude", "token-pet", "needsAction", need: "permission",
+            mk("claude:a", "claude", "tokling", "needsAction", need: "permission",
                action: SessionAction(kind: "shell", name: "Bash", summary: nil, startedAt: ago(40)), since: 312, tokens: 8.4e4),
             mk("codex:b", "codex", "video-studio", "working", phase: "tool",
                action: SessionAction(kind: "edit", name: "apply_patch", summary: nil, startedAt: ago(5)), since: 754, tokens: 3.1e5),

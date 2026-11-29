@@ -272,7 +272,7 @@ function page(): string {
 const PAGE = /* html */ `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TokenPet Helper</title>
+<title>Tokling Helper</title>
 <style>
 :root{--bg:#0a0f15;--card:#111a23;--card2:#0d151d;--line:#1b2632;--line2:#243444;--text:#e6eef6;--dim:#8193a5;--faint:#5c6d7e;--eye:#35e7f5;--gold:#ffd23f;--warn:#ff5d6c;--ok:#3ddc84;--violet:#a78bfa}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -384,7 +384,7 @@ footer button.ghost{font-size:11.5px;padding:2px 6px}
 </style></head><body>
 <div class="top">
   <div class="eyes"><i></i><i></i></div>
-  <div style="flex:1;min-width:0"><h1 id="apptitle">TokenPet Helper</h1><div class="sub" id="host"><span class="dot"></span></div></div>
+  <div style="flex:1;min-width:0"><h1 id="apptitle">Tokling Helper</h1><div class="sub" id="host"><span class="dot"></span></div></div>
   <button class="iconbtn ghost" id="layoutbtn"></button>
   <button class="iconbtn ghost" id="refresh"></button>
 </div>
@@ -398,8 +398,8 @@ footer button.ghost{font-size:11.5px;padding:2px 6px}
 const ZH = /^zh/i.test(navigator.language || "");
 const T = (zh, en) => (ZH ? zh : en);
 document.documentElement.lang = ZH ? "zh-CN" : "en";
-document.title = T("TokenPet 小助手", "TokenPet Helper");
-document.getElementById("apptitle").textContent = T("TokenPet 小助手", "TokenPet Helper");
+document.title = T("Tokling 小助手", "Tokling Helper");
+document.getElementById("apptitle").textContent = T("Tokling 小助手", "Tokling Helper");
 document.getElementById("host").innerHTML = '<span class="dot"></span>' + T("运行中", "Running");
 document.getElementById("layoutbtn").title = T("自定义面板", "Customize Panel");
 document.getElementById("refresh").title = T("立即刷新额度", "Refresh Quota Now");
@@ -410,7 +410,7 @@ const embed = new URLSearchParams(location.search).get("embed"); // mac：在菜
 const macBridge = embed === "mac" && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.tokenpet;
 const toMac = (m) => macBridge && macBridge.postMessage(m);
 let macAuto = null, macErr = "";
-window.macState = (s) => { macAuto = s.autostart; macErr = s.error || (s.needsApproval ? T("要在「系统设置 → 通用 → 登录项」里允许 TokenPet Helper", "Allow TokenPet Helper in System Settings → General → Login Items") : ""); render(); };
+window.macState = (s) => { macAuto = s.autostart; macErr = s.error || (s.needsApproval ? T("要在「系统设置 → 通用 → 登录项」里允许 Tokling Helper", "Allow Tokling Helper in System Settings → General → Login Items") : ""); render(); };
 // 开机自动运行现在开没开：菜单栏应用里问 App；老版菜单栏应用没有桥，就当不支持（App 自己显示开关）
 const autoOn = () => (embed === "mac" ? (macBridge ? macAuto : null) : S.autostart);
 let S = null, busy = false, showHookCmd = false, hookErr = "", projDraft = "", projErr = "";
@@ -481,7 +481,7 @@ const MODULES = {
   services: [T("服务", "Services"), T("从哪些服务读额度，登录和 API Key", "Where quota comes from, sign-ins and API keys"), "services", ""],
   settings: [T("设置", "Settings"), T("刷新间隔、开机自动运行", "Refresh interval, launch at startup"), "settings", "dim"],
 };
-const START = T('在手机的 TokenPet 里打开「设置 → 遥控」点「开始设置」，这台电脑会弹出确认框，点允许就行。', 'In TokenPet on your phone, open Settings → Remote Control and tap Get Started. This computer will show a prompt; click Allow.');
+const START = T('在手机的 Tokling 里打开「设置 → 遥控」点「开始设置」，这台电脑会弹出确认框，点允许就行。', 'In Tokling on your phone, open Settings → Remote Control and tap Get Started. This computer will show a prompt; click Allow.');
 // 遥控分区顶上的“下一步”：按现在的状态告诉用户该干什么
 function nextStep(C) {
   const granted = S.devices.filter((d) => d.granted);
@@ -582,9 +582,9 @@ R.phones = () => {
   const P = plat();
   let h = head("phone", "violet", T("手机", "Phones"), S.devices.length ? T(S.devices.length + " 台", String(S.devices.length)) : "");
   if (!S.devices.length) {
-    const where = embed === "mac" ? T("以后点屏幕顶部菜单栏的 TokenPet 图标（小眼睛）就能打开这里。", "Later, click the TokenPet icon (the little eyes) in the menu bar to open this.") : P === "win" ? T("以后点屏幕右下角托盘里的 TokenPet 图标（小眼睛）就能打开这里。", "Later, click the TokenPet icon (the little eyes) in the tray at the bottom right to open this.") : "";
-    h += '<div class="next">' + T('<b>装好了</b><br>现在打开手机上的 TokenPet →「设置 → 连接电脑」，点这台电脑的名字（' + esc(S.hostName) + '）。手机和电脑要连同一个 Wi-Fi，点了之后这台电脑会弹出确认框，点' + (P === "win" ? "“是”" : "“允许”") + '就连上了。', '<b>You’re set up</b><br>Now open TokenPet on your phone → Settings → Connect to computer, and tap this computer’s name (' + esc(S.hostName) + '). Your phone and computer need to be on the same Wi-Fi. This computer will then show a prompt; click ' + (P === "win" ? "Yes" : "Allow") + ' to connect. ') + where + '</div>';
-    if (P === "win") h += '<div class="next need">' + T('手机上一直找不到这台电脑，多半是 Windows 防火墙挡住了：打开「Windows 安全中心 → 防火墙和网络保护 → 允许应用通过防火墙」，点「更改设置」，勾上 TokenPet 的「专用」。', 'If your phone can’t find this computer, Windows Firewall is probably blocking it: open Windows Security → Firewall & network protection → Allow an app through firewall, click Change settings, and check Private for TokenPet.') + '</div>';
+    const where = embed === "mac" ? T("以后点屏幕顶部菜单栏的 Tokling 图标（小眼睛）就能打开这里。", "Later, click the Tokling icon (the little eyes) in the menu bar to open this.") : P === "win" ? T("以后点屏幕右下角托盘里的 Tokling 图标（小眼睛）就能打开这里。", "Later, click the Tokling icon (the little eyes) in the tray at the bottom right to open this.") : "";
+    h += '<div class="next">' + T('<b>装好了</b><br>现在打开手机上的 Tokling →「设置 → 连接电脑」，点这台电脑的名字（' + esc(S.hostName) + '）。手机和电脑要连同一个 Wi-Fi，点了之后这台电脑会弹出确认框，点' + (P === "win" ? "“是”" : "“允许”") + '就连上了。', '<b>You’re set up</b><br>Now open Tokling on your phone → Settings → Connect to computer, and tap this computer’s name (' + esc(S.hostName) + '). Your phone and computer need to be on the same Wi-Fi. This computer will then show a prompt; click ' + (P === "win" ? "Yes" : "Allow") + ' to connect. ') + where + '</div>';
+    if (P === "win") h += '<div class="next need">' + T('手机上一直找不到这台电脑，多半是 Windows 防火墙挡住了：打开「Windows 安全中心 → 防火墙和网络保护 → 允许应用通过防火墙」，点「更改设置」，勾上 Tokling 的「专用」。', 'If your phone can’t find this computer, Windows Firewall is probably blocking it: open Windows Security → Firewall & network protection → Allow an app through firewall, click Change settings, and check Private for Tokling.') + '</div>';
   }
   if (S.dupes) h += '<div class="next need" style="display:flex;align-items:center;gap:10px"><span style="flex:1">' + T('有 ' + S.dupes + ' 条重复的连接记录，是同一台手机连了好几次留下的。', S.dupes + ' duplicate connection ' + (S.dupes === 1 ? 'record' : 'records') + ' left from the same phone connecting more than once.') + '</span><button id="dedupe">' + T("清理", "Clean Up") + '</button></div>';
   for (const d of S.devices) {
@@ -699,7 +699,7 @@ M.projects = () => {
   return [T("可以发起对话的项目", "Projects You Can Chat In"), h];
 };
 M.pair = () => {
-  let h = '<div class="small" style="line-height:1.65">' + T('一般直接在手机 TokenPet 的「设置 → 连接电脑」里点这台电脑的名字（' + esc(S.hostName) + '）就行。点了没反应、看不到确认框时，用下面的配对码。', 'Usually you just tap this computer’s name (' + esc(S.hostName) + ') in TokenPet on your phone under Settings → Connect to computer. If nothing happens or no prompt shows up, use the pairing code below.') + '</div>';
+  let h = '<div class="small" style="line-height:1.65">' + T('一般直接在手机 Tokling 的「设置 → 连接电脑」里点这台电脑的名字（' + esc(S.hostName) + '）就行。点了没反应、看不到确认框时，用下面的配对码。', 'Usually you just tap this computer’s name (' + esc(S.hostName) + ') in Tokling on your phone under Settings → Connect to computer. If nothing happens or no prompt shows up, use the pairing code below.') + '</div>';
   if (S.pairCode) h += '<div class="code">' + esc(S.pairCode) + '</div><div class="small" style="text-align:center">' + T('在手机上点「用配对码和地址连接」，输入这 6 位数再点「配对」。' + Math.ceil(S.pairCodeLeftSec / 60) + ' 分钟内有效', 'On your phone, tap Connect with pairing code and address, enter these 6 digits and tap Pair. Valid for ' + Math.ceil(S.pairCodeLeftSec / 60) + ' min') + '</div>';
   else h += '<div style="margin:12px 0"><button class="primary wide" id="code">' + T("生成配对码", "Get Pairing Code") + '</button></div>';
   if (S.lanAddrs.length) {
@@ -754,7 +754,7 @@ function render() {
   $("layoutbtn").innerHTML = ic("layout", 15);
   // 顶部提示：从压缩包里直接打开的（Windows）、连上手机后建议开机自动运行（Mac 菜单栏应用自己显示这条）
   let n = "";
-  if (S.runningFromTemp) n += '<div class="next need">' + T('<b>先把小助手解压到固定位置</b><br>现在是在压缩包里直接打开的，关掉后文件会被系统清掉，开机自动运行也会失效。在右下角托盘的小眼睛上点右键退出小助手，然后右键压缩包选「全部解压缩」，把解出来的 TokenPet 文件夹放到「文档」这类固定位置，再从那里双击 TokenPet.exe。', '<b>Extract the Helper to a permanent folder first</b><br>It’s running straight from the zip, so Windows will clean up the files when it closes, and launch at startup won’t work. Right-click the little eyes in the tray at the bottom right to quit the Helper, right-click the zip and choose Extract All, move the TokenPet folder somewhere permanent like Documents, then double-click TokenPet.exe there.') + '</div>';
+  if (S.runningFromTemp) n += '<div class="next need">' + T('<b>先把小助手解压到固定位置</b><br>现在是在压缩包里直接打开的，关掉后文件会被系统清掉，开机自动运行也会失效。在右下角托盘的小眼睛上点右键退出小助手，然后右键压缩包选「全部解压缩」，把解出来的 Tokling 文件夹放到「文档」这类固定位置，再从那里双击 Tokling.exe。', '<b>Extract the Helper to a permanent folder first</b><br>It’s running straight from the zip, so Windows will clean up the files when it closes, and launch at startup won’t work. Right-click the little eyes in the tray at the bottom right to quit the Helper, right-click the zip and choose Extract All, move the Tokling folder somewhere permanent like Documents, then double-click Tokling.exe there.') + '</div>';
   else if (S.devices.length && autoOn() === false && !S.autostartHintDismissed) n += '<div class="next" style="display:flex;align-items:center;gap:10px"><span style="flex:1">' + T("想让手机随时看到数据，打开「开机自动运行」", "To keep data on your phone up to date, turn on Launch at startup") + '</span><button class="ghost" id="noauto">' + T("不用", "No Thanks") + '</button><div class="switch" id="autohint"></div></div>';
   $("notice").innerHTML = n;
   // 各块按用户定的顺序摆；已有的节点挪位置，不整页重画
@@ -778,9 +778,9 @@ function render() {
   const P = plat();
   $("update").style.display = u ? "" : "none";
   if (u) {
-    const how = !u.url ? T("到当初下载 TokenPet 小助手的地方下载新版。", "Download the new version from where you got the TokenPet Helper.")
-      : P === "win" ? T("点「下载」会用浏览器下载新的压缩包。下载好后先在右下角托盘的小眼睛上点右键退出小助手，把压缩包解压后覆盖原来的 TokenPet 文件夹，再双击 TokenPet.exe。", "Download gets the new zip in your browser. Then right-click the little eyes in the tray to quit the Helper, extract the zip over the old TokenPet folder, and double-click TokenPet.exe.")
-      : P === "mac" ? T("点「下载」会用浏览器下载安装包。下载好后打开它，把 TokenPet Helper 拖进「应用程序」替换旧的，再重新打开。", "Download gets the installer in your browser. Open it, drag TokenPet Helper into Applications to replace the old one, then open it again.")
+    const how = !u.url ? T("到当初下载 Tokling 小助手的地方下载新版。", "Download the new version from where you got the Tokling Helper.")
+      : P === "win" ? T("点「下载」会用浏览器下载新的压缩包。下载好后先在右下角托盘的小眼睛上点右键退出小助手，把压缩包解压后覆盖原来的 Tokling 文件夹，再双击 Tokling.exe。", "Download gets the new zip in your browser. Then right-click the little eyes in the tray to quit the Helper, extract the zip over the old Tokling folder, and double-click Tokling.exe.")
+      : P === "mac" ? T("点「下载」会用浏览器下载安装包。下载好后打开它，把 Tokling Helper 拖进「应用程序」替换旧的，再重新打开。", "Download gets the installer in your browser. Open it, drag Tokling Helper into Applications to replace the old one, then open it again.")
       : T("点「下载」会用浏览器打开下载页。", "Download opens the download page in your browser.");
     $("update").innerHTML = '<div class="item" style="padding:0"><div class="grow"><div class="name">' + T("小助手有新版本 ", "Helper update available: ") + esc(u.version) + '</div><div class="small">' + (u.notes ? esc(u.notes) + " · " : "") + T("现在是 ", "you have ") + esc(S.version) + '</div></div>' + (u.url ? '<button class="primary" id="getupdate">' + T("下载", "Download") + '</button>' : '') + '</div><div class="small" style="margin-top:6px">' + how + '</div>';
   }

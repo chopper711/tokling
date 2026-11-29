@@ -147,7 +147,7 @@ final class WatchStore: NSObject, ObservableObject {
     /// 让手机去问电脑要最新数据
     func refresh() {
         guard WCSession.default.activationState == .activated, WCSession.default.isReachable else {
-            message = String(localized: "手机不在身边或没打开 TokenPet")
+            message = String(localized: "手机不在身边或没打开 Tokling")
             Haptics.shared.warning()
             return
         }
@@ -178,7 +178,7 @@ extension WatchStore: WCSessionDelegate {
         Task { @MainActor in self.apply(applicationContext) }
     }
 
-    /// 手表开着 TokenPet 时手机直接发过来：立刻震
+    /// 手表开着 Tokling 时手机直接发过来：立刻震
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
         guard message["event"] != nil else { return }
         Task { @MainActor in self.handleEvent(message, foregroundHint: true) }

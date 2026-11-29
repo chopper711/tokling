@@ -126,7 +126,7 @@ struct PetWidgetView: View {
     }
 
     private var connectHint: some View {
-        Text("打开 TokenPet 连接电脑")
+        Text("打开 Tokling 连接电脑")
             .font(.system(size: 10, weight: .semibold))
             .foregroundStyle(fullColor ? theme.dim : .white.opacity(0.7))
             .lineLimit(1)
@@ -222,7 +222,7 @@ struct PetWidget: Widget {
         AppIntentConfiguration(kind: "TokenPetHome", intent: PetWidgetIntent.self, provider: PetProvider()) { entry in
             PetWidgetView(entry: entry)
         }
-        .configurationDisplayName("TokenPet")
+        .configurationDisplayName("Tokling")
         .description("最紧张的额度还剩多少、几点用完、订阅省了多少。横放充电时在待机显示里也能看。")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
     }

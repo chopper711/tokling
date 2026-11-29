@@ -23,8 +23,8 @@ import com.tokenpet.uikit.Footnote
 import com.tokenpet.uikit.Sheet
 import kotlinx.coroutines.delay
 
-/** 官网（GitHub Pages，仓库 chopper711/tokenpet），电脑端小助手从这里下载；和 iOS 的 Links.helperDownload 一致 */
-internal const val HELPER_DOWNLOAD_URL = "https://chopper711.github.io/tokenpet/"
+/** 官网（GitHub Pages，仓库 chopper711/tokling），电脑端小助手从这里下载；和 iOS 的 Links.helperDownload 一致 */
+internal const val HELPER_DOWNLOAD_URL = "https://chopper711.github.io/tokling/"
 
 /** 把小助手下载链接用系统分享发出去（发到微信、邮件等，在电脑上打开），跟 iOS 的「把下载链接发到电脑」一样 */
 @Composable

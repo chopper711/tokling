@@ -171,7 +171,7 @@ class HttpStatusError extends Error {
 async function check(t: Target): Promise<ServiceStatus> {
   const now = new Date();
   try {
-    const r = await fetch(t.api, { signal: AbortSignal.timeout(12_000), headers: { Accept: "application/json", "User-Agent": "TokenPet" } });
+    const r = await fetch(t.api, { signal: AbortSignal.timeout(12_000), headers: { Accept: "application/json", "User-Agent": "Tokling" } });
     if (!r.ok) throw new HttpStatusError(r.status);
     const j = await r.json();
     return t.kind === "google" ? parseGoogle(t, j, now) : parseStatuspage(t, j, now);

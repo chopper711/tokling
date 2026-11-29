@@ -40,9 +40,9 @@ enum ChatProjects {
     /// 一个项目都没有时说什么。picker：小助手按工具分了，就说清楚是这个工具没用过
     static func emptyText(tool: String, picker: Bool) -> String {
         guard picker else {
-            return String(localized: "电脑上还没有能用的项目。在电脑的 TokenPet 面板里点「遥控 → 添加文件夹」，或者先在电脑上用一次 Claude Code / Codex。")
+            return String(localized: "电脑上还没有能用的项目。在电脑的 Tokling 面板里点「遥控 → 添加文件夹」，或者先在电脑上用一次 Claude Code / Codex。")
         }
-        return String(localized: "电脑上还没用 \(ChatText.toolName(tool)) 干过活。先在电脑上用一次，或者在电脑的 TokenPet 面板里「遥控 → 添加文件夹」。")
+        return String(localized: "电脑上还没用 \(ChatText.toolName(tool)) 干过活。先在电脑上用一次，或者在电脑的 Tokling 面板里「遥控 → 添加文件夹」。")
     }
 }
 

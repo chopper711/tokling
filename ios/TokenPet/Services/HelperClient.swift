@@ -32,7 +32,7 @@ enum ConnectionIssue: Equatable {
     case pairingLost // 电脑不认这部手机了（401）
     case helperError // 电脑上的小助手出错（返回 500 之类）
     case helperTooOld // 电脑上的小助手太旧
-    case phoneTooOld // 手机上的 TokenPet 太旧
+    case phoneTooOld // 手机上的 Tokling 太旧
 
     /// 主屏状态行用的短句，一行放得下
     var short: String {
@@ -52,7 +52,7 @@ enum ConnectionIssue: Equatable {
         case .pairingLost: return String(localized: "这台电脑不认这部手机了（可能在电脑面板里点了「断开」）")
         case .helperError: return String(localized: "电脑上的小助手出错了，在电脑上退出小助手再重新打开")
         case .helperTooOld: return String(localized: "电脑上的小助手太旧了，需要更新")
-        case .phoneTooOld: return String(localized: "手机上的 TokenPet 需要更新，到 App Store 更新")
+        case .phoneTooOld: return String(localized: "手机上的 Tokling 需要更新，到 App Store 更新")
         }
     }
 
@@ -92,7 +92,7 @@ final class HelperClient: ObservableObject {
     @Published var lastError: String?
     /// 已配对但用不了时的原因；连上了就清掉
     @Published private(set) var issue: ConnectionIssue?
-    /// 手机没给 TokenPet「本地网络」权限：局域网里什么都找不到
+    /// 手机没给 Tokling「本地网络」权限：局域网里什么都找不到
     @Published private(set) var localNetworkDenied = false
     /// 正在等确认的那台电脑是什么系统（"mac" / "win" / "other"），旧版小助手不告诉就是 nil
     @Published private(set) var pairingPlatform: String?
@@ -172,7 +172,7 @@ final class HelperClient: ObservableObject {
             let hosts: [FoundHost] = results.compactMap { r in
                 guard case let .service(name, _, _, _) = r.endpoint else { return nil }
                 var id = name
-                var display = name.replacingOccurrences(of: "TokenPet ", with: "")
+                var display = name.replacingOccurrences(of: #"^(Tokling|TokenPet) "#, with: "", options: .regularExpression) // 老版本小助手的服务名前缀是 TokenPet
                 if case let .bonjour(txt) = r.metadata {
                     if let v = txt["id"] { id = v }
                     if let v = txt["name"] { display = v }
@@ -198,7 +198,7 @@ final class HelperClient: ObservableObject {
             if Self.isPolicyDenied(err) {
                 localNetworkDenied = true
             } else if case .failed = st {
-                lastError = String(localized: "在局域网里找电脑时出错了。退出 TokenPet 再打开试试")
+                lastError = String(localized: "在局域网里找电脑时出错了。退出 Tokling 再打开试试")
                 browser?.cancel()
                 browser = nil
             }
@@ -356,7 +356,7 @@ final class HelperClient: ObservableObject {
         localNetworkDenied ? Self.localNetworkText : ConnectionIssue.unreachable.message
     }
 
-    static let localNetworkText = String(localized: "TokenPet 没有「本地网络」权限，找不到电脑")
+    static let localNetworkText = String(localized: "Tokling 没有「本地网络」权限，找不到电脑")
     static let badAddressText = String(localized: "地址只填数字和点，比如 192.168.1.18")
 
     /// 电脑确认框上那个同意按钮叫什么：Windows 是「是」，Mac 是「允许」
@@ -474,7 +474,7 @@ final class HelperClient: ObservableObject {
         if let d = try? JSONEncoder().encode(p) { defaults.set(d, forKey: Self.pairedKey) }
     }
 
-    /// 这台手机上 TokenPet 的固定编号：重复配对同一台电脑时，电脑靠它认出是同一台手机，替换旧记录而不是再加一条
+    /// 这台手机上 Tokling 的固定编号：重复配对同一台电脑时，电脑靠它认出是同一台手机，替换旧记录而不是再加一条
     private static var installId: String {
         let key = "pair.installId"
         if let v = UserDefaults.standard.string(forKey: key), !v.isEmpty { return v }
@@ -696,7 +696,7 @@ final class HelperClient: ObservableObject {
 // MARK: - 钥匙串
 
 enum Keychain {
-    private static let service = "com.tokenpet.app.host-token"
+    private static let service = "com.tokling.ios.host-token"
 
     /// 钥匙串写不进去时（比如没签名的模拟器包）退回 UserDefaults，免得配对后令牌丢失
     private static func fallbackKey(_ account: String) -> String { "tokenpet.token.\(account)" }

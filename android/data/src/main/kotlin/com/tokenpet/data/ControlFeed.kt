@@ -335,7 +335,7 @@ class ControlFeed(val control: ControlClient) : ControlStore() {
             return control.request("GET", "$BASE/projects", query = query).value("projects")
         }
         val names = when (tool) {
-            "claude" -> listOf("my-app", "token-pet", "blog")
+            "claude" -> listOf("my-app", "tokling", "blog")
             "codex" -> listOf("my-app", "video-studio")
             else -> listOf("my-app")
         }
@@ -365,7 +365,7 @@ class ControlFeed(val control: ControlClient) : ControlStore() {
         }
         val titles = when (projectId) {
             "demo-my-app" -> if (tool == "claude") listOf(localized(R.string.control_feed_replace_the_home_loading_animation_with_skeleton), localized(R.string.control_feed_retry_automatically_when_the_login_api_fails), localized(R.string.control_feed_upgrade_to_react_19)) else listOf(localized(R.string.control_feed_add_unit_tests_for_the_settings_page), localized(R.string.control_feed_use_yyyy_mm_dd_for_all_dates))
-            "demo-token-pet" -> listOf(localized(R.string.control_feed_add_live_page_and_timeline_on_the), localized(R.string.control_feed_add_a_quota_ring_to_the_watch))
+            "demo-tokling" -> listOf(localized(R.string.control_feed_add_live_page_and_timeline_on_the), localized(R.string.control_feed_add_a_quota_ring_to_the_watch))
             "demo-video-studio" -> listOf(localized(R.string.control_feed_fix_neon_caption_wrapping), localized(R.string.control_feed_add_a_progress_bar_to_export))
             "demo-blog" -> listOf(localized(R.string.control_feed_write_a_new_weekly_report_template), localized(R.string.control_feed_add_full_text_to_the_rss_feed))
             else -> listOf(localized(R.string.control_feed_tidy_up_the_scripts_folder))

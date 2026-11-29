@@ -11,7 +11,9 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -26,16 +28,19 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.tokenpet.core.PetStyle
 import com.tokenpet.core.Theme
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.hypot
 import kotlin.math.max
 
-/** 按帧推进宠物的脑子，返回最新一帧。fps 是上限，屏幕刷新更快时跳帧 */
+/** 按帧推进宠物的脑子，返回最新一帧。fps 是上限，屏幕刷新更快时跳帧；paused 时停在最后一帧，不再重画 */
 @Composable
-private fun rememberPetFrame(brain: PetBrain, fps: Double, beforeStep: (() -> Unit)? = null): State<PetFrame?> {
+private fun rememberPetFrame(brain: PetBrain, fps: Double, paused: Boolean = false, beforeStep: (() -> Unit)? = null): State<PetFrame?> {
     val frame = remember(brain) { mutableStateOf<PetFrame?>(null) }
     val before by rememberUpdatedState(beforeStep)
-    LaunchedEffect(brain, fps) {
+    LaunchedEffect(brain, fps, paused) {
+        if (paused) return@LaunchedEffect
         // 留 4 毫秒余量，免得刚好卡在刷新间隔上被多跳一帧
         val minGap = (1e9 / fps.coerceAtLeast(1.0)).toLong() - 4_000_000L
         var last = 0L
@@ -55,7 +60,8 @@ private fun rememberPetFrame(brain: PetBrain, fps: Double, beforeStep: (() -> Un
 /**
  * 宠物画面 + 触摸识别。单击、双击、连点、长按、拖动、来回摸都在这里分辨，对应的震动由 PetBrain 触发。
  *
- * @param fps 帧率上限
+ * @param fps 平时的帧率上限；手指碰到宠物后的几秒里提到 60 帧，跟手更顺
+ * @param paused 被别的页面盖住时停下，不再重画
  * @param minimal 简洁模式：不画面罩，只剩眼睛
  * @param pure 纯净版：只画两只眼睛本身
  * @param motion 是否接陀螺仪（倾斜时往低处看，摇晃头晕）；页面不在前台时自动停
@@ -69,7 +75,8 @@ fun PetView(
     style: PetStyle,
     accessory: Accessory = Accessory.None,
     modifier: Modifier = Modifier,
-    fps: Double = 60.0,
+    fps: Double = 30.0,
+    paused: Boolean = false,
     minimal: Boolean = false,
     pure: Boolean = false,
     motion: Boolean = true,
@@ -98,7 +105,12 @@ fun PetView(
         }
     }
 
-    val frame by rememberPetFrame(brain, fps) { if (sensor.isRunning) brain.tilt = sensor.tilt }
+    // 正在摸、或者刚摸完 4 秒（宠物的反应还在播）：跑 60 帧
+    var touchBoost by remember { mutableStateOf(false) }
+    var boostJob by remember { mutableStateOf<Job?>(null) }
+    val boostScope = rememberCoroutineScope()
+    val liveFps = if (touchBoost && fps >= 30.0) 60.0 else fps
+    val frame by rememberPetFrame(brain, liveFps, paused) { if (sensor.isRunning) brain.tilt = sensor.tilt }
     val currentMinimal by rememberUpdatedState(minimal)
     val currentOnTouch by rememberUpdatedState(onTouch)
     val currentOnTwoFingerTap by rememberUpdatedState(onTwoFingerTap)
@@ -134,12 +146,16 @@ fun PetView(
                 starts[primary] = downPoint
 
                 currentOnTouch?.invoke()
+                boostJob?.cancel()
+                touchBoost = true
                 brain.touchDown(norm(downPoint))
                 down.consume()
 
                 fun finish() {
                     if (ended) return
                     ended = true
+                    boostJob?.cancel()
+                    boostJob = boostScope.launch { delay(4_000); touchBoost = false }
                     // 两指点的时候第一根手指也会走到这里：当成拖动收尾，不触发单击的反应
                     brain.touchUp(isDrag || twoFinger, isLongPress && !twoFinger)
                 }

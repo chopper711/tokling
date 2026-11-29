@@ -25,7 +25,7 @@ export interface PairedDevice {
   token: string;
   name: string;
   pairedAt: string;
-  /** 手机上 TokenPet 的固定编号，重复配对时靠它认出是同一台；老版本 App 配的没有 */
+  /** 手机上 Tokling 的固定编号，重复配对时靠它认出是同一台；老版本 App 配的没有 */
   installId?: string;
   /** 最近一次来取数据的时间，面板上显示“多久前在用” */
   lastSeenAt?: string;

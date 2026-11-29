@@ -128,7 +128,7 @@ final class ControlClient: ObservableObject {
         // 两个工具各有自己用过的项目；scripts 是电脑面板里手动加的，两边都列
         return [
             ControlProject(id: "demo-my-app", name: "my-app", lastUsedAt: ago(180), tools: ["claude", "codex"]),
-            ControlProject(id: "demo-token-pet", name: "token-pet", lastUsedAt: ago(1500), tools: ["claude"]),
+            ControlProject(id: "demo-tokling", name: "tokling", lastUsedAt: ago(1500), tools: ["claude"]),
             ControlProject(id: "demo-video-studio", name: "video-studio", lastUsedAt: ago(3 * 3600), tools: ["codex"]),
             ControlProject(id: "demo-blog", name: "blog", lastUsedAt: ago(2 * 86400), tools: ["claude"]),
             ControlProject(id: "demo-scripts", name: "scripts", lastUsedAt: nil, tools: [], manual: true),
@@ -329,7 +329,7 @@ final class ControlClient: ObservableObject {
         do {
             secret = try ControlCrypto.derive(myPriv: kp.priv, helperPub: helperPub, phonePub: kp.pub)
         } catch {
-            lastError = String(localized: "电脑回的数据手机看不懂，这次没开成。把电脑上的 TokenPet 更新到最新版再试。")
+            lastError = String(localized: "电脑回的数据手机看不懂，这次没开成。把电脑上的 Tokling 更新到最新版再试。")
             return
         }
         if Task.isCancelled { return }
@@ -409,7 +409,7 @@ final class ControlClient: ObservableObject {
         case "lost":
             return String(localized: "等确认时和电脑断开了，这次没开成。确认电脑开着、和手机连着同一个 Wi-Fi，再点\(btn)。")
         case "offline":
-            return String(localized: "连不上电脑。确认电脑开着、TokenPet 在运行、和手机连着同一个 Wi-Fi，再点\(btn)。")
+            return String(localized: "连不上电脑。确认电脑开着、Tokling 在运行、和手机连着同一个 Wi-Fi，再点\(btn)。")
         default:
             return String(localized: "电脑上的确认框一直没人点，已经作废了。等一分钟再点\(btn)，然后马上去电脑上点「允许」。")
         }
@@ -426,7 +426,7 @@ final class ControlClient: ObservableObject {
         case "unpaired":
             return nil   // apply 里已经写了配对失效的话，页面也会换成"重新连接电脑"
         case "badRequest":
-            return String(localized: "电脑没听懂这次申请，可能是电脑上的 TokenPet 版本和手机对不上。两边都更新到最新版再试。")
+            return String(localized: "电脑没听懂这次申请，可能是电脑上的 Tokling 版本和手机对不上。两边都更新到最新版再试。")
         default:
             let m = message.trimmingCharacters(in: CharacterSet(charactersIn: "。！，, "))
             if m.isEmpty { return String(localized: "这次没开成，过一会儿再点\(btn)。") }
@@ -723,7 +723,7 @@ final class ControlClient: ObservableObject {
                     let out = try ControlCrypto.open(env, key: key, dir: .res, method: method, path: path)
                     return try JSONDecoder().decode(T.self, from: out)
                 } catch {
-                    throw ControlError(code: nil, message: String(localized: "手机看不懂电脑的回复，可能是电脑上的 TokenPet 版本和手机对不上。两边都更新到最新版再试。"), status: http.statusCode)
+                    throw ControlError(code: nil, message: String(localized: "手机看不懂电脑的回复，可能是电脑上的 Tokling 版本和手机对不上。两边都更新到最新版再试。"), status: http.statusCode)
                 }
             }
             let e = ControlError.parse(status: http.statusCode, data: data)

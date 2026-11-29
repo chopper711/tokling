@@ -54,7 +54,7 @@ final class HelperRunner: ObservableObject {
             try? h.close()
         }
         if tail.contains("EADDRINUSE") || tail.contains("Is port") {
-            return String(localized: "端口 \(port) 被别的程序占着。可能已经开着另一个 TokenPet 小助手（比如以前用命令行装的），先退出那个，再点「重试」。")
+            return String(localized: "端口 \(port) 被别的程序占着。可能已经开着另一个 Tokling 小助手（比如以前用命令行装的），先退出那个，再点「重试」。")
         }
         return fallback + String(localized: "可以先点「重试」；还不行的话点「打开日志文件夹」，把里面的 helper.log 发给开发者。")
     }

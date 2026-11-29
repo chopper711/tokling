@@ -214,7 +214,7 @@ export function makeCodexDriver(deps: {
           void answer(id, { tool: "apply_patch", kind: "edit", title: tr("要改文件", "Wants to edit files"), detail: clip(detail), canAllowForSession: true });
         } else {
           // 不回的话那一轮会一直挂着
-          write({ id, error: { code: -32601, message: "TokenPet 不支持这个请求" } }); // i18n-ok 回给 Codex 的，不给人看
+          write({ id, error: { code: -32601, message: "Tokling 不支持这个请求" } }); // i18n-ok 回给 Codex 的，不给人看
         }
       };
 
@@ -268,7 +268,7 @@ export function makeCodexDriver(deps: {
         pipe.onLine(onLine);
         pipe.onExit(onExit);
         const sandbox = { approvalPolicy: approvalPolicyOf(opts.mode), sandbox: "workspace-write" };
-        call("initialize", { clientInfo: { name: "tokenpet", title: "TokenPet", version: VERSION }, capabilities: null }, (m) => {
+        call("initialize", { clientInfo: { name: "tokenpet", title: "Tokling", version: VERSION }, capabilities: null }, (m) => {
           if (dead) return;
           if (m.error) return failStart(errText(m));
           write({ method: "initialized" });
@@ -544,7 +544,7 @@ export async function codexCall(
       if (!m || typeof m !== "object") return;
       // 服务端发来的请求（不该有）一律回不支持，免得它挂着
       if ((typeof m.id === "number" || typeof m.id === "string") && typeof m.method === "string") {
-        write({ id: m.id, error: { code: -32601, message: "TokenPet 不支持这个请求" } }); // i18n-ok 回给 Codex 的
+        write({ id: m.id, error: { code: -32601, message: "Tokling 不支持这个请求" } }); // i18n-ok 回给 Codex 的
         return;
       }
       if (m.id === 0) {
@@ -562,7 +562,7 @@ export async function codexCall(
       next();
     });
     pipe.onExit((reason) => finish(new Error(looksLikeAuth(reason) ? LOGIN_HINT() : tr(`Codex 退出了：${reason}`, `Codex exited: ${reason}`))));
-    write({ id: 0, method: "initialize", params: { clientInfo: { name: "tokenpet", title: "TokenPet", version: VERSION }, capabilities: null } });
+    write({ id: 0, method: "initialize", params: { clientInfo: { name: "tokenpet", title: "Tokling", version: VERSION }, capabilities: null } });
   });
 }
 

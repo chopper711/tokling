@@ -55,7 +55,7 @@ enum PCHistoryFlow {
         switch mode {
         case .needGrant: String(localized: "开通遥控后能在这里看到对话内容")
         case .needFull: String(localized: "遥控升级为「可以对话」后能在这里看到对话内容")
-        case .oldHelper: String(localized: "电脑上的 TokenPet 更新到新版后能在这里看到对话内容")
+        case .oldHelper: String(localized: "电脑上的 Tokling 更新到新版后能在这里看到对话内容")
         case .hidden, .show: nil
         }
     }

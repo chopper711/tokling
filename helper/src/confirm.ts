@@ -38,7 +38,7 @@ async function ask(msg: string, winMsg: string, defaultAllow: boolean, timeoutSe
       "osascript",
       [
         "-e", "on run argv",
-        "-e", `display dialog (item 1 of argv) with title "TokenPet" buttons {"${deny}", "${allow}"} default button "${defaultAllow ? allow : deny}" cancel button "${deny}" with icon caution giving up after ${timeoutSec}`,
+        "-e", `display dialog (item 1 of argv) with title "Tokling" buttons {"${deny}", "${allow}"} default button "${defaultAllow ? allow : deny}" cancel button "${deny}" with icon caution giving up after ${timeoutSec}`,
         "-e", "end run",
         "--", msg,
       ],
@@ -52,7 +52,7 @@ async function ask(msg: string, winMsg: string, defaultAllow: boolean, timeoutSe
     // 消息通过环境变量传进去，同样不拼进脚本
     const script =
       "Add-Type -AssemblyName PresentationFramework;" +
-      `$r=[System.Windows.MessageBox]::Show($env:TOKENPET_MSG,'TokenPet','YesNo','Question','${defaultAllow ? "Yes" : "No"}');` +
+      `$r=[System.Windows.MessageBox]::Show($env:TOKENPET_MSG,'Tokling','YesNo','Question','${defaultAllow ? "Yes" : "No"}');` +
       "Write-Output $r";
     const out = await new Promise<string>((resolve) => {
       let o = "";
@@ -113,7 +113,7 @@ export async function askToControl(
           )
         : "") +
       (enables ? tr("\n点允许会同时打开这台电脑的遥控。\n", "\nAllowing also turns on Remote Control on this computer.\n") : "") +
-      tr("\n随时可以在 TokenPet 面板里收回。", "\nYou can revoke this anytime in the TokenPet panel.");
+      tr("\n随时可以在 Tokling 面板里收回。", "\nYou can revoke this anytime in the Tokling panel.");
     return ask(msg, msg, false, timeoutSec);
   });
 }

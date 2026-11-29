@@ -268,6 +268,6 @@ struct ControlError: Error, Equatable, LocalizedError {
     }
 
     private static func fallback(_ status: Int) -> String {
-        status == 404 ? String(localized: "电脑上的 TokenPet 版本太旧，先在电脑上更新到最新版") : String(localized: "电脑那边出了点问题（\(status)），过一会儿再试")
+        status == 404 ? String(localized: "电脑上的 Tokling 版本太旧，先在电脑上更新到最新版") : String(localized: "电脑那边出了点问题（\(status)），过一会儿再试")
     }
 }

@@ -13,7 +13,7 @@ settings:
     SWIFT_EMIT_LOC_STRINGS: YES
     SWIFT_VERSION: "5.10"
     MARKETING_VERSION: "1.0"
-    CURRENT_PROJECT_VERSION: "2"
+    CURRENT_PROJECT_VERSION: "2" # 每次上传 App Store 都要加 1
     DEVELOPMENT_TEAM: 9KA8KB3YAM
     CODE_SIGN_STYLE: Automatic
 # 本地商品配置：从 Xcode 运行时内购走这份，不联网、不用开发者账号
@@ -58,7 +58,7 @@ targets:
       - target: TokenPet
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.tokenpet.ios.tests
+        PRODUCT_BUNDLE_IDENTIFIER: com.tokling.ios.tests
         GENERATE_INFOPLIST_FILE: YES
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/TokenPet.app/TokenPet
         BUNDLE_LOADER: $(TEST_HOST)
@@ -76,17 +76,19 @@ targets:
       path: TokenPet/TokenPet.entitlements
       properties:
         com.apple.security.application-groups:
-          - group.com.tokenpet.app.shared
+          - group.com.tokling.ios
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.tokenpet.ios
+        PRODUCT_BUNDLE_IDENTIFIER: com.tokling.ios
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     info:
       path: TokenPet/Resources/Info.plist
       properties:
-        CFBundleDisplayName: TokenPet
+        CFBundleShortVersionString: $(MARKETING_VERSION) # 版本号只改顶上的 settings
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDisplayName: Tokling
         CFBundleDevelopmentRegion: en
         UILaunchScreen: {}
         UIStatusBarHidden: true
@@ -95,7 +97,7 @@ targets:
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
           - UIInterfaceOrientationPortrait
-        NSLocalNetworkUsageDescription: 在局域网里寻找运行 TokenPet 小助手的电脑，读取 AI 用量。
+        NSLocalNetworkUsageDescription: 在局域网里寻找运行 Tokling 小助手的电脑，读取 AI 用量。
         ITSAppUsesNonExemptEncryption: false # 只用系统提供的标准加密保护传输，属豁免；上传时不用再答出口合规
         NSBonjourServices:
           - _tokenpet._tcp
@@ -125,19 +127,21 @@ targets:
       path: TokenPetWatch/TokenPetWatch.entitlements
       properties:
         com.apple.security.application-groups:
-          - group.com.tokenpet.app.shared
+          - group.com.tokling.ios
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.tokenpet.ios.watchkitapp
+        PRODUCT_BUNDLE_IDENTIFIER: com.tokling.ios.watchkitapp
         GENERATE_INFOPLIST_FILE: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     info:
       path: TokenPetWatch/Info.plist
       properties:
-        CFBundleDisplayName: TokenPet
+        CFBundleShortVersionString: $(MARKETING_VERSION) # 版本号只改顶上的 settings
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDisplayName: Tokling
         CFBundleDevelopmentRegion: en
         WKApplication: true
-        WKCompanionAppBundleIdentifier: com.tokenpet.ios
+        WKCompanionAppBundleIdentifier: com.tokling.ios
 
   TokenPetWatchWidget:
     type: app-extension
@@ -154,15 +158,17 @@ targets:
       path: TokenPetWatchWidget/TokenPetWatchWidget.entitlements
       properties:
         com.apple.security.application-groups:
-          - group.com.tokenpet.app.shared
+          - group.com.tokling.ios
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.tokenpet.ios.watchkitapp.complications
+        PRODUCT_BUNDLE_IDENTIFIER: com.tokling.ios.watchkitapp.complications
         GENERATE_INFOPLIST_FILE: NO
     info:
       path: TokenPetWatchWidget/Info.plist
       properties:
-        CFBundleDisplayName: TokenPet 额度
+        CFBundleShortVersionString: $(MARKETING_VERSION) # 版本号只改顶上的 settings
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDisplayName: Tokling 额度
         CFBundleDevelopmentRegion: en
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
@@ -180,15 +186,17 @@ targets:
       path: TokenPetWidgets/TokenPetWidgets.entitlements
       properties:
         com.apple.security.application-groups:
-          - group.com.tokenpet.app.shared
+          - group.com.tokling.ios
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.tokenpet.ios.widgets
+        PRODUCT_BUNDLE_IDENTIFIER: com.tokling.ios.widgets
         GENERATE_INFOPLIST_FILE: NO
     info:
       path: TokenPetWidgets/Info.plist
       properties:
-        CFBundleDisplayName: TokenPet 小组件
+        CFBundleShortVersionString: $(MARKETING_VERSION) # 版本号只改顶上的 settings
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDisplayName: Tokling 小组件
         CFBundleDevelopmentRegion: en
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension

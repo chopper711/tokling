@@ -4,7 +4,7 @@ import Foundation
 
 /// 灵动岛 + 锁屏实时卡片。
 /// 只在应用开着时本地更新（不走苹果推送，不需要服务器）。应用切到后台很快就被挂起，
-/// 所以 staleDate 只给 3 分钟：过期后卡片提示"打开 TokenPet 继续盯着"。应用开着时每分钟续一次。
+/// 所以 staleDate 只给 3 分钟：过期后卡片提示"打开 Tokling 继续盯着"。应用开着时每分钟续一次。
 ///
 /// 两路数据各管各的字段：`update(_:style:themeId:)` 管额度，`updateSessions(...)` 管 AI 会话，
 /// 这里各存一份，推出去前合成一张。
@@ -17,7 +17,7 @@ final class PetLiveActivity {
     static let staleAfter: TimeInterval = 3 * 60
 
     var enabled: Bool { UserDefaults.standard.object(forKey: Self.enabledKey) as? Bool ?? true }
-    /// 系统设置里有没有允许 TokenPet 的实时活动
+    /// 系统设置里有没有允许 Tokling 的实时活动
     static var systemEnabled: Bool { ActivityAuthorizationInfo().areActivitiesEnabled }
 
     private var current: Activity<PetActivityAttributes>? { Activity<PetActivityAttributes>.activities.first }
@@ -213,9 +213,9 @@ final class PetLiveActivity {
         let now = Date()
         let iso = ISO8601DateFormatter()
         var lead: AISession? = AISession(
-            key: "claude:demo-live", tool: "claude", entry: "terminal", project: "token-pet", title: nil, branch: "main",
+            key: "claude:demo-live", tool: "claude", entry: "terminal", project: "tokling", title: nil, branch: "main",
             model: "claude-opus-5-5", state: "working", phase: "tool", need: nil, confidence: "high", source: "log",
-            action: SessionAction(kind: "shell", name: "Bash", summary: "xcodebuild -scheme TokenPet build", startedAt: iso.string(from: now)),
+            action: SessionAction(kind: "shell", name: "Bash", summary: "xcodebuild -scheme Tokling build", startedAt: iso.string(from: now)),
             turn: SessionTurn(startedAt: iso.string(from: now.addingTimeInterval(-192)), tokens: 4.8e4, costUSD: 0.4, toolCalls: 12, subagents: 0, queued: 0),
             last: nil, contextPercent: 34, updatedAt: iso.string(from: now), acked: nil)
         var running = 2, waiting = 0
@@ -239,7 +239,7 @@ final class PetLiveActivity {
     /// 手机亮着屏、应用在前台时，苹果没写清楚提醒会不会送到手表，只能真机试。
     /// 返回 nil 表示已排上，返回字符串是失败原因
     func testAlert(_ s: Snapshot, style: String, themeId: String, after secs: Double) -> String? {
-        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return String(localized: "系统里关掉了实时活动：设置 → TokenPet → 实时活动") }
+        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return String(localized: "系统里关掉了实时活动：设置 → Tokling → 实时活动") }
         if current == nil {
             let content = ActivityContent(state: PetActivityAttributes.ContentState(snapshot: s), staleDate: Date().addingTimeInterval(Self.staleAfter))
             do {

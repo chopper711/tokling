@@ -15,17 +15,13 @@
 - 首发不买代码签名证书：用户第一次打开会看到 SmartScreen，手机端和 README 已写了「更多信息 → 仍要运行」。
 
 ### 3. 下载地址和自动更新
-- 公开仓库 `chopper711/tokenpet`（MIT 开源）：`main` 放代码快照，`gh-pages` 放官网和安装包。仓库 Settings → Pages 的来源选 `gh-pages` 分支、根目录。
-- 官网 https://chopper711.github.io/tokenpet/ ，源文件在 `website/`；隐私政策 `privacy.html`、帮助 `support.html`；自动更新读 `helper/latest.json`。
+- 公开仓库 `chopper711/tokling`（MIT 开源）：`main` 放代码快照，`gh-pages` 放官网，安装包放 Releases。仓库 Settings → Pages 的来源选 `gh-pages` 分支、根目录。
+- 官网 https://chopper711.github.io/tokling/ ，源文件在 `website/`；隐私政策 `privacy.html`、帮助 `support.html`；自动更新读 `helper/latest.json`。
 - 这些地址已写进：iOS `Links.helperDownload`（GuideViews.swift）、小助手 `DEFAULT_UPDATE_URL`（helper/src/update.ts）、安卓 `HELPER_DOWNLOAD_URL`（feature-settings 的 InstallGuide.kt）。
 
 ### 4. App Store Connect
-- 新建 App：包名 `com.tokenpet.ios`，主语言英语，加简体中文本地化；首发地区不选中国大陆。
-- 内购：非消耗型 `com.tokenpet.app.skins`「外观全解锁 / Unlock All Looks」，定价（设计稿是 $4.99）。
-- 隐私政策网址、技术支持网址（GitHub Pages）。
-- App 隐私问卷：数据只在用户自己的手机和电脑之间走局域网，不收集。
-- 出口合规：遥控通道用了加密（标准算法，选“仅使用豁免的加密”还是要申报，提交时按问卷回答）。
-- 审核备注：审核员没有装小助手的电脑，说明“未配对时是演示模式，能看到全部功能（包括遥控对话的演示）”。
+- 一步步怎么做见 `docs/appstore-guide.md`，要填的文字见 `docs/appstore.md`。
+- 应用对外名字是 Tokling（2026-11-29 从 TokenPet 改名）；套装 ID、App Group、仓库地址、`~/.tokenpet`、Bonjour 服务类型这些内部编号沿用 tokenpet，不改。
 
 ### 5. 安卓
 - 首发不上 Google Play，随开源代码发布，用户自己从源码编译。
@@ -43,6 +39,6 @@
 ## 每次发版
 1. 版本号：`helper/package.json`（电脑端）、`ios/project.yml` 的 MARKETING_VERSION / CURRENT_PROJECT_VERSION、安卓 `versionName` / `versionCode`。
 2. 测试：`cd helper && bun test`；iOS 测试；`cd android && ./gradlew testDebugUnitTest`。
-3. `desktop/build.sh` 打包 → 把 dmg / zip 拷进 `website/downloads/` → 改 `website/helper/latest.json` 和 `website/config.js` 的版本号 → `scripts/publish.sh site`。
+3. `desktop/build.sh` 打包、`cd android && ./gradlew :app:assembleRelease` 打安卓签名包 → 把 dmg / zip / apk（改名 `Tokling-Android-版本.apk`）拷进 `website/downloads/`（只在本机，不进 git）→ `scripts/publish.sh release` 传到 GitHub Releases（标签 `v小助手版本`）→ 改 `website/config.js` 和 `website/helper/latest.json` 里的版本号和下载地址 → `scripts/publish.sh site`。先传 Release 再发网站，不然网站上的下载链接会先坏一会儿。
 4. 提交后 `scripts/publish.sh code "版本说明"` 更新公开代码。
 5. iOS：Xcode Archive → 上传 → TestFlight 真机走一遍 → 提交审核。

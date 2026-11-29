@@ -38,7 +38,7 @@ struct SettingsView: View {
     @AppStorage("accessory") private var accessoryRaw = Accessory.none.rawValue
     @ObservedObject private var store = Store.shared
     @State private var showPaywall = false
-    /// 系统里关了 TokenPet 的通知
+    /// 系统里关了 Tokling 的通知
     @State private var notificationsDenied = false
     /// 系统里允许实时活动（灵动岛）
     @State private var activitiesEnabled = true
@@ -98,7 +98,7 @@ struct SettingsView: View {
                                 Label(issue.message, systemImage: "exclamationmark.triangle.fill")
                                     .font(.subheadline.weight(.semibold)).foregroundStyle(.orange)
                                 if issue == .helperTooOld {
-                                    HelperDownloadBlock(fallback: String(localized: "在电脑上重新安装最新版的 TokenPet 小助手。"))
+                                    HelperDownloadBlock(fallback: String(localized: "在电脑上重新安装最新版的 Tokling 小助手。"))
                                 }
                             }
                             .padding(.vertical, 2)
@@ -272,7 +272,7 @@ struct SettingsView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             Label("通知被关掉了，下面这些提醒都发不出来", systemImage: "bell.slash.fill")
                                 .font(.subheadline.weight(.semibold)).foregroundStyle(.orange)
-                            Text("设置 → TokenPet → 通知 → 打开「允许通知」").font(.footnote).foregroundStyle(.secondary)
+                            Text("设置 → Tokling → 通知 → 打开「允许通知」").font(.footnote).foregroundStyle(.secondary)
                         }
                         Button("去打开") { openAppSettings(notifications: true) }.fontWeight(.semibold)
                     }
@@ -311,7 +311,7 @@ struct SettingsView: View {
                         }
                     if liveActivity && !activitiesEnabled {
                         HStack {
-                            Text("系统里关掉了实时活动：设置 → TokenPet → 实时活动").font(.footnote).foregroundStyle(.orange)
+                            Text("系统里关掉了实时活动：设置 → Tokling → 实时活动").font(.footnote).foregroundStyle(.orange)
                             Spacer()
                             Button("去打开") { openAppSettings() }.font(.footnote.weight(.semibold)).buttonStyle(.borderless)
                         }
@@ -319,7 +319,7 @@ struct SettingsView: View {
                 } header: {
                     Text("提醒")
                 } footer: {
-                    Text("提醒都由手机自己定时发出，不经过任何服务器；连着 Apple Watch 时手表也会响。档位提醒同一轮额度里每档只说一次，一个都不选就是关掉。实时卡片只在 TokenPet 开着时更新。")
+                    Text("提醒都由手机自己定时发出，不经过任何服务器；连着 Apple Watch 时手表也会响。档位提醒同一轮额度里每档只说一次，一个都不选就是关掉。实时卡片只在 Tokling 开着时更新。")
                 }
                 .onChange(of: remindReset) { _, _ in rescheduleReminders() }
                 .onChange(of: remindLeftover) { _, _ in rescheduleReminders() }
@@ -330,18 +330,18 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("① 打开「快捷指令」→ 底部「自动化」→ 右上角 +")
                         Text("② 选「充电器」→ 勾「已连接」→ 选「立即运行」")
-                        Text("③ 新建空白自动化 → 添加操作「打开 App」→ 选 TokenPet")
+                        Text("③ 新建空白自动化 → 添加操作「打开 App」→ 选 Tokling")
                     }
                     .font(.callout)
                     Button("打开快捷指令") {
                         if let u = URL(string: "shortcuts://") { UIApplication.shared.open(u) }
                     }
-                    Text("也可以加 TokenPet 自带的「打开挂机屏」操作，直接进简洁模式。")
+                    Text("也可以加 Tokling 自带的「打开挂机屏」操作，直接进简洁模式。")
                         .font(.footnote).foregroundStyle(.secondary)
                 } header: {
                     Text("放上充电座自动打开")
                 } footer: {
-                    Text("苹果不允许应用自己在充电时启动，用快捷指令的自动化补上。手机横放充电、锁着屏时，系统会进入待机显示（StandBy），这时可以在小组件堆栈里加 TokenPet 小组件。")
+                    Text("苹果不允许应用自己在充电时启动，用快捷指令的自动化补上。手机横放充电、锁着屏时，系统会进入待机显示（StandBy），这时可以在小组件堆栈里加 Tokling 小组件。")
                 }
 
                 Section {
@@ -364,7 +364,7 @@ struct SettingsView: View {
 
                 Section {
                     Toggle("23 点到 7 点自动调暗", isOn: $nightDim)
-                    Toggle("省电（30 帧）", isOn: $lowPower)
+                    Toggle("省电（24 帧）", isOn: $lowPower)
                 } header: {
                     Text("常亮")
                 } footer: {
@@ -521,7 +521,7 @@ struct PairingView: View {
                 Section {
                     VStack(alignment: .leading, spacing: 6) {
                         Label(HelperClient.localNetworkText, systemImage: "wifi.exclamationmark").font(.headline).foregroundStyle(.orange)
-                        Text("设置 → TokenPet → 打开「本地网络」，打开后回到这里会自己接着找。").font(.footnote).foregroundStyle(.secondary)
+                        Text("设置 → Tokling → 打开「本地网络」，打开后回到这里会自己接着找。").font(.footnote).foregroundStyle(.secondary)
                     }
                     Button("去打开") { openAppSettings() }.fontWeight(.semibold)
                 }
@@ -555,7 +555,7 @@ struct PairingView: View {
                 if waitingFor != nil {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("去电脑上点「\(word)」").font(.headline)
-                        Text("电脑屏幕上弹出了 TokenPet 的确认框，60 秒内有效。").font(.footnote).foregroundStyle(.secondary)
+                        Text("电脑屏幕上弹出了 Tokling 的确认框，60 秒内有效。").font(.footnote).foregroundStyle(.secondary)
                         Text("没看到确认框？可能被别的窗口挡住了，看看任务栏或者把其他窗口挪开。").font(.footnote).foregroundStyle(.secondary)
                     }
                     Button("取消", role: .cancel) { cancelRequest() }
@@ -566,7 +566,7 @@ struct PairingView: View {
             } header: {
                 Text("找到的电脑")
             } footer: {
-                Text("电脑上要先开着 TokenPet 小助手。点一下电脑，电脑上点“允许”（Windows 上是“是”）就连上了。")
+                Text("电脑上要先开着 Tokling 小助手。点一下电脑，电脑上点“允许”（Windows 上是“是”）就连上了。")
             }
 
             if slow && client.found.isEmpty && !client.localNetworkDenied {
@@ -587,7 +587,7 @@ struct PairingView: View {
                 DisclosureGroup("用配对码和地址连接", isExpanded: $showCode) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("第 1 步：拿配对码").font(.subheadline.weight(.semibold))
-                        Text("在电脑上打开 TokenPet 小助手面板（Mac 点菜单栏的 TokenPet 图标，Windows 点右下角托盘图标），点「用配对码连接」，会显示 6 位数。")
+                        Text("在电脑上打开 Tokling 小助手面板（Mac 点菜单栏的 Tokling 图标，Windows 点右下角托盘图标），点「用配对码连接」，会显示 6 位数。")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                     TextField("6 位数字", text: $code)
@@ -738,7 +738,7 @@ struct DirectKeysView: View {
                 }
             }
             Section {
-                Text("Claude Code、Codex、Antigravity 的订阅额度，以及 AI 干完活的提醒，要在电脑上装 TokenPet 小助手才能看到。")
+                Text("Claude Code、Codex、Antigravity 的订阅额度，以及 AI 干完活的提醒，要在电脑上装 Tokling 小助手才能看到。")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }

@@ -8,7 +8,7 @@ import StoreKit
 final class Store: ObservableObject {
     static let shared = Store()
 
-    static let skinsID = "com.tokenpet.app.skins"
+    static let skinsID = "com.tokling.ios.skins"
 
     /// 商品 ID → 商品（带当地价格）。空的说明还没加载到
     @Published private(set) var products: [String: Product] = [:]

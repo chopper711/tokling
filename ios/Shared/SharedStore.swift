@@ -2,7 +2,7 @@ import Foundation
 
 /// App Group 里的共享数据：手机 App、手表 App、桌面/StandBy 小组件、表盘小组件都从这里读
 enum SharedStore {
-    static let group = "group.com.tokenpet.app.shared"
+    static let group = "group.com.tokling.ios"
     static var defaults: UserDefaults { UserDefaults(suiteName: group) ?? .standard }
 
     static func save(_ data: Data, theme: String?, style: String?) {

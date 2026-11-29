@@ -237,7 +237,7 @@ final class SessionFeed: ObservableObject {
         func mk(_ key: String, state st: String, phase: String? = nil, need: String? = nil, guess: Bool = false,
                 action: (String, String)? = nil, since: Double = 0, tokens: Double = 0, last: SessionLast? = nil) -> AISession {
             let tool = key.hasPrefix("codex") ? "codex" : "claude"
-            return AISession(key: key, tool: tool, entry: "terminal", project: tool == "codex" ? "video-studio" : "token-pet",
+            return AISession(key: key, tool: tool, entry: "terminal", project: tool == "codex" ? "video-studio" : "tokling",
                              title: tool == "codex" ? String(localized: "修字幕换行") : String(localized: "补现场页"), branch: tool == "codex" ? "main" : "feat/session-phone",
                              model: tool == "codex" ? "gpt-6.1-terra" : "claude-opus-5-5",
                              state: st, phase: phase, need: need, confidence: guess ? "guess" : "high", source: guess ? "infer" : "log",
