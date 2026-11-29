@@ -1,0 +1,14 @@
+helper/node_modules/
+helper/dist/
+ios/TokenPet.xcodeproj/
+ios/build/
+.DS_Store
+xcuserdata/
+desktop/dist/
+desktop/mac/build/
+desktop/mac/TokenPetHelper.xcodeproj/
+desktop/mac/Resources/tokenpet
+site/
+website/downloads/
+.claude/worktrees/
+.superpowers/

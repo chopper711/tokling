@@ -1,0 +1,37 @@
+{
+  "sourceLanguage" : "zh-Hans",
+  "strings" : {
+    "打开${applicationName}挂机屏" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Open ${applicationName} standby screen",
+              "${applicationName} standby"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "打开${applicationName}挂机屏",
+              "${applicationName} 挂机"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "打开${applicationName}挂机屏",
+              "${applicationName} 挂机"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

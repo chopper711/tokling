@@ -1,0 +1,194 @@
+name: TokenPet
+options:
+  bundleIdPrefix: com.tokenpet
+  deploymentTarget:
+    iOS: "17.0"
+    watchOS: "10.0"
+  createIntermediateGroups: true
+  # 多语言：中文是源语言（文案本身就是 key），另有英文翻译；系统语言不是中文时落到英文（见各目标的 CFBundleDevelopmentRegion）
+  developmentLanguage: zh-Hans
+settings:
+  base:
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    SWIFT_EMIT_LOC_STRINGS: YES
+    SWIFT_VERSION: "5.10"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "2"
+    DEVELOPMENT_TEAM: 9KA8KB3YAM
+    CODE_SIGN_STYLE: Automatic
+# 本地商品配置：从 Xcode 运行时内购走这份，不联网、不用开发者账号
+fileGroups:
+  - Products.storekit
+schemes:
+  TokenPet:
+    build:
+      targets:
+        TokenPet: all
+    run:
+      config: Debug
+      storeKitConfiguration: Products.storekit
+    test:
+      config: Debug
+      # 测试里断言的是中文文案，固定用中文跑（xcodebuild 不认 language，靠启动参数）
+      language: zh-Hans
+      region: CN
+      commandLineArguments:
+        "-AppleLanguages (zh-Hans)": true
+        "-AppleLocale zh_CN": true
+      targets:
+        - TokenPetTests
+  # 真手表编译安装用（CLAUDE.md 里那条命令）：要用手表当编译目标，Xcode 才会把手表注册进描述文件
+  TokenPetWatch:
+    build:
+      targets:
+        TokenPetWatch: all
+    run:
+      config: Debug
+targets:
+  TokenPetTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: TokenPetTests
+      - path: Products.storekit
+        buildPhase: resources
+      - path: ../helper/test/fixtures/control-vectors.json
+        buildPhase: resources
+    dependencies:
+      - target: TokenPet
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tokenpet.ios.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/TokenPet.app/TokenPet
+        BUNDLE_LOADER: $(TEST_HOST)
+
+  TokenPet:
+    type: application
+    platform: iOS
+    sources:
+      - path: TokenPet
+      - path: Shared
+    dependencies:
+      - target: TokenPetWatch
+      - target: TokenPetWidgets
+    entitlements:
+      path: TokenPet/TokenPet.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.tokenpet.app.shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tokenpet.ios
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: TokenPet/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: TokenPet
+        CFBundleDevelopmentRegion: en
+        UILaunchScreen: {}
+        UIStatusBarHidden: true
+        UIViewControllerBasedStatusBarAppearance: false
+        UISupportedInterfaceOrientations: # 横竖都行，界面按窗口宽高排版（HomeLayout）
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+          - UIInterfaceOrientationPortrait
+        NSLocalNetworkUsageDescription: 在局域网里寻找运行 TokenPet 小助手的电脑，读取 AI 用量。
+        ITSAppUsesNonExemptEncryption: false # 只用系统提供的标准加密保护传输，属豁免；上传时不用再答出口合规
+        NSBonjourServices:
+          - _tokenpet._tcp
+        NSMotionUsageDescription: 让宠物感知手机的倾斜和摇晃。
+        NSPhotoLibraryAddUsageDescription: 把分享卡存到相册。
+        NSSupportsLiveActivities: true
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+
+  TokenPetWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: TokenPetWatch
+      - path: TokenPetWatchWidget/PetComplication.swift
+      - path: TokenPet/Services/Models.swift
+      - path: TokenPet/Services/DemoData.swift
+      - path: TokenPet/Services/Sessions.swift
+      - path: TokenPet/App/Theme.swift
+      - path: TokenPet/Pet/PetBrain.swift
+      - path: TokenPet/Pet/PetRenderer.swift
+      - path: TokenPet/Pet/Accessory.swift
+      - path: Shared
+    dependencies:
+      - target: TokenPetWatchWidget
+    entitlements:
+      path: TokenPetWatch/TokenPetWatch.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.tokenpet.app.shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tokenpet.ios.watchkitapp
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: TokenPetWatch/Info.plist
+      properties:
+        CFBundleDisplayName: TokenPet
+        CFBundleDevelopmentRegion: en
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: com.tokenpet.ios
+
+  TokenPetWatchWidget:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - path: TokenPetWatchWidget
+      - path: Shared
+      - path: TokenPet/Services/Models.swift
+      - path: TokenPet/Services/DemoData.swift
+      - path: TokenPet/Services/Sessions.swift
+      - path: TokenPetWatch/WatchSessions.swift
+      - path: TokenPet/App/Theme.swift
+    entitlements:
+      path: TokenPetWatchWidget/TokenPetWatchWidget.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.tokenpet.app.shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tokenpet.ios.watchkitapp.complications
+        GENERATE_INFOPLIST_FILE: NO
+    info:
+      path: TokenPetWatchWidget/Info.plist
+      properties:
+        CFBundleDisplayName: TokenPet 额度
+        CFBundleDevelopmentRegion: en
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+
+  TokenPetWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: TokenPetWidgets
+      - path: Shared
+      - path: TokenPet/Services/Models.swift
+      - path: TokenPet/Services/DemoData.swift
+      - path: TokenPet/App/Theme.swift
+    entitlements:
+      path: TokenPetWidgets/TokenPetWidgets.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.tokenpet.app.shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tokenpet.ios.widgets
+        GENERATE_INFOPLIST_FILE: NO
+    info:
+      path: TokenPetWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: TokenPet 小组件
+        CFBundleDevelopmentRegion: en
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension

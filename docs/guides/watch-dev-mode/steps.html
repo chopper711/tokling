@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { width: 1400px; background: #f4f5f7; font-family: -apple-system, "PingFang SC", sans-serif; color: #1d1d1f; padding: 56px 64px; }
+  h1 { font-size: 40px; font-weight: 700; }
+  .sub { margin-top: 10px; font-size: 19px; color: #6e6e73; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 36px; }
+  .card { background: #fff; border-radius: 20px; padding: 30px 34px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .card.wide { grid-column: 1 / -1; }
+  .card h2 { font-size: 24px; display: flex; align-items: center; gap: 10px; }
+  .card .lead { margin-top: 8px; font-size: 16px; color: #6e6e73; }
+  .tag { font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: 99px; }
+  .t-blue { background: #e8f0fe; color: #0a66d8; } .t-amber { background: #fff3e0; color: #b25e00; } .t-red { background: #fdecea; color: #c0281b; }
+  ol { list-style: none; margin-top: 20px; counter-reset: s; }
+  ol li { counter-increment: s; position: relative; padding-left: 46px; margin-top: 16px; font-size: 17px; line-height: 1.6; }
+  ol li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; font-weight: 700; color: #fff; background: #0a66d8; }
+  .amber ol li::before { background: #d97a00; }
+  ol li b { font-weight: 600; }
+  ul { margin-top: 18px; padding-left: 22px; } ul li { font-size: 17px; line-height: 1.6; margin-top: 10px; }
+  .k { background: #f0f0f3; border-radius: 6px; padding: 1px 7px; font-size: 15px; white-space: nowrap; }
+  .note { margin-top: 22px; background: #e8f0fe; border-radius: 12px; padding: 14px 18px; font-size: 16px; color: #0a4fa8; line-height: 1.6; }
+</style></head><body>
+<h1>Apple Watch 开启开发者模式</h1>
+<div class="sub">iPhone 和手表都要开启开发者模式，Xcode 才能把开发版 App 装到手表上。</div>
+<div class="grid">
+  <div class="card">
+    <h2>开启步骤 <span class="tag t-blue">按顺序</span></h2>
+    <ol>
+      <li><b>连接设备</b>：iPhone 用数据线连 Mac，解锁并按提示<b>信任此电脑</b>；手表和 iPhone 保持正常配对。</li>
+      <li><b>触发配对</b>：Xcode 菜单 <span class="k">Window → Devices and Simulators</span> 打开 Device Hub，点左上角 <span class="k">+</span>，选第一个设备图标，窗口显示 “Waiting to pair”。</li>
+      <li><b>打开开发者模式</b>：在手表上进入 <span class="k">设置 → 隐私与安全性 → 开发者模式</span>，打开开关。</li>
+      <li><b>重启手表</b>：出现安全警告时点<b>重新启动</b>；重启后再点<b>打开</b>，弹出信任提示点<b>信任</b>，最后输入手表密码。</li>
+      <li><b>检查状态</b>：回到「隐私与安全性」确认开发者模式已开启；Xcode 提示时，把手表加入开发者账户的设备列表。</li>
+    </ol>
+    <div class="note">关键：开发者模式的开关要等 Device Hub 显示 “Waiting to pair” 时，才会出现在手表设置里。</div>
+  </div>
+  <div class="card amber">
+    <h2>找不到入口时 <span class="tag t-amber">逐项排查</span></h2>
+    <ol>
+      <li><b>先配对 iPhone</b>：在 Device Hub 里完成 iPhone 配对，确认手表出现在 iPhone 的配对手表列表里。</li>
+      <li><b>重新触发</b>：选 Apple Watch 作为运行目标点<b>运行</b>，Xcode 提示开启开发者模式后，再回手表的「隐私与安全性」。</li>
+      <li><b>重启设备</b>：关闭 Xcode，分别重启 Mac、iPhone、Apple Watch，重新连接并信任。</li>
+      <li><b>检查限制</b>：iPhone 没开<b>屏幕使用时间</b>限制，也没装会屏蔽开发者设置的描述文件。</li>
+      <li><b>更新系统</b>：Xcode、macOS、iOS、watchOS 更新到相互兼容的版本，旧版系统入口可能不同。</li>
+    </ol>
+  </div>
+  <div class="card wide">
+    <h2>安全与关闭 <span class="tag t-red">注意</span></h2>
+    <ul>
+      <li>开启后手表允许 Xcode 安装开发版 App，安全性会降低；从 App Store 安装的 App 不受影响。</li>
+      <li>不需要时，在 <span class="k">设置 → 隐私与安全性</span> 关闭开发者模式，按提示重启手表。</li>
+      <li>不要用非官方工具或所谓“隐藏接口”强行开启，可能导致手表无法正常使用。</li>
+    </ul>
+  </div>
+</div>
+</body></html>

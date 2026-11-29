@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { width: 1640px; background: #f4f5f7; font-family: -apple-system, "PingFang SC", sans-serif; color: #1d1d1f; padding: 48px 56px; }
+  h1 { font-size: 36px; } .sub { margin-top: 8px; font-size: 18px; color: #6e6e73; }
+  .row { display: flex; gap: 32px; margin-top: 32px; align-items: flex-start; }
+  .steps { width: 400px; flex: none; }
+  .step { background: #fff; border-radius: 16px; padding: 18px 20px; margin-bottom: 14px; display: flex; gap: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .n { flex: none; width: 32px; height: 32px; border-radius: 50%; background: #e8590c; color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 17px; }
+  .zh { font-size: 17px; font-weight: 600; line-height: 1.5; }
+  .en { font-size: 14px; color: #6e6e73; margin-top: 4px; line-height: 1.5; }
+  .path { display: inline-block; margin-top: 6px; font-size: 13.5px; background: #f0f0f3; border-radius: 6px; padding: 2px 8px; }
+  .shot { position: relative; width: 1100px; height: 800px; overflow: hidden; border-radius: 18px; box-shadow: 0 8px 30px rgba(0,0,0,.18); flex: none; }
+  .shot img { position: absolute; width: 1336px; left: -149px; top: -70px; }
+  .pin { position: absolute; width: 40px; height: 40px; border-radius: 50%; background: #e8590c; color: #fff; font-weight: 700; font-size: 20px; display: grid; place-items: center; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.35); transform: translate(-50%, -50%); }
+  .ring { position: absolute; border: 3px solid #e8590c; border-radius: 12px; }
+</style></head><body>
+<h1>在 Xcode 里找到“配对设备”页面 · Find the pairing screen</h1>
+<div class="sub">Xcode 27 的设备管理是独立的 Device Hub 窗口。In Xcode 27, devices live in the separate Device Hub window.</div>
+<div class="row">
+  <div class="steps">
+    <div class="step"><div class="n">1</div><div>
+      <div class="zh">打开设备管理窗口</div>
+      <div class="en">Open the device window</div>
+      <span class="path">Xcode › Window › Devices and Simulators</span>
+      <div class="en">或 / or：顶部运行目标 › Manage Devices…</div>
+    </div></div>
+    <div class="step"><div class="n">2</div><div>
+      <div class="zh">点左上角 “+” 添加设备</div>
+      <div class="en">Click “+” at the top of the sidebar</div>
+    </div></div>
+    <div class="step"><div class="n">3</div><div>
+      <div class="zh">选第一个图标（iPhone / iPad / 手表）</div>
+      <div class="en">Pick the first icon (iPhone / iPad / Watch)</div>
+    </div></div>
+    <div class="step"><div class="n">4</div><div>
+      <div class="zh">保持 “Waiting to pair” 窗口开着，去手表上操作</div>
+      <div class="en">Keep “Waiting to pair” open, then on the watch:</div>
+      <span class="path">设置 › 隐私与安全性 › 开发者模式</span><br>
+      <span class="path">Settings › Privacy &amp; Security › Developer Mode</span>
+    </div></div>
+    <div class="step"><div class="n">5</div><div>
+      <div class="zh">打开开关 → 重启 → 点“打开” → 信任 → 输入密码</div>
+      <div class="en">Turn on → Restart → Turn On → Trust → enter passcode</div>
+    </div></div>
+  </div>
+  <div class="shot">
+    <img src="device-hub.webp">
+    <div class="ring" style="left:110px;top:6px;width:48px;height:40px"></div>
+    <div class="pin" style="left:178px;top:26px">2</div>
+    <div class="ring" style="left:413px;top:322px;width:88px;height:72px"></div>
+    <div class="pin" style="left:413px;top:322px">3</div>
+    <div class="ring" style="left:412px;top:422px;width:280px;height:58px"></div>
+    <div class="pin" style="left:390px;top:451px">4</div>
+  </div>
+</div>
+</body></html>

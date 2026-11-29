@@ -1,0 +1,47 @@
+name: TokenPetHelper
+options:
+  bundleIdPrefix: com.tokenpet
+  # 多语言：中文是源语言（文案就是 key），另有英文；系统语言不是中文时落到英文（CFBundleDevelopmentRegion 是 en）
+  developmentLanguage: zh-Hans
+  deploymentTarget:
+    macOS: "13.0"
+settings:
+  base:
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    SWIFT_EMIT_LOC_STRINGS: YES
+    SWIFT_VERSION: "5.10"
+    MARKETING_VERSION: "0.2.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+    ENABLE_HARDENED_RUNTIME: NO
+targets:
+  TokenPetHelper:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources
+      - path: Assets.xcassets
+      # build.sh 把编译好的小助手放进来，打进 App 的 Resources
+      - path: Resources
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_NAME: TokenPet Helper
+        PRODUCT_BUNDLE_IDENTIFIER: com.tokenpet.helper.mac
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: TokenPet 小助手
+        CFBundleDevelopmentRegion: en
+        CFBundleName: TokenPet Helper
+        LSUIElement: true
+        LSMinimumSystemVersion: "13.0"
+        NSHumanReadableCopyright: TokenPet
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        NSLocalNetworkUsageDescription: 让同一个 Wi-Fi 下的手机找到这台电脑，读取 AI 用量。
+        NSBonjourServices:
+          - _tokenpet._tcp

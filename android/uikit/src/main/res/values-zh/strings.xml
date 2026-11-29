@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kit_done">"完成"</string>
+    <string name="paywall_unlock_looks">"解锁外观"</string>
+    <string name="paywall_restore_purchases">"恢复购买"</string>
+    <string name="paywall_unlock_all_looks">"外观全解锁"</string>
+    <string name="paywall_unlocked">"✓ 已解锁"</string>
+    <string name="paywall_loading_price">"正在读取价格…"</string>
+    <string name="paywall_includes_future_looks">"以后新出的也包含"</string>
+    <string name="paywall_one_time_purchase_no_subscription">"一次买断，没有订阅"</string>
+    <string name="paywall_can_t_buy_right_now_try_again">"暂时买不了，稍后再试"</string>
+    <string name="paywall_every_feature_is_free_only_looks_are">"所有功能都免费，这里只卖外观。"</string>
+    <string name="paywall_achievements_still_count_and_collection_progress_isn">"成就照常统计，图鉴进度不受影响"</string>
+    <string name="paywall_you_can_also_unlock_every_look_over">"不买也能靠成就慢慢解锁全部外观。"</string>
+    <string name="paywall_unlock_all_achievement_eyes_themes_and_accessories">"要成就解锁的眼睛、主题、饰品直接全开"</string>
+    <string name="paywall_tap_restore_purchases_after_reinstalling_or_switching">"换手机或重装后点“恢复购买”，用同一个 Google 账号不会重复扣款。"</string>
+    <string name="store_purchases_restored">"已恢复购买"</string>
+    <string name="store_purchase_restored">"已经买过了，已恢复"</string>
+    <string name="store_this_item_is_currently_unavailable">"这个商品暂时买不了"</string>
+    <string name="store_waiting_for_payment_your_purchase_unlocks_automaticall">"等待付款完成，完成后会自动解锁"</string>
+    <string name="store_couldn_t_connect_to_google_play">"连不上 Google Play"</string>
+    <string name="store_purchase_failed">"没买成：%1$s"</string>
+    <string name="store_couldn_t_restore_purchases_can_t_connect">"恢复失败：连不上 Google Play"</string>
+    <string name="store_error">"错误 %1$s"</string>
+    <string name="store_no_purchase_found_for_this_google_account">"这个 Google 账号下没有找到购买记录"</string>
+    <string name="store_google_play_billing_is_unavailable_on_this">"这台设备用不了 Google Play 结算"</string>
+</resources>

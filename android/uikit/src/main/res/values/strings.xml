@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kit_done">"Done"</string>
+    <string name="paywall_unlock_looks">"Unlock Looks"</string>
+    <string name="paywall_restore_purchases">"Restore Purchases"</string>
+    <string name="paywall_unlock_all_looks">"Unlock All Looks"</string>
+    <string name="paywall_unlocked">"✓ Unlocked"</string>
+    <string name="paywall_loading_price">"Loading price…"</string>
+    <string name="paywall_includes_future_looks">"Includes future looks"</string>
+    <string name="paywall_one_time_purchase_no_subscription">"One-time purchase, no subscription"</string>
+    <string name="paywall_can_t_buy_right_now_try_again">"Can\'t buy right now. Try again later."</string>
+    <string name="paywall_every_feature_is_free_only_looks_are">"Every feature is free. Only looks are for sale here."</string>
+    <string name="paywall_achievements_still_count_and_collection_progress_isn">"Achievements still count, and collection progress isn\'t affected"</string>
+    <string name="paywall_you_can_also_unlock_every_look_over">"You can also unlock every look over time through achievements."</string>
+    <string name="paywall_unlock_all_achievement_eyes_themes_and_accessories">"Unlock all achievement eyes, themes, and accessories"</string>
+    <string name="paywall_tap_restore_purchases_after_reinstalling_or_switching">"Tap Restore Purchases after reinstalling or switching phones. Use the same Google account to avoid paying again."</string>
+    <string name="store_purchases_restored">"Purchases restored"</string>
+    <string name="store_purchase_restored">"Purchase restored"</string>
+    <string name="store_this_item_is_currently_unavailable">"This item is currently unavailable"</string>
+    <string name="store_waiting_for_payment_your_purchase_unlocks_automaticall">"Waiting for payment. Your purchase unlocks automatically when payment clears."</string>
+    <string name="store_couldn_t_connect_to_google_play">"Couldn\'t connect to Google Play"</string>
+    <string name="store_purchase_failed">"Purchase failed: %1$s"</string>
+    <string name="store_couldn_t_restore_purchases_can_t_connect">"Couldn\'t restore purchases. Can\'t connect to Google Play."</string>
+    <string name="store_error">"Error %1$s"</string>
+    <string name="store_no_purchase_found_for_this_google_account">"No purchase found for this Google account"</string>
+    <string name="store_google_play_billing_is_unavailable_on_this">"Google Play billing is unavailable on this device"</string>
+</resources>

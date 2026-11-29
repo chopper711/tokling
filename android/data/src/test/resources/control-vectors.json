@@ -1,0 +1,68 @@
+[
+  {
+    "phonePriv": "F1zdsm-WtBPWNX0Vp4r6iGtFPeU8lXfEXvXBIIgiV7I",
+    "phonePub": "ufpokV7163xOySbNsdKVX4_1oz4_0yptltbBU5G16Xs",
+    "helperPriv": "ZwU2Jny5k2wIaGklhwMxeEXq_SiI9KwKb2qEUbE6WJ8",
+    "helperPub": "epFvKe0uWfptVappuJBfzOznBSF9l65Y3ykQff38V08",
+    "key": "eLfejqvjBdnpUnojbkG9Khv2JCr2vQl-pgCeaxaG6_8",
+    "code": "8051",
+    "dir": "req",
+    "method": "POST",
+    "path": "/v1/control/approvals/abc",
+    "ts": 1795660000000,
+    "plain": {
+      "decision": "allow"
+    },
+    "envelope": {
+      "v": 1,
+      "ts": 1795660000000,
+      "n": "b1g9M_IaWhokCYfX",
+      "c": "ZvWMbSyPokeAbTJewaMynyGxMyKn-Jr1yQWfpwIn0IoUYq79"
+    }
+  },
+  {
+    "phonePriv": "R4SabqLHMB1FBuRCH1D7-cq6kjB56NiGls_ifx5CvZU",
+    "phonePub": "a7ukPtzBVLFsjKbAupQ54EqINxrKM5Z_MOmXou_vbH4",
+    "helperPriv": "V2-kZUk2P9c03-kvcyC1w005HuWd8zC4Th0B2to-AbE",
+    "helperPub": "SbjA4lzrw1j_S9pFL5poZiXNNymxeIprH9q4q5KgsG4",
+    "key": "BFuAicZNNq-sAiMhuf82O0PLsPKXzH1xK8GMWY-aW3M",
+    "code": "9895",
+    "dir": "res",
+    "method": "POST",
+    "path": "/v1/control/approvals/abc",
+    "ts": 1795660001234,
+    "plain": {
+      "ok": true,
+      "id": "abc"
+    },
+    "envelope": {
+      "v": 1,
+      "ts": 1795660001234,
+      "n": "0WjvGP3gai6CnI7y",
+      "c": "XSDDZx-7GiMSg-yHbalr7ReiC-OwE4AgySAd5zjwzEtNvNaqMzc"
+    }
+  },
+  {
+    "phonePriv": "t0Mxb8J4PZEzW7CuU93bh6XrfKChLNa8s59yl5nyp5s",
+    "phonePub": "g7CP4Vun2FM4LHCe4gqHsFI1fAlMjEMym5305lkRhWs",
+    "helperPriv": "r7ziIC9ImSBNtGtYHMK2vjarTFy4BYPN7VMCp7IPLq8",
+    "helperPub": "q7lyLk_TA9nzPz67f5GVE0mkgN-B7kaQBJ7yQA_jB2M",
+    "key": "TgRyuzIYssMGjLREbzzAmoNBbpeBDVXIZkClsgzaOsk",
+    "code": "4843",
+    "dir": "evt",
+    "method": "GET",
+    "path": "/v1/control/events",
+    "ts": 1795660005678,
+    "plain": {
+      "type": "approval",
+      "title": "要运行命令",
+      "cmd": "rm -rf build"
+    },
+    "envelope": {
+      "v": 1,
+      "ts": 1795660005678,
+      "n": "lSDslgOgBCP3eujN",
+      "c": "BSzl5FSBeFU40vZdKv5RqN1u9bWRIjSl7W0KiCQqwP9ebt4WoGbKL-6Rt9CUUcNOBSHJoOOHd2Q5foqUp_usCxjxV9_gtAlY3zF3GYyawmqH9A"
+    }
+  }
+]

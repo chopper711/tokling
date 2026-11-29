@@ -1,0 +1,146 @@
+{
+  "sourceLanguage": "zh-Hans",
+  "strings": {
+    "TokenPet 小助手": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TokenPet Helper"
+          }
+        }
+      }
+    },
+    "正在启动小助手…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starting the Helper…"
+          }
+        }
+      }
+    },
+    "重试": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retry"
+          }
+        }
+      }
+    },
+    "打开日志文件夹": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Log Folder"
+          }
+        }
+      }
+    },
+    "退出": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quit"
+          }
+        }
+      }
+    },
+    "开机自动运行没设成功：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t set Launch at startup: %@"
+          }
+        }
+      }
+    },
+    "确定": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      }
+    },
+    "取消": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
+    "端口 %lld 被别的程序占着。可能已经开着另一个 TokenPet 小助手（比如以前用命令行装的），先退出那个，再点「重试」。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Port %lld is in use by another app. Another TokenPet Helper may already be running (for example, one installed from the command line). Quit it, then click Retry."
+          }
+        }
+      }
+    },
+    "可以先点「重试」；还不行的话点「打开日志文件夹」，把里面的 helper.log 发给开发者。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try clicking Retry. If that doesn’t work, click Open Log Folder and send helper.log to the developer."
+          }
+        }
+      }
+    },
+    "App 里没找到小助手程序，重新下载安装一下": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Helper program is missing from the app. Download and install it again."
+          }
+        }
+      }
+    },
+    "小助手没能启动（%@）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Helper couldn’t start (%@). "
+          }
+        }
+      }
+    },
+    "小助手启动后反复退出。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Helper keeps quitting after it starts. "
+          }
+        }
+      }
+    },
+    "小助手启动太久没反应。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Helper is taking too long to start. "
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

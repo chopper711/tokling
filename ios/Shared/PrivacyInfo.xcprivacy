@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  隐私清单。放在 Shared/ 下，四个目标（应用、小组件、手表、表盘小组件）都会带上。
+  - 不追踪用户，不收集任何数据：用量数据只在手机和用户自己的电脑之间走局域网。
+  - 用到的需申报接口只有 UserDefaults：
+      CA92.1 读写应用自己的偏好；1C8F.1 通过 App Group 在应用和小组件之间共享。
+  以后接了推送中转、崩溃收集或统计，要回来补 NSPrivacyCollectedDataTypes。
+-->
+<plist version="1.0">
+<dict>
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>CA92.1</string>
+				<string>1C8F.1</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

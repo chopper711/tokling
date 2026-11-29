@@ -1,0 +1,69 @@
+import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
+
+#if os(iOS)
+/// 允许的方向：横左、横右、竖着都行，倒过来不要。
+/// 界面不跟方向走，只按窗口实际宽高排版（见 HomeLayout），所以这里不再临时转屏
+enum OrientationLock {
+    static let mask: UIInterfaceOrientationMask = .allButUpsideDown
+}
+
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        OrientationLock.mask
+    }
+}
+#endif
+
+@main
+struct TokenPetApp: App {
+    #if os(iOS)
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    #endif
+    @StateObject private var client: HelperClient
+    /// 遥控：授权状态和 /v1/control/* 请求，跟着 client 找到的电脑走
+    @StateObject private var control: ControlClient
+    /// 遥控事件流：待批准和对话的内存状态，批准卡片和对话页只读它
+    @StateObject private var controlFeed: ControlFeed
+    @Environment(\.scenePhase) private var phase
+
+    init() {
+        let c = HelperClient()
+        _client = StateObject(wrappedValue: c)
+        let ctl = ControlClient(helper: c)
+        _control = StateObject(wrappedValue: ctl)
+        _controlFeed = StateObject(wrappedValue: ControlFeed(client: ctl))
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            // 调试/拍素材：启动参数 -moodSheet YES 直接显示全部表情
+            if UserDefaults.standard.bool(forKey: "moodSheet") {
+                MoodSheetView()
+            } else {
+                RootView(client: client)
+                    .environmentObject(control)
+                    .environmentObject(controlFeed)
+                    .onAppear {
+                        setAwake(true)
+                        controlFeed.start()
+                    }
+                    .onChange(of: phase) { _, p in
+                        setAwake(p == .active)
+                        // 退到后台断开事件流，回前台重连并全量重拉
+                        if p == .background { controlFeed.pause() }
+                        if p == .active { controlFeed.resume() }
+                    }
+            }
+        }
+    }
+
+    /// 前台时不锁屏，这就是"常亮"
+    private func setAwake(_ on: Bool) {
+        #if canImport(UIKit)
+        UIApplication.shared.isIdleTimerDisabled = on
+        #endif
+    }
+}
