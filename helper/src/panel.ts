@@ -49,6 +49,9 @@ export interface PanelHost {
   checkUpdate(): Promise<HelperUpdate | null>;
   /** 遥控分区要的状态 */
   control(): ReturnType<Control["panelState"]>;
+  /** 经中转在外网连这台电脑：开没开、连上没有 */
+  relay(): { enabled: boolean; state: "off" | "connecting" | "online"; detail: string | null; url: string };
+  setRelay(on: boolean): void;
   /** “打开开机自动运行”的提示是不是点过“不用” */
   autostartHintDismissed(): boolean;
   dismissAutostartHint(): void;
@@ -184,6 +187,7 @@ export function panelState(h: PanelHost, platform: string = process.platform) {
       .map((x) => ({ tool: x.tool, project: x.project ?? null, state: x.state, phase: x.phase ?? null, startedAt: x.turn?.startedAt ?? null })),
     today: ss.today,
     control,
+    relay: h.relay(),
   };
 }
 
@@ -254,6 +258,9 @@ export async function panelRoute(h: PanelHost, req: Request, url: URL, ip: strin
       openInBrowser(u);
       return json({ ok: true });
     }
+    case "/local/relay":
+      if (typeof body.on === "boolean") h.setRelay(body.on);
+      return json(panelState(h));
     case "/local/quit":
       setTimeout(() => h.quit(), 200);
       return json({ ok: true });
@@ -603,6 +610,16 @@ R.control = () => {
   const C = S.control;
   let h = '<div class="sh"><span class="ic gold">' + ic("remote", 13) + '</span><h2>' + T("遥控", "Remote Control") + '</h2><span class="meta" style="margin-right:6px">' + (C.enabled ? T("已打开", "On") : T("关着", "Off")) + '</span><div class="switch ' + (C.enabled ? "on" : "") + '" id="ctl" style="margin-left:0"></div></div>';
   h += nextStep(C);
+  {
+    // 出门在外也能连：放在遥控分区最上面，用醒目的框。手机出了这个 Wi-Fi，经 Tokling 的中转服务器连回来；遥控内容端到端加密，中转看不到
+    const Rl = S.relay;
+    let sub;
+    if (!Rl.url) sub = T("这个版本的小助手没有配置中转服务器，暂时用不了", "This Helper build has no relay server configured, so this isn’t available");
+    else if (!Rl.enabled) sub = T("关着：手机只能在同一个 Wi-Fi 里连这台电脑。打开后出门在外也能看数据、批准和对话", "Off: your phone can only reach this computer on the same Wi-Fi. Turn on to see data, approve and chat while you’re away");
+    else if (Rl.state === "online") sub = T("✓ 已连上中转。手机先在同一个 Wi-Fi 里打开一次 Tokling，之后出门也能看数据、批准和对话", "✓ Connected to the relay. Open Tokling once on the same Wi-Fi; after that it works away from home too");
+    else sub = T("正在连中转…", "Connecting to the relay…") + (Rl.detail ? "（" + esc(Rl.detail) + "）" : "");
+    h += '<div class="next" style="display:flex;align-items:center;gap:10px' + (Rl.enabled && Rl.state === "online" ? ';border-color:#1f5a3a;background:#0f2219' : '') + '"><span class="ic gold">' + ic("remote", 13) + '</span><div class="grow"><div style="font-size:13px;font-weight:600">' + T("出门在外也能连这台电脑", "Reach this computer away from home") + '</div><div class="small">' + sub + '</div></div>' + (Rl.url ? '<div class="switch ' + (Rl.enabled ? "on" : "") + '" id="relay"></div>' : '') + '</div>';
+  }
   // 总开关关着时一般不显示钩子这一行；关的时候没卸掉（还装着或有报错）就照样显示，好让人看到
   if (C.enabled || C.hook.installed || hookErr) {
     const hk = C.hook;
@@ -815,6 +832,7 @@ document.addEventListener("click", async (e) => {
     else if (el.id === "dedupe") { const j = await api("/local/devices/dedupe", {}); S = j; }
     else if (el.dataset.rm) { if (confirm(T("断开这台手机？之后要重新连接。", "Disconnect this phone? It will need to connect again."))) { S = await api("/local/devices/remove", { id: el.dataset.rm }); modal = null; } }
     else if (el.id === "ctl") { const j = await api("/local/control/enable", { on: !S.control.enabled }); S.control = j; hookErr = j.error ? T("终端会话的手机批准没关掉：", "Couldn’t turn off phone approvals for terminal sessions: ") + j.error : ""; await load(); }
+    else if (el.id === "relay") { if (S.relay.enabled || confirm(T("打开后，已配对的手机出了这个 Wi-Fi 也能经 Tokling 的中转服务器连到这台电脑。遥控的内容端到端加密，中转服务器看不到。要打开吗？", "Once on, paired phones can reach this computer through Tokling’s relay server when they’re away from this Wi-Fi. Remote Control content is end-to-end encrypted, so the relay can’t read it. Turn it on?"))) S = await api("/local/relay", { on: !S.relay.enabled }); }
     else if (el.id === "hook") { const on = !(S.control.hook.on || S.control.hook.installed); try { S.control = await api("/local/control/hook", { on }); hookErr = ""; } catch (err) { hookErr = (on ? T("没打开：", "Couldn’t turn on: ") : T("没关掉：", "Couldn’t turn off: ")) + err.message; } }
     else if (el.id === "hookcmd") showHookCmd = !showHookCmd;
     else if (el.id === "projaddbtn") { const inp = $("projadd"); const v = inp.value.trim(); inp.blur(); if (!v) return; try { S.control = await api("/local/control/projects", { add: v }); projDraft = ""; projErr = ""; } catch (err) { projDraft = v; projErr = err.message; } }

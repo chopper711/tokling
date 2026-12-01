@@ -125,6 +125,8 @@ function host(providers: Partial<ProviderSnapshot>[] | null, tools: Record<strin
     updateEnabled: () => false,
     checkUpdate: async () => null,
     control: () => ({ tools }) as any,
+    relay: () => ({ enabled: false, state: "off", detail: null, url: "https://relay.example" }),
+    setRelay: () => {},
     autostartHintDismissed: () => dismissed,
     dismissAutostartHint: () => {},
   };

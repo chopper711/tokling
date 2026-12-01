@@ -780,7 +780,9 @@ final class ControlClient: ObservableObject {
     private func request(_ method: String, _ path: String, query: [URLQueryItem], plain: Data, key: SymmetricKey) -> URLRequest? {
         guard var req = helper.authorizedRequest("v1"), let u = req.url,
               var c = URLComponents(url: u, resolvingAgainstBaseURL: false) else { return nil }
-        c.percentEncodedPath = path
+        // 走中转时地址前面多一段 /h/<编号>：拼在前面，信封里绑的仍是电脑上的路径 path
+        let prefix = c.percentEncodedPath.hasSuffix("/v1") ? String(c.percentEncodedPath.dropLast(3)) : ""
+        c.percentEncodedPath = prefix + path
         c.queryItems = query.isEmpty ? nil : query
         guard let url = c.url else { return nil }
         let now = Date().addingTimeInterval(-clockSkew)   // 电脑的时间

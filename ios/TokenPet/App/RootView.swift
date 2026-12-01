@@ -68,7 +68,9 @@ struct RootView: View {
     private var linkText: String {
         switch client.state {
         case .demo: return client.lightMode ? String(localized: "只看余额", bundle: AppLang.bundle) : String(localized: "演示", bundle: AppLang.bundle)
-        case .connected: return Privacy.host(client.snapshot.host.name).uppercased()
+        case .connected:
+            let host = Privacy.host(client.snapshot.host.name).uppercased()
+            return client.viaRelay ? host + " · " + String(localized: "经中转", bundle: AppLang.bundle) : host
         case .searching: return String(localized: "找电脑中", bundle: AppLang.bundle)
         case .offline: return String(localized: "没连上", bundle: AppLang.bundle)
         }

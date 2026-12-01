@@ -117,6 +117,13 @@ struct SettingsView: View {
                             NavigationLink("还没找到电脑？看看怎么办") { ConnectionHelpView(client: client) }
                         }
                         LabeledContent("已配对", value: Privacy.host(p.name))
+                        if client.state == .connected {
+                            LabeledContent("连接方式", value: client.viaRelay ? String(localized: "经中转（不在同一个 Wi-Fi）", bundle: AppLang.bundle) : String(localized: "同一个 Wi-Fi", bundle: AppLang.bundle))
+                            if !client.viaRelay, p.relayBase == nil, client.caps.contains("relay") {
+                                Text("想出门也能看数据、批准和对话：在电脑的 Tokling 面板里打开「出门在外也能连」，再回到这里")
+                                    .font(.footnote).foregroundStyle(.secondary)
+                            }
+                        }
                         if let v = client.snapshot.helperVersion {
                             LabeledContent("小助手版本", value: v)
                         }

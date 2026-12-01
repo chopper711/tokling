@@ -1,0 +1,6 @@
+{
+  "relayUrl": "https://relay.example.com",
+  "domain": "relay.example.com",
+  "ssh": "ubuntu@203.0.113.10",
+  "sshKey": "~/.ssh/your-relay-key.pem"
+}

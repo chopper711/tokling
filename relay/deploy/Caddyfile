@@ -1,0 +1,14 @@
+# Tokling 中转：Caddy 管 HTTPS（自动签 Let's Encrypt 证书），转给本机 8787 端口的中转服务。
+# 下面那行的域名是占位符，deploy.sh 部署时换成本机 relay.local.json 里的 domain；换域名改那里再部署
+__RELAY_DOMAIN__ {
+	# 不开压缩：事件流压缩后会被缓冲，手机要等很久才收到；其余回复都很小
+	reverse_proxy 127.0.0.1:8787 {
+		# 事件流、长轮询：收到一段就立刻转出去
+		flush_interval -1
+		header_up X-Real-IP {remote_host}
+		transport http {
+			read_timeout 0
+			write_timeout 0
+		}
+	}
+}

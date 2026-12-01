@@ -26173,6 +26173,336 @@
           }
         }
       }
+    },
+    "在外网连不上 %@。看看电脑是不是开着、能不能上网" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't reach %@ over the internet. Check that the computer is on and online"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在外网连不上 %@。看看电脑是不是开着、能不能上网"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在外网连不上 %@。看看电脑是不是开着、能不能上网"
+          }
+        }
+      }
+    },
+    "连接方式" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connection"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接方式"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接方式"
+          }
+        }
+      }
+    },
+    "经中转（不在同一个 Wi-Fi）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Via relay (not on the same Wi-Fi)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "经中转（不在同一个 Wi-Fi）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "经中转（不在同一个 Wi-Fi）"
+          }
+        }
+      }
+    },
+    "同一个 Wi-Fi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same Wi-Fi"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同一个 Wi-Fi"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同一个 Wi-Fi"
+          }
+        }
+      }
+    },
+    "想出门也能看数据、批准和对话：在电脑的 Tokling 面板里打开「出门在外也能连」，再回到这里" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To see data, approve and chat while you're away: turn on “Reach this computer away from home” in the Tokling panel on your computer, then come back here"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "想出门也能看数据、批准和对话：在电脑的 Tokling 面板里打开「出门在外也能连」，再回到这里"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "想出门也能看数据、批准和对话：在电脑的 Tokling 面板里打开「出门在外也能连」，再回到这里"
+          }
+        }
+      }
+    },
+    "出门在外" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Away from home"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出门在外"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出门在外"
+          }
+        }
+      }
+    },
+    "正在经中转连接" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected via relay"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在经中转连接"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在经中转连接"
+          }
+        }
+      }
+    },
+    "已打开：出门在外也能用" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On: works away from home"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已打开：出门在外也能用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已打开：出门在外也能用"
+          }
+        }
+      }
+    },
+    "还没打开：只能在同一个 Wi-Fi 里用" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off: same Wi-Fi only"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没打开：只能在同一个 Wi-Fi 里用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没打开：只能在同一个 Wi-Fi 里用"
+          }
+        }
+      }
+    },
+    "只能在同一个 Wi-Fi 里用" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same Wi-Fi only"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只能在同一个 Wi-Fi 里用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只能在同一个 Wi-Fi 里用"
+          }
+        }
+      }
+    },
+    "手机不在电脑的 Wi-Fi 里，现在经 Tokling 的中转连到电脑。批准和对话的内容端到端加密，中转看不到。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your phone isn't on the computer's Wi-Fi, so it's connected through Tokling's relay. Approvals and chats are end-to-end encrypted; the relay can't read them."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手机不在电脑的 Wi-Fi 里，现在经 Tokling 的中转连到电脑。批准和对话的内容端到端加密，中转看不到。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手机不在电脑的 Wi-Fi 里，现在经 Tokling 的中转连到电脑。批准和对话的内容端到端加密，中转看不到。"
+          }
+        }
+      }
+    },
+    "离开这个 Wi-Fi 后会自动经中转连到电脑，看数据、批准和对话都照常。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When you leave this Wi-Fi, Tokling connects through the relay automatically. Data, approvals and chats work as usual."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "离开这个 Wi-Fi 后会自动经中转连到电脑，看数据、批准和对话都照常。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "离开这个 Wi-Fi 后会自动经中转连到电脑，看数据、批准和对话都照常。"
+          }
+        }
+      }
+    },
+    "在电脑的 Tokling 面板「遥控」里打开「出门在外也能连这台电脑」，再连着同一个 Wi-Fi 打开一次这里。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On your computer, open the Tokling panel and turn on “Reach this computer away from home” under Remote Control. Then open this page once on the same Wi-Fi."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在电脑的 Tokling 面板「遥控」里打开「出门在外也能连这台电脑」，再连着同一个 Wi-Fi 打开一次这里。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在电脑的 Tokling 面板「遥控」里打开「出门在外也能连这台电脑」，再连着同一个 Wi-Fi 打开一次这里。"
+          }
+        }
+      }
+    },
+    "电脑上的 Tokling 小助手版本旧，更新后就能出门在外也连上电脑。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Tokling Helper on your computer is out of date. Update it to connect while you're away from home."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "电脑上的 Tokling 小助手版本旧，更新后就能出门在外也连上电脑。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "电脑上的 Tokling 小助手版本旧，更新后就能出门在外也连上电脑。"
+          }
+        }
+      }
+    },
+    "经中转" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "via relay"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "经中转"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "经中转"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -12,3 +12,6 @@ site/
 website/downloads/
 .claude/worktrees/
 .superpowers/
+
+# 中转服务器的地址和登录方式只放本机，见 relay.local.example.json
+relay.local.json

@@ -2,6 +2,7 @@ import { StatusChecker } from "./status";
 import { DEFAULT_UPDATE_URL, UpdateChecker } from "./update";
 import { VERSION } from "./version";
 import { loadPricing } from "./pricing";
+import { DEFAULT_RELAY_URL, RELAY_IP, RelayAgent } from "./relay";
 // 局域网服务：Bonjour 广播 + HTTP 接口 + 配对
 import { Bonjour } from "bonjour-service";
 import type { Server } from "bun";
@@ -129,6 +130,8 @@ export class Helper {
   private sse = new Set<(chunk: string) => void>();
 
   private stopFn: (() => void) | null = null;
+  /** 连中转的那条长连接；“在外网也能连”关着时是 null */
+  private relayAgent: RelayAgent | null = null;
 
   /** 本机控制面板（Mac 菜单栏 / Windows 托盘）用的接口 */
   readonly panel: PanelHost = {
@@ -181,6 +184,14 @@ export class Helper {
       return !!(k && this.cfg.apiKeys[k]);
     },
     control: () => this.control.panelState(),
+    relay: () => ({ enabled: this.cfg.relay.enabled, state: this.relayAgent?.state ?? "off", detail: this.relayAgent?.detail ?? null, url: this.relayUrl() }),
+    setRelay: (on) => {
+      this.cfg.relay.enabled = on;
+      saveConfig(this.cfg);
+      if (on) this.startRelay();
+      else this.stopRelay();
+      console.log(on ? "🌐 打开了“在外网也能连”（控制面板）" : "🌐 关掉了“在外网也能连”（控制面板）");
+    },
     dedupeDevices: () => {
       const ids = staleDuplicates(this.cfg.devices);
       for (const id of ids) this.panel.removeDevice(id);
@@ -419,7 +430,7 @@ export class Helper {
   private async handle(req: Request, srv: Server<unknown>): Promise<Response> {
         const url = new URL(req.url);
         // platform：mac / win / other，手机据此说确认框上点“允许”还是“是”
-        if (url.pathname === "/v1/hello") return json({ id: this.cfg.hostId, name: this.cfg.hostName, version: 1, appVersion: VERSION, platform: platformTag(), caps: ["sessions", "events", "sessionDetail", "status", "insights", "quotaHistory", "control", "chatStream", "chatPicker", "chatAdopt", "chatHistory", "adoptChoice"] });
+        if (url.pathname === "/v1/hello") return json({ id: this.cfg.hostId, name: this.cfg.hostName, version: 1, appVersion: VERSION, platform: platformTag(), caps: ["sessions", "events", "sessionDetail", "status", "insights", "quotaHistory", "control", "chatStream", "chatPicker", "chatAdopt", "chatHistory", "adoptChoice", ...(this.relayUrl() ? ["relay"] : [])] });
 
         const ip = srv.requestIP(req)?.address ?? "";
         // 钩子和遥控开关：同样只接受本机访问，门和面板是同一道
@@ -494,6 +505,11 @@ export class Helper {
           const isControl = url.pathname === "/v1/control" || url.pathname.startsWith("/v1/control/");
           const error = tr("未配对", "Not paired");
           return json(isControl ? { error, code: "unpaired" } : { error }, 401);
+        }
+
+        // 中转地址：手机在局域网里连上时记下来，出门后连不上就改走中转。没打开时回 enabled: false，手机把记下的忘掉
+        if (url.pathname === "/v1/relay" && req.method === "GET") {
+          return json(this.cfg.relay.enabled && this.relayUrl() ? { enabled: true, url: this.relayUrl(), id: this.cfg.relay.id } : { enabled: false });
         }
 
         // ───── 遥控 ─────
@@ -650,6 +666,28 @@ export class Helper {
         return json({ error: "not found" }, 404);
   }
 
+  private relayUrl(): string {
+    return process.env.TOKENPET_RELAY_URL ?? this.cfg.relay.url ?? DEFAULT_RELAY_URL;
+  }
+
+  /** 连上中转。转进来的请求和局域网里的走同一套处理，只是来源 IP 记为 relay：本机专用的接口一律进不来 */
+  private startRelay() {
+    if (this.relayAgent || !this.relayUrl()) return; // 这个版本没配中转服务器
+    const fakeSrv = { requestIP: () => ({ address: RELAY_IP, family: "IPv4", port: 0 }), timeout: () => {} } as unknown as Server<unknown>;
+    this.relayAgent = new RelayAgent({
+      url: this.relayUrl(),
+      id: this.cfg.relay.id,
+      secret: this.cfg.relay.secret,
+      handle: (req) => this.fetch(req, fakeSrv),
+    });
+    this.relayAgent.start();
+  }
+
+  private stopRelay() {
+    this.relayAgent?.stop();
+    this.relayAgent = null;
+  }
+
   start() {
     const server = Bun.serve({
       port: portFor(this.cfg),
@@ -682,9 +720,11 @@ export class Helper {
     // 小助手换了位置（升级、挪了目录）钩子里还是旧路径的，重新装一次；Codex 那条没信任的再信任一次。
     // 总开关关着就不碰用户的配置
     if (this.cfg.control.enabled && this.cfg.control.hook) void this.hooks.ensure().catch(() => {});
+    if (this.cfg.relay.enabled) this.startRelay();
 
     const stop = () => {
       this.sessions.stop();
+      this.stopRelay();
       this.control.stop(); // 断开遥控事件流，等着的钩子都得到"不表态"，关掉所有对话进程（chats.stop）
       // 小助手正常退出：告诉手机一声，手机显示"小助手已退出"而不是"找不到电脑"。等一下让这条发出去
       for (const send of this.sse) send(`data: ${JSON.stringify({ type: "bye" })}\n\n`);

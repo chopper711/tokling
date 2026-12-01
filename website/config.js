@@ -5,7 +5,7 @@ window.TOKENPET_CONFIG = {
   // 下载地址。留空的平台按钮会显示“即将开放”，填上地址后自动变成可点的下载按钮。
   // 安装包放在 GitHub Releases（scripts/publish.sh release 上传），这里写 Release 的下载地址。
   downloads: {
-    ios: "",      // App Store 链接，上架后填
+    ios: "https://apps.apple.com/app/id6840631719",  // App Store 链接（不带地区，苹果按访问者所在区跳转）
     android: "https://github.com/chopper711/tokling/releases/download/v0.3.0/Tokling-Android-0.2.0.apk",  // 签名安装包直接下载；以后上 Google Play 换成商店链接
     mac: "https://github.com/chopper711/tokling/releases/download/v0.3.0/Tokling-Helper-0.3.0.dmg",
     windows: "https://github.com/chopper711/tokling/releases/download/v0.3.0/Tokling-Windows-0.3.0.zip",

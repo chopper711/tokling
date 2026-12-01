@@ -400,6 +400,18 @@ final class ControlFeed: ObservableObject {
                 MainActor.assumeIsolated { self?.stateChanged(s) }
             }
             .store(in: &cancellables)
+        // 局域网和中转之间切换：事件流按新地址重连
+        client.helperClient.$viaRelay
+            .dropFirst()
+            .removeDuplicates()
+            .sink { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self, self.task != nil else { return }
+                    self.stop()
+                    self.reconcile()
+                }
+            }
+            .store(in: &cancellables)
     }
 
     func start() {
