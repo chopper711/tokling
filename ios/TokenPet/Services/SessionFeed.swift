@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 
 /// 电脑上 AI 会话的实时状态：先拉全量，再挂 SSE 收事件；SSE 断了退到长轮询。没配对时跑演示剧本
@@ -14,6 +15,7 @@ final class SessionFeed: ObservableObject {
 
     private weak var client: HelperClient?
     private var task: Task<Void, Never>?
+    private var routeSub: AnyCancellable?
     private(set) var clockSkew: TimeInterval = 0 // 手机时间 - 电脑时间
     /// 语言改了会换成带新 Accept-Language 的会话
     private let langSession = AppLang.Session { c in
@@ -40,9 +42,24 @@ final class SessionFeed: ObservableObject {
     func local(_ d: Date?) -> Date? { d.map { $0.addingTimeInterval(clockSkew) } }
 
     func start(client: HelperClient) {
+        if self.client !== client {
+            // 局域网和中转之间切换：旧的事件流还挂在原来的地址上，按新地址重连
+            routeSub = client.$viaRelay.dropFirst().removeDuplicates().sink { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self, let c = self.client else { return }
+                    self.start(client: c)
+                }
+            }
+        }
         self.client = client
         task?.cancel()
         task = Task { [weak self] in await self?.run() }
+    }
+
+    /// 界面重建（换语言）时旧的这份停掉，免得还在后台连着事件流
+    func stop() {
+        task?.cancel()
+        task = nil
     }
 
     func restart() {

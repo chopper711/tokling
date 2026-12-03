@@ -40,7 +40,7 @@ enum PCHistoryFlow {
     }
 
     static func mode(tool: String, caps: Set<String>, isDemo: Bool, state: ControlClient.State) -> Mode {
-        guard AgentTools.all.contains(tool) else { return .hidden }
+        guard AgentTools.all.contains(tool), AgentTools.hasHistory(tool) else { return .hidden }
         if isDemo { return .show }
         guard caps.contains("control"), caps.contains(ChatCaps.history) else { return .oldHelper }
         switch state {
@@ -111,6 +111,38 @@ enum PCHistoryFlow {
 
     /// 会话在跑时多久刷新一次（秒）
     static let refreshEvery: UInt64 = 4
+}
+
+// MARK: - 对话页上面「之前聊的」
+
+/// 对话页打开时自动从电脑上的会话记录拉「之前聊的」，放在对话上面；顶上有按钮再往前翻。
+/// 接过来的对话按小助手给的 earlier（原会话、接手时到第几条）拉；对话在小助手那边已经没记录（拉完是空的）就拉这个会话最新的
+enum ChatEarlier {
+    struct Source: Equatable {
+        var key: String
+        /// 只要编号小于它的；nil = 从最新的往前
+        var before: Int?
+    }
+
+    static func source(_ chat: ManagedChat, listEmpty: Bool, loaded: Bool, mode: PCHistoryFlow.Mode) -> Source? {
+        guard mode == .show else { return nil }
+        if let e = chat.earlier { return Source(key: e.key, before: e.before) }
+        guard loaded, listEmpty, chat.key.contains(":") else { return nil }
+        return Source(key: chat.key, before: nil)
+    }
+
+    /// 编号挪到负数：和对话自己的编号（从 1 起）不撞，展开 / 收起、滚动定位各管各的
+    static let offset = 1_000_000
+
+    static func shift(_ items: [ChatItem]) -> [ChatItem] {
+        items.map { var i = $0; i.n -= offset; return i }
+    }
+
+    /// 上面已经拉出了完整的「之前聊的」：对话开头那几条上文和接管分隔线就不再显示（上面那块末尾自己画分隔线）
+    static func phoneBlocks(_ blocks: [ChatBlock], earlierShown: Bool) -> [ChatBlock] {
+        guard earlierShown, let cut = AdoptFlow.dividerIndex(blocks) else { return blocks }
+        return Array(blocks[(cut + 1)...])
+    }
 }
 
 // MARK: - 演示

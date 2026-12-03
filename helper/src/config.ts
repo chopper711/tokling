@@ -4,6 +4,7 @@ import { homedir, hostname } from "node:os";
 import { delimiter, join } from "node:path";
 import { randomBytes, randomUUID } from "node:crypto";
 import type { ControlScope } from "./types";
+import { newRelayConfig, type RelayConfig } from "./relay";
 
 export const HOME = homedir();
 export const DATA_DIR = process.env.TOKENPET_HOME ?? join(HOME, ".tokenpet");
@@ -46,6 +47,19 @@ export interface ControlConfig {
   hiddenProjects: string[];
 }
 
+/** 中转配置：编号、密钥缺了或格式不对就重新生成（重新生成后要在手机上连一次同一个 Wi-Fi 才能拿到新编号） */
+export function normalizeRelay(raw: any): RelayConfig {
+  const fresh = newRelayConfig();
+  const ok = (x: unknown, re: RegExp) => typeof x === "string" && re.test(x);
+  if (!raw || typeof raw !== "object") return fresh;
+  const id = ok(raw.id, /^[A-Za-z0-9_-]{16,64}$/) ? raw.id : fresh.id;
+  const secret = ok(raw.secret, /^[A-Za-z0-9_-]{32,128}$/) ? raw.secret : fresh.secret;
+  // 默认打开：老配置还没被默认打开过的，打开一次（之后用户关了就保持关）
+  const r: RelayConfig = { enabled: raw.enabled === true || raw.defaultOn !== true, defaultOn: true, id, secret };
+  if (typeof raw.url === "string" && /^https?:\/\//.test(raw.url)) r.url = raw.url;
+  return r;
+}
+
 export interface Config {
   hostId: string;
   hostName: string;
@@ -62,6 +76,10 @@ export interface Config {
   plans: Record<string, string>;
   /** 关掉某个服务，比如 { "antigravity": false } */
   enabled: Record<string, boolean>;
+  /** 第一次启动时检测过电脑上有哪些工具（没有的已经关掉），只做一次 */
+  toolsDetected?: boolean;
+  /** 允许读钥匙串里 Cursor 的加密登录（Cursor 3.27 起令牌加了密；第一次读会弹系统授权框）。默认关 */
+  cursorKeychain?: boolean;
   /** 自动去各家拉额度的间隔（分钟）：5 / 10 / 20。拉太勤会被限流，进度条就读不到了 */
   refreshMinutes: number;
   /** 会话状态往手机发多少内容：tool 只发工具和状态 / project 加文件夹名和动作类别（默认）/ detail 加命令摘要、文件名、标题 */
@@ -72,10 +90,14 @@ export interface Config {
   control: ControlConfig;
   /** 电脑端界面语言（面板、菜单栏、托盘、电脑上的弹窗）：用户手动选的，没有就跟随系统 */
   lang?: "zh" | "en";
+  /** 电脑面板的配色：用户手动选的，没有就跟随系统 */
+  theme?: "light" | "dark";
   /** 面板顶部“打开开机自动运行”的提示点过“不用”了 */
   autostartHintDismissed?: boolean;
   /** 面板上各块的顺序和隐藏了哪些，用户在面板的「自定义」里改 */
   panelLayout?: PanelLayout;
+  /** 经中转服务器在外网连这台电脑（默认关）；编号和密钥第一次读配置时生成 */
+  relay: RelayConfig;
 }
 
 /** 面板上能自定义的块 */
@@ -101,6 +123,9 @@ export const REFRESH_CHOICES = [5, 10, 20];
 /** 面板上能选的电脑端语言：auto 是跟随系统（配置里不写 lang） */
 export const PANEL_LANGS: readonly string[] = ["auto", "zh", "en"];
 export type PanelLang = "auto" | "zh" | "en";
+/** 面板上能选的配色：auto 是跟随系统（配置里不写 theme） */
+export const PANEL_THEMES: readonly string[] = ["auto", "light", "dark"];
+export type PanelTheme = "auto" | "light" | "dark";
 
 function defaults(): Config {
   return {
@@ -115,6 +140,7 @@ function defaults(): Config {
     refreshMinutes: 10,
     contentLevel: "project",
     control: defaultControl(),
+    relay: newRelayConfig(),
   };
 }
 
@@ -155,9 +181,10 @@ export function loadConfig(): Config {
     addedIds = true;
     return { ...d, id: newDeviceId() };
   });
-  const c: Config = { ...defaults(), ...raw, devices, apiKeys: raw.apiKeys ?? {}, monthlyPriceUSD: raw.monthlyPriceUSD ?? {}, plans: raw.plans ?? {}, enabled: raw.enabled ?? {}, refreshMinutes: REFRESH_CHOICES.includes(raw.refreshMinutes) ? raw.refreshMinutes : 10, contentLevel: (CONTENT_LEVELS as readonly string[]).includes(raw.contentLevel) ? raw.contentLevel : "project", control: normalizeControl(raw.control), lang: raw.lang === "zh" || raw.lang === "en" ? raw.lang : undefined };
+  const c: Config = { ...defaults(), ...raw, devices, apiKeys: raw.apiKeys ?? {}, monthlyPriceUSD: raw.monthlyPriceUSD ?? {}, plans: raw.plans ?? {}, enabled: raw.enabled ?? {}, refreshMinutes: REFRESH_CHOICES.includes(raw.refreshMinutes) ? raw.refreshMinutes : 10, contentLevel: (CONTENT_LEVELS as readonly string[]).includes(raw.contentLevel) ? raw.contentLevel : "project", control: normalizeControl(raw.control), relay: normalizeRelay(raw.relay), lang: raw.lang === "zh" || raw.lang === "en" ? raw.lang : undefined, theme: raw.theme === "light" || raw.theme === "dark" ? raw.theme : undefined, cursorKeychain: raw.cursorKeychain === true };
   if (!c.lang) delete c.lang;
-  if (addedIds) saveConfig(c);
+  if (!c.theme) delete c.theme;
+  if (addedIds || !raw.relay?.id || !raw.relay?.secret || raw.relay?.defaultOn !== true) saveConfig(c);
   return c;
 }
 

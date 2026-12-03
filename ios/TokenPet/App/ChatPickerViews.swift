@@ -574,7 +574,7 @@ struct AdoptView: View {
         }
         .alert(AdoptFlow.lockedTitle, isPresented: Binding(get: { locked != nil }, set: { if !$0 { locked = nil } })) {
             Button("重试") { send(fork: false) }
-            if target.tool != "antigravity" {  // Antigravity 不支持另开一份
+            if AgentTools.forkWhenLocked(target.tool) {  // Antigravity 等不支持另开一份
                 Button("另开一份") { send(fork: true) }
             }
             Button("取消", role: .cancel) {}

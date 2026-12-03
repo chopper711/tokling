@@ -5,7 +5,8 @@
 // agy 偶尔没把某一轮存下来（建库时 database is locked），丢了的几轮拼成前情提要放在这条消息前面。
 // 协议细节和翻译在 acp.ts，这里只管一轮的流程、排队、停止和批准。
 import { redact } from "../sessions/privacy";
-import { TOOL_NAME, type ApprovalOutcome } from "../types";
+import { TOOL_NAME, type ApprovalOutcome, type ChatMode } from "../types";
+import { acpChoices } from "./models";
 import {
   type AcpConnect,
   type AcpHandlers,
@@ -35,7 +36,7 @@ const CANCELLED = { outcome: { outcome: "cancelled" } } as const;
 class Exited extends Error {}
 
 /** 一个工具调用到目前为止的样子（tool_call 和后来的 tool_call_update 合起来） */
-type Call = { kind?: string; title?: string; content?: unknown[]; status?: string };
+type Call = { kind?: string; title?: string; content?: unknown[]; status?: string; command?: string };
 
 /** 一轮的状态。conn 用来认出更新是不是这一轮的连接发来的 */
 interface Turn {
@@ -93,13 +94,65 @@ export function recapPrefix(lost: { user: string; reply: string }[]): string {
   );
 }
 
+/** initialize 声明的能力；没有 initialize 结果（测试里的假连接）按都能，保持老行为 */
+function sessionCaps(link: AcpLink): { load: boolean; resume: boolean } {
+  const a = link.init?.agentCapabilities;
+  if (!a) return { load: true, resume: true };
+  return { load: !!a.loadSession, resume: !!a.sessionCapabilities?.resume };
+}
+
+/** ACP 规定的“要先登录”错误码 */
+const AUTH_REQUIRED = -32000;
+
+/**
+ * 需要登录时（-32000）先 authenticate 再重试一次（T3 Code AcpSessionRuntime.ts:1091-1104、2409-2455）。
+ * 只用不需要用户在别处操作的登录方式（type 为空或 "agent"，比如 Grok 的 grok-login 复用命令行已有的登录）
+ */
+/** authenticate 最多等多久：真 Cursor 没登录时它一直不回（它要用已有的 agent login，2026-12-02 实测） */
+const AUTH_TIMEOUT_MS = 15_000;
+
+async function authed<T>(link: AcpLink, fn: () => Promise<T>, ms = AUTH_TIMEOUT_MS): Promise<T> {
+  try {
+    return await fn();
+  } catch (e: any) {
+    const code = e?.code ?? e?.data?.code;
+    const methods: any[] = Array.isArray(link.init?.authMethods) ? link.init.authMethods : [];
+    const m = methods.find((x) => typeof x?.id === "string" && (x.type == null || x.type === "agent"));
+    if (code !== AUTH_REQUIRED || !m) throw e;
+    // 登录不了（失败或一直不回）：报原来那个“没登录”，手机上提示去电脑上登录
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await Promise.race([
+        link.request("authenticate", { methodId: m.id }),
+        new Promise((_, rej) => {
+          timer = setTimeout(() => rej(e), ms);
+          (timer as any).unref?.();
+        }),
+      ]);
+    } catch {
+      throw e;
+    } finally {
+      clearTimeout(timer);
+    }
+    return fn();
+  }
+}
+
+/** 手机上的两种权限模式 → category 为 mode 的配置项里的值：登记表给的值在里面就用它，否则按名字猜 */
+export function pickMode(opt: any, mode: ChatMode, modes: Record<ChatMode, string>): string {
+  const choices = acpChoices(opt);
+  if (choices.some((c) => c.value === modes[mode])) return modes[mode];
+  const re = mode === "ask" ? /default|ask|approv|manual/i : /accept|edit|auto/i;
+  return choices.find((c) => re.test(c.value) || re.test(c.name))?.value ?? modes[mode];
+}
+
 export function makeAcpDriver(
   cfg: AcpToolConfig,
-  deps: { connect?: AcpConnect; interruptWaitMs?: number; prepTimeoutMs?: number } = {},
+  deps: { connect?: AcpConnect; interruptWaitMs?: number; prepTimeoutMs?: number; authTimeoutMs?: number } = {},
 ): AgentDriver {
   const connect = deps.connect ?? connectAcp;
   const interruptWaitMs = deps.interruptWaitMs ?? INTERRUPT_WAIT_MS;
-  const prepTimeoutMs = deps.prepTimeoutMs ?? PREP_TIMEOUT_MS;
+  const prepTimeoutMs = deps.prepTimeoutMs ?? Math.max(PREP_TIMEOUT_MS, cfg.startupMs ?? 0);
   const name = TOOL_NAME[cfg.tool];
   return {
     tool: cfg.tool,
@@ -107,6 +160,11 @@ export function makeAcpDriver(
       let closed = false;
       let dead = false; // 出了 fatal 或关掉了：不再接消息
       let sessionId: string | null = null;
+      /** 会话的 configOptions（session/new、resume、load 的返回里有就更新）：按 category 认模式、模型、强度 */
+      let configOptions: any[] = [];
+      const keepConfig = (res: any) => {
+        if (Array.isArray(res?.configOptions)) configOptions = res.configOptions;
+      };
       /** 新对话 open 时建会话的连接，留给第一条消息 */
       let firstLink: { link: AcpLink; conn: object; gone: () => string | null } | null = null;
       /** 新对话已经连上、session/new 还没返回的连接：这期间 close / fatal 也要关掉它 */
@@ -187,6 +245,10 @@ export function makeAcpDriver(
         if (typeof u?.title === "string") c.title = u.title;
         if (typeof u?.status === "string") c.status = u.status;
         if (Array.isArray(u?.content)) c.content = u.content;
+        // 命令原文（Cursor 只在 tool_call 的 rawInput 里给，标题是加了反引号的版本）
+        const cmd = u?.rawInput?.command;
+        if (typeof cmd === "string" && cmd.trim()) c.command = cmd;
+        else if (Array.isArray(cmd) && cmd.every((x: unknown) => typeof x === "string") && cmd.length) c.command = cmd.join(" ");
         return [id, c];
       };
 
@@ -201,6 +263,8 @@ export function makeAcpDriver(
 
       const onUpdate = (t: Turn, u: any) => {
         const kind = u?.sessionUpdate;
+        // 带回放标记的是 session/load 重放的旧内容（Grok），不是这一轮的回复
+        if (!t.loading && u?._meta?.isReplay === true) return;
         if (t.loading) {
           if (kind === "user_message_chunk" && u?.content?.type === "text" && typeof u.content.text === "string") t.replayed += " " + u.content.text;
           return;
@@ -219,7 +283,8 @@ export function makeAcpDriver(
           const [id, c] = mergeCall(t, u);
           if (!id) return;
           let status: "running" | "ok" | "error" | "denied" = acpStatus(c.status);
-          if (status === "error" && t.denied.has(id)) status = "denied";
+          // 手机拒绝过的：有的工具（Cursor）之后报 completed，也按拒绝显示
+          if ((status === "error" || status === "ok") && t.denied.has(id)) status = "denied";
           emit(activity(t, id, c, status));
         }
         // 思考过程、用量、会话标题、命令列表等不转
@@ -227,9 +292,19 @@ export function makeAcpDriver(
 
       const onPermission = async (t: Turn, p: any): Promise<unknown> => {
         const options: any[] = Array.isArray(p?.options) ? p.options : [];
-        const [id, c] = mergeCall(t, p?.toolCall ?? {});
+        // 命令的权限请求里，content 是请求自己的说明（Cursor 放的是“Not in allowlist: touch”这种理由），
+        // 不并进工具调用，免得之后被当成命令输出；改文件的 diff 照旧并进去
+        const req = p?.toolCall ?? {};
+        const shell = acpKind(req.kind ?? t.calls.get(req.toolCallId)?.kind) === "shell";
+        const [id, c] = mergeCall(t, shell ? { ...req, content: undefined } : req);
         const title = c.title ?? "";
-        const detail = acpDetail(c, opts.cwd).detail ?? title;
+        const own = acpDetail(c, opts.cwd).detail;
+        const detail = (acpKind(c.kind) === "shell" && c.command) || own || acpDetail(req, opts.cwd).detail || title;
+        // 手机选了“改文件不用问”、工具又没有这种模式：改文件的直接同意，不打扰手机
+        if (opts.mode === "edits" && cfg.autoApproveEdits && acpKind(c.kind) === "edit") {
+          const once = options.find((x) => x?.kind === "allow_once") ?? options.find((x) => x?.kind === "allow_always");
+          if (once) return { outcome: { outcome: "selected", optionId: once.optionId } };
+        }
         let resolveCancel!: (r: unknown) => void;
         const cancel = new Promise<unknown>((r) => (resolveCancel = r));
         t.waiting.add(resolveCancel);
@@ -240,7 +315,7 @@ export function makeAcpDriver(
               kind: acpKind(c.kind),
               title: redact(title, SUMMARY_MAX),
               detail: redact(detail, DETAIL_MAX, { keepNewlines: true, keepUuid: true }),
-              canAllowForSession: false,
+              canAllowForSession: !cfg.allowAlwaysPersistent && options.some((x) => x?.kind === "allow_always"),
             });
           } catch {
             return { decision: "none", reason: "withdrawn" } as ApprovalOutcome;
@@ -252,6 +327,7 @@ export function makeAcpDriver(
         const o = r as ApprovalOutcome;
         const allow = o.decision === "allow" || o.decision === "allowSession";
         const pick =
+          (o.decision === "allowSession" && !cfg.allowAlwaysPersistent ? options.find((x) => x?.kind === "allow_always") : null) ??
           (allow ? options.find((x) => x?.kind === "allow_once") : null) ??
           (allow ? null : options.find((x) => x?.kind === "reject_once") ?? options.find((x) => x?.kind === "reject_always"));
         if (!allow && id) t.denied.add(id);
@@ -309,12 +385,13 @@ export function makeAcpDriver(
               t.gone = r;
             });
             if (t.cancelled) return finish(t, { outcome: "aborted" });
-            if (ran.length) {
+            const caps = sessionCaps(link);
+            if (ran.length && caps.load) {
               // 这个对话里已经聊过：用 load 让它把历史重放一遍，核对前面几轮它还记不记得
               let loaded = false;
               t.loading = true;
               try {
-                await req(t, "session/load", { sessionId, cwd: opts.cwd, mcpServers: [] });
+                keepConfig(await authed(link, () => req(t, "session/load", { sessionId, cwd: opts.cwd, mcpServers: [] }), deps.authTimeoutMs));
                 loaded = true;
               } catch (e) {
                 if (e instanceof Exited) throw e;
@@ -327,22 +404,37 @@ export function makeAcpDriver(
                 const lost = ran.filter((r) => !seen.includes(squash(r.user)));
                 if (lost.length) text = recapPrefix(lost) + text;
               } else {
-                await req(t, "session/resume", { sessionId, cwd: opts.cwd, mcpServers: [] });
+                keepConfig(await authed(link, () => req(t, "session/resume", { sessionId, cwd: opts.cwd, mcpServers: [] }), deps.authTimeoutMs));
               }
+            } else if (caps.resume || !caps.load) {
+              keepConfig(await authed(link, () => req(t, "session/resume", { sessionId, cwd: opts.cwd, mcpServers: [] }), deps.authTimeoutMs));
             } else {
-              await req(t, "session/resume", { sessionId, cwd: opts.cwd, mcpServers: [] });
+              // 只能 load（没有 resume 能力）：load 一次接上，重放的内容不转给手机
+              t.loading = true;
+              try {
+                keepConfig(await authed(link, () => req(t, "session/load", { sessionId, cwd: opts.cwd, mcpServers: [] }), deps.authTimeoutMs));
+              } finally {
+                t.loading = false;
+              }
             }
           }
           if (t.cancelled) return finish(t, { outcome: "aborted" });
-          await req(t, "session/set_mode", { sessionId, modeId: cfg.modes[opts.mode] });
-          if (model.model) await req(t, "session/set_config_option", { sessionId, configId: "model", value: model.model });
-          if (model.effort) await req(t, "session/set_config_option", { sessionId, configId: "thought_level", value: model.effort });
+          const modeOpt = configOptions.find((o) => o?.category === "mode");
+          if (modeOpt && typeof modeOpt.id === "string") await req(t, "session/set_config_option", { sessionId, configId: modeOpt.id, value: pickMode(modeOpt, opts.mode, cfg.modes) });
+          // 工具不认这个模式就算了：照默认模式跑，批准照样问手机，不让这一轮失败
+          else await req(t, "session/set_mode", { sessionId, modeId: cfg.modes[opts.mode] }).catch(() => {});
+          const idOf = (cat: string, dflt: string) => configOptions.find((o) => o?.category === cat && typeof o.id === "string")?.id ?? dflt;
+          if (model.model) await req(t, "session/set_config_option", { sessionId, configId: idOf("model", cfg.modelConfigId ?? "model"), value: model.model });
+          if (model.effort) await req(t, "session/set_config_option", { sessionId, configId: idOf("thought_level", cfg.effortConfigId ?? "thought_level"), value: model.effort });
           if (closed || turn !== t) return;
           if (t.cancelled) return finish(t, { outcome: "aborted" });
           t.prompting = true;
           if (t.prepTimer) clearTimeout(t.prepTimer);
           t.prepTimer = null;
           const res: any = await req(t, "session/prompt", { sessionId, prompt: [{ type: "text", text }] });
+          // 有的工具（Grok）总结比 prompt 的返回晚到：等一会儿再收尾
+          if (cfg.finalizeDelayMs) await new Promise((r) => setTimeout(r, cfg.finalizeDelayMs));
+          if (closed || turn !== t) return;
           finish(t, stopOutcome(typeof res?.stopReason === "string" ? res.stopReason : ""));
         } catch (e) {
           if (closed || turn !== t) return;
@@ -420,7 +512,7 @@ export function makeAcpDriver(
         });
         try {
           const res: any = await Promise.race([
-            link.request("session/new", { cwd: opts.cwd, mcpServers: [] }),
+            authed(link, () => link.request("session/new", { cwd: opts.cwd, mcpServers: [] }), deps.authTimeoutMs),
             link.exited.then((r) => {
               throw new AcpExitError(tr(`${name} 退出了`, `${name} exited`), r);
             }),
@@ -428,6 +520,7 @@ export function makeAcpDriver(
           pendingLink = null;
           const id = res?.sessionId;
           if (typeof id !== "string" || !id) throw new Error(tr("没拿到会话 id", "Didn’t get a session id"));
+          keepConfig(res);
           if (closed) return closeLink(link);
           sessionId = id;
           firstLink = { link, conn, gone: () => gone };

@@ -338,7 +338,7 @@ final class ChatPickerTests: XCTestCase {
         XCTAssertEqual(AgentTools.all, ["claude", "codex", "antigravity"])
         XCTAssertEqual(AgentTools.name("antigravity"), "Antigravity")
         XCTAssertEqual(AgentTools.name("claude"), "Claude Code")
-        XCTAssertEqual(AgentTools.name("other"), "other")
+        XCTAssertEqual(AgentTools.name("other"), "Other") // 不认识的工具首字母大写（设计 2026-12-02 4.4）
         XCTAssertEqual(AgentTools.resumeCommand("antigravity"), "agy --conversation")
         XCTAssertFalse(AgentTools.canFork("antigravity"))
         XCTAssertFalse(AgentTools.canFork("codex"))

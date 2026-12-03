@@ -148,6 +148,7 @@ struct TokenPetPetWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: PetMood.kind, provider: PetProvider()) { entry in
             PetComplicationView(entry: entry)
+                .environment(\.locale, AppLang.locale) // 跟手机 App 里选的语言
                 .containerBackground(.clear, for: .widget)
         }
         .configurationDisplayName("Tokling 宠物")

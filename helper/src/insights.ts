@@ -10,7 +10,8 @@ export const OTHER_PROJECT = "其他"; // i18n-ok
 const MAX_PROJECTS = 20;
 const MAX_MODELS = 8;
 
-const VENDOR: Record<UsageTool, Vendor> = { claude: "anthropic", codex: "openai", antigravity: "auto" };
+/** 按工具定计价厂商；没列的按模型名自动认 */
+const VENDOR: Partial<Record<UsageTool, Vendor>> = { claude: "anthropic", codex: "openai" };
 
 export type RecsByTool = Partial<Record<UsageTool, Rec[]>>;
 export type CostFn = (r: Rec, vendor: Vendor) => number | null;
@@ -110,11 +111,11 @@ export function buildInsights(
   let totTokens = 0,
     totCost = 0;
 
-  for (const tool of ["claude", "codex", "antigravity"] as UsageTool[]) {
+  for (const tool of Object.keys(recs) as UsageTool[]) {
     for (const r of recs[tool] ?? []) {
       if (!(r.t >= start && r.t <= now)) continue;
       const tokens = recTokens(r);
-      const cost = costOf(r, VENDOR[tool]) ?? 0;
+      const cost = costOf(r, VENDOR[tool] ?? "auto") ?? 0;
       totTokens += tokens;
       totCost += cost;
 

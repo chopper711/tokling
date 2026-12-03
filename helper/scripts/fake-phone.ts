@@ -3,11 +3,13 @@
 // 也是 iOS 端的参考实现：信封怎么封、核对码怎么来、事件流怎么读，都照这里写。
 // 用法：bun run scripts/fake-phone.ts [--port 47615] [--host 127.0.0.1] [--auto allow|deny]
 //                                     [--code 配对码] [--state 路径] [--name 设备名]
-//       bun run scripts/fake-phone.ts chat [--tool claude|codex|antigravity] [--project 名字的一部分] [--mode ask|edits]
+//       bun run scripts/fake-phone.ts chat [--tool claude|codex|antigravity|grok|cursor] [--project 名字的一部分] [--mode ask|edits]
 //                                          [--model 模型 id] [--effort 强度] [--resume] [其余选项同上]
-//       bun run scripts/fake-phone.ts chat --adopt claude:<会话 id>|codex:<线程 id>|antigravity:<会话 id> [--fork] [其余选项同上]
-//       bun run scripts/fake-phone.ts models [--tool claude|codex|antigravity]      列电脑上能选的模型
+//       bun run scripts/fake-phone.ts chat --adopt claude:<会话 id>|codex:<线程 id>|antigravity|grok|cursor:<会话 id> [--fork] [其余选项同上]
+//       bun run scripts/fake-phone.ts models [--tool claude|codex|antigravity|grok|cursor]      列电脑上能选的模型
 //       bun run scripts/fake-phone.ts history [--tool …] [--project …]  列某个项目下电脑上最近的会话
+import { isTool } from "../src/control/registry";
+import { TOOLS } from "../src/types";
 import { randomUUID } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -18,11 +20,12 @@ import type { Approval, ChatItem, ChatMode, ControlErrorCode, ControlEvent, Cont
 import { TOOL_NAME } from "../src/types";
 
 const USAGE = [
-  "用法：bun run scripts/fake-phone.ts [--port 47615] [--host 127.0.0.1] [--auto allow|deny] [--code 配对码] [--state 路径] [--name 设备名]",
-  "      bun run scripts/fake-phone.ts chat [--tool claude|codex|antigravity] [--project 名字的一部分] [--mode ask|edits] [--model 模型] [--effort 强度] [--resume] [其余选项同上]",
-  "      bun run scripts/fake-phone.ts chat --adopt claude:<会话 id>|codex:<线程 id>|antigravity:<会话 id> [--fork] [其余选项同上]   接着聊电脑上的会话（--fork 另开一份，原会话不动）",
-  "      bun run scripts/fake-phone.ts models|history [--tool claude|codex|antigravity] [--project 名字的一部分]",
+  "用法：bun run scripts/fake-phone.ts [--port 47615] [--host 127.0.0.1] [--auto allow|deny] [--code 配对码] [--state 路径] [--name 设备名] [--relay]",
+  "      bun run scripts/fake-phone.ts chat [--tool claude|codex|antigravity|grok|cursor] [--project 名字的一部分] [--mode ask|edits] [--model 模型] [--effort 强度] [--resume] [其余选项同上]",
+  "      bun run scripts/fake-phone.ts chat --adopt claude:<会话 id>|codex:<线程 id>|antigravity|grok|cursor:<会话 id> [--fork] [其余选项同上]   接着聊电脑上的会话（--fork 另开一份，原会话不动）",
+  "      bun run scripts/fake-phone.ts models|history [--tool claude|codex|antigravity|grok|cursor] [--project 名字的一部分]",
   "      chat 里每输入一行就发一条消息；/stop 停当前这一轮，/quit 退出（会话留在电脑上，下次 --resume 接着聊）",
+  "      --relay：像出门在外一样经中转连电脑（电脑面板里要打开“出门在外也能连”；没配对过先在局域网里配对）",
 ].join("\n");
 const REASONS: Record<string, string> = {
   allowed: "已被同意",
@@ -49,6 +52,8 @@ let resume = false;
 let fork = false;
 /** models / history：只查一下就退出 */
 let listCmd: "models" | "history" | null = null;
+/** 经中转连：先在局域网里读中转地址，之后的请求都发给中转 */
+let viaRelay = false;
 for (let i = 2; i < process.argv.length; i++) {
   const a = process.argv[i]!;
   if (a === "-h" || a === "--help") {
@@ -67,6 +72,10 @@ for (let i = 2; i < process.argv.length; i++) {
   if (a === "--fork") {
     if (!chatMode) die(`--fork 只能跟在 chat 后面用\n${USAGE}`);
     fork = true;
+    continue;
+  }
+  if (a === "--relay") {
+    viaRelay = true;
     continue;
   }
   const name = a.slice(2);
@@ -89,9 +98,9 @@ const auto = opt.auto as "allow" | "deny" | undefined;
 if (auto && auto !== "allow" && auto !== "deny") die("--auto 只能是 allow 或 deny");
 const deviceName = opt.name ?? "模拟手机";
 const statePath = opt.state ?? join(process.env.TOKENPET_HOME ?? join(homedir(), ".tokenpet"), "fake-phone.json");
-const base = `http://${host}:${port}`;
+let base = `http://${host}:${port}`;
 const chatTool = (opt.tool ?? "claude") as Tool;
-if (chatTool !== "claude" && chatTool !== "codex" && chatTool !== "antigravity") die("--tool 只能是 claude、codex 或 antigravity");
+if (!isTool(chatTool)) die(`--tool 只能是 ${TOOLS.join("、")}`);
 const chatModeOpt = (opt.mode ?? "ask") as ChatMode;
 if (chatModeOpt !== "ask" && chatModeOpt !== "edits") die("--mode 只能是 ask 或 edits");
 /** 选的模型、强度（第三版）；不带就跟电脑上一样 */
@@ -133,8 +142,8 @@ async function call(path: string, init: RequestInit = {}): Promise<Response> {
   if (st.token) headers.authorization = `Bearer ${st.token}`;
   try {
     return await fetch(base + path, { ...init, headers });
-  } catch {
-    die(`连不上小助手（${base}），先在电脑上运行：cd helper && bun run src/cli.ts serve`);
+  } catch (e) {
+    die(`连不上小助手（${base}${path}）：${e instanceof Error ? e.message : e}。先在电脑上运行：cd helper && bun run src/cli.ts serve`);
   }
 }
 /**
@@ -820,6 +829,15 @@ async function chat(): Promise<never> {
 
 // ───── 开始 ─────
 
+if (viaRelay) {
+  // 配对只能在局域网里做；配好后问电脑的中转地址，之后全走中转
+  if (!st.token) await pair();
+  const r = await call("/v1/relay");
+  if (!r.ok) die(`读中转地址失败：${await errOf(r)}`);
+  const info = (await r.json()) as { enabled: boolean; url?: string; id?: string };
+  if (!info.enabled || !info.url || !info.id) die("电脑上没打开“出门在外也能连”，先在 Tokling 面板里打开");
+  base = `${info.url.replace(/\/+$/, "")}/h/${info.id}`;
+}
 console.log(`模拟手机“${deviceName}” → ${base}`);
 if (chatMode) await chat();
 const info = await controlInfo();

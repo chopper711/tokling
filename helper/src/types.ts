@@ -134,10 +134,12 @@ export function emptyTotals(): TokenTotals {
 // ───────── AI 会话状态（设计文档 2026-11-25-session-state-design.md 第 10.3 节）─────────
 // iOS 端照这个格式解码，字段名不要改。
 
-export type Tool = "claude" | "codex" | "antigravity";
-export const TOOLS: readonly Tool[] = ["claude", "codex", "antigravity"];
+/** 工具 id，合法的都在登记表里（control/registry.ts） */
+export type Tool = string;
+/** 登记表里的全部工具，顺序即手机上的顺序 */
+export const TOOLS: readonly Tool[] = TOOL_IDS;
 /** 给人看的工具名 */
-export const TOOL_NAME: Record<Tool, string> = { claude: "Claude Code", codex: "Codex", antigravity: "Antigravity" };
+export const TOOL_NAME: Record<Tool, string> = TOOL_NAMES;
 /** 统计用量的工具：和遥控的工具是同一批 */
 export type UsageTool = Tool;
 export type State = "working" | "needsAction" | "failed" | "stalled" | "idle" | "gone";
@@ -287,6 +289,7 @@ export type ControlEvent =
 /** 手机获准的范围：approve 只能批准操作；full 还能发起对话、看到 AI 的全部回复 */
 export type ControlScope = "approve" | "full";
 /** 工具调用的类别，定义在会话追踪那边，这里转出去给对话相关的类型用 */
+import { TOOL_IDS, TOOL_NAMES } from "./control/registry";
 import type { ActionKind } from "./sessions/events";
 export type { ActionKind };
 export type ChatMode = "ask" | "edits"; // 每一步都问我 / 改文件不用问
@@ -323,6 +326,27 @@ export interface ToolStatus {
   version?: string;
 }
 
+/** 下发给手机的工具名单里的一项（设计 2026-12-02-tool-list-grok-cursor 4.2），iOS AgentToolInfo 照这个解码 */
+export interface ToolListItem {
+  id: string;
+  name: string;
+  shortName?: string;
+  color: string;
+  installed: boolean;
+  version?: string;
+  listWhenMissing: boolean;
+  canFork: boolean;
+  hasHistory: boolean;
+  hasModels: boolean;
+  hasEffort: boolean;
+  /** 改文件前会不会先问；只在不会时发 false（Cursor），没有这个字段按会问 */
+  asksBeforeEdits?: boolean;
+  /** {id} 换成会话编号 */
+  resumeCommand?: string;
+  resumeHints?: Partial<Record<"terminal" | "desktop" | "ide" | "default", string>>;
+  install: { before: string; command?: string; after: string };
+}
+
 /** GET /v1/control 的回复（明文，只要配对令牌） */
 export interface ControlStatus {
   enabled: boolean; // 电脑上的遥控总开关
@@ -332,6 +356,8 @@ export interface ControlStatus {
   /** 老字段，等于 tools.claude，留给只认它的旧版手机 */
   claude: ToolStatus;
   tools: Record<Tool, ToolStatus>;
+  /** 有序工具名单，新版手机照这个显示；老手机只认 tools */
+  toolList: ToolListItem[];
 }
 
 /** 托管会话列表里的一项（GET /v1/control/sessions） */
@@ -351,4 +377,6 @@ export interface ManagedSession {
   // ── 对话第四版，只有 origin 为 pc 的才带 ──
   client?: PcClient; // 电脑上这个会话是用什么开的
   clientName?: string; // 给人看的名字，比如"终端里的 Claude Code"
+  // ── 1.1：接过来的会话，接手前电脑上聊的在哪（原会话 key、n 小于 before 的那些），手机用 /v1/control/history/{key}/items 拉 ──
+  earlier?: { key: string; before: number };
 }

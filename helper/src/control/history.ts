@@ -5,7 +5,7 @@
 import { getSessionInfo as sdkGetInfo, getSessionMessages as sdkGetMessages, listSessions as sdkListSessions } from "@anthropic-ai/claude-agent-sdk";
 import { existsSync, statSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { TOOLS, type ActionKind, type ChatItem, type Tool } from "../types";
+import { TOOL_NAME, TOOLS, type ActionKind, type ChatItem, type Tool } from "../types";
 import type { ToolDetail } from "./agent";
 import { activityText } from "./chats";
 import { connectAcp, acpHistItems, type AcpConnect, type AcpHandlers, type AcpLink, type AcpToolConfig } from "./acp";
@@ -531,7 +531,7 @@ async function withAcp<T>(connect: AcpConnect, cfg: AcpToolConfig, cwd: string, 
         return fn(l);
       })(),
       new Promise<never>((_, rej) => {
-        timer = setTimeout(() => rej(new Error(tr("Antigravity 没有及时回应", "Antigravity didn’t respond in time"))), ms);
+        timer = setTimeout(() => rej(new Error(tr(`${TOOL_NAME[cfg.tool]} 没有及时回应`, `${TOOL_NAME[cfg.tool]} didn’t respond in time`))), ms);
         (timer as any).unref?.();
       }),
     ]);

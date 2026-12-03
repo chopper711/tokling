@@ -117,6 +117,13 @@ struct SettingsView: View {
                             NavigationLink("还没找到电脑？看看怎么办") { ConnectionHelpView(client: client) }
                         }
                         LabeledContent("已配对", value: Privacy.host(p.name))
+                        if client.state == .connected {
+                            LabeledContent("连接方式", value: client.viaRelay ? String(localized: "经中转（不在同一个 Wi-Fi）", bundle: AppLang.bundle) : String(localized: "同一个 Wi-Fi", bundle: AppLang.bundle))
+                            if !client.viaRelay, p.relayBase == nil, client.caps.contains("relay") {
+                                Text("想出门也能看数据、批准和对话：在电脑的 Tokling 面板里打开「出门在外也能连」，再回到这里")
+                                    .font(.footnote).foregroundStyle(.secondary)
+                            }
+                        }
                         if let v = client.snapshot.helperVersion {
                             LabeledContent("小助手版本", value: v)
                         }
@@ -436,7 +443,8 @@ struct StylePreview: View {
         VStack(spacing: 6) {
             ZStack {
                 LinearGradient(colors: [theme.bgTop, theme.bgBottom], startPoint: .top, endPoint: .bottom)
-                TimelineView(.animation(minimumInterval: 1 / 30)) { tl in
+                // 只让选中的那只动：7 只一起按 30 帧画，滚动设置页会明显卡（模拟器实测每秒 210 帧）
+                TimelineView(.animation(minimumInterval: 1 / 30, paused: !selected)) { tl in
                     Canvas { ctx, size in
                         let f = brain.step(to: tl.date.timeIntervalSinceReferenceDate)
                         PetRenderer.draw(&ctx, size: size, f: f, theme: theme, style: style)
@@ -757,7 +765,7 @@ struct DirectKeysView: View {
                 }
             }
             Section {
-                Text("Claude Code、Codex、Antigravity 的订阅额度，以及 AI 干完活的提醒，要在电脑上装 Tokling 小助手才能看到。")
+                Text("Claude Code、Codex、Grok、Cursor 等订阅的额度，以及 AI 干完活的提醒，要在电脑上装 Tokling 小助手才能看到。")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }

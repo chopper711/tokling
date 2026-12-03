@@ -144,7 +144,7 @@ struct ChatComposeView: View {
             Text("想让电脑上的 AI 做什么？")
                 .font(.system(size: 17, weight: .bold))
                 .foregroundStyle(p.text)
-            Text("在下面写一句话，发出去就开聊。要批准的操作会弹到手机上。")
+            Text(ChatComposer.heroNote(tool: tool))
                 .font(.system(size: 12.5))
                 .foregroundStyle(p.dim)
                 .multilineTextAlignment(.center)

@@ -50,6 +50,11 @@ export async function loadPricing() {
     } catch {}
   }
   if (!raw && existsSync(PATH)) raw = JSON.parse(readFileSync(PATH, "utf8"));
+  _setPricingRaw(raw);
+}
+
+/** 把 models.dev 的原始数据整理成价格表（测试也用它直接塞数据） */
+export function _setPricingRaw(raw: any) {
   table = {};
   for (const [prov, v] of Object.entries<any>(raw ?? {})) {
     const models: Record<string, Price> = {};
@@ -61,7 +66,7 @@ export async function loadPricing() {
   }
 }
 
-export type PriceVendor = "openai" | "anthropic" | "google";
+export type PriceVendor = "openai" | "anthropic" | "google" | "xai";
 
 /** 按模型名猜是哪家的（Antigravity 一个工具里混着 Gemini、Claude、GPT） */
 export function vendorOf(model: string): PriceVendor | null {
@@ -69,6 +74,7 @@ export function vendorOf(model: string): PriceVendor | null {
   if (/claude|opus|sonnet|haiku/.test(m)) return "anthropic";
   if (/gemini|gemma/.test(m)) return "google";
   if (/gpt|^o\d|codex/.test(m)) return "openai";
+  if (/grok/.test(m)) return "xai";
   return null;
 }
 
@@ -77,12 +83,13 @@ export function priceFor(provider: PriceVendor, model: string): Price | null {
   const models = table?.[provider];
   if (!models || !model) return null;
   const cands = new Set<string>();
-  let m = model.toLowerCase().replace(/^(openai|anthropic|google)\//, "");
+  let m = model.toLowerCase().replace(/^(openai|anthropic|google|xai)\//, "");
   cands.add(m);
   cands.add(m.replace(/-\d{8}$/, "")); // claude-xxx-20250101
   cands.add(m.replace(/\./g, "-"));
   cands.add(m.replace(/-(latest|preview)$/, ""));
   cands.add(m.replace(/-(high|medium|low|thinking|n)$/, "")); // Antigravity 的档位后缀
+  cands.add(m.replace(/-build$/, "")); // Grok Build 的 grok-4.7-build 按同名 API 模型算
   for (const c of [...cands]) cands.add(c.replace(/\./g, "-"));
   for (const c of cands) if (models[c]) return models[c];
   return null;

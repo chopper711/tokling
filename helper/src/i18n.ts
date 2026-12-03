@@ -5,11 +5,14 @@
 // - 不是直接回请求的（事件流、对话里后来补的说明、后台刷新出的报错）：调用方用 withLang(deviceLang(设备 id)) 包，
 //   或者什么都不包，落到 fallbackLang：最近一次带了语言的手机用的语言，没有就用电脑的系统语言
 // 每台手机最近一次的语言记在配置文件的 devices[].lang 里（见 server.ts 的 deviceFor）
+// - 后台刷出来、大家共用的缓存（额度快照、服务状态、会话事件）：用 bilingual 包着生成，中英两份都写，
+//   回复前 resolveText / resolveDeep 换成那次请求的语言。手机切了语言下一次取就是新语言，几台手机语言不同也互不影响
 import { AsyncLocalStorage } from "node:async_hooks";
 
 export type Lang = "zh" | "en";
 
-const store = new AsyncLocalStorage<Lang>();
+/** "both"：两种语言都写进去，等回给手机、面板时再挑（见 bilingual） */
+const store = new AsyncLocalStorage<Lang | "both">();
 
 /** 没有当前语言时用什么：Helper 启动后换成“最近用过的手机的语言，再不行用系统语言” */
 let fallback: () => Lang = () => systemLang();
@@ -19,12 +22,51 @@ export function setFallbackLang(fn: () => Lang): void {
 }
 
 export function currentLang(): Lang {
-  return store.getStore() ?? fallback();
+  const l = store.getStore();
+  return l === "both" || !l ? fallback() : l;
 }
+
+// 双语文字的记号：\u0002中文\u0003English\u0004。用控制字符，正常文字里不会出现
+const BI_OPEN = "\u0002", BI_MID = "\u0003", BI_CLOSE = "\u0004";
+const BI_RE = /\u0002([^\u0002\u0003\u0004]*)\u0003([^\u0002\u0003\u0004]*)\u0004/g;
 
 /** 按当前语言挑一句 */
 export function tr(zh: string, en: string): string {
+  if (store.getStore() === "both") return zh === en ? zh : BI_OPEN + zh + BI_MID + en + BI_CLOSE;
   return currentLang() === "en" ? en : zh;
+}
+
+/**
+ * 两种语言都写：后台刷新额度时用。刷出来的快照会缓存、给所有手机和面板共用，
+ * 用哪种语言写都不对（手机切了语言要等下一轮刷新才变，两台手机语言不同还会来回跳）。
+ * 回复前用 resolveText / resolveDeep 换成那次请求的语言
+ */
+export function bilingual<T>(fn: () => T): T {
+  return store.run("both", fn);
+}
+
+/** 把双语记号换成当前语言；嵌套的（一句里套着另一句）从里往外换 */
+export function resolveText(s: string): string {
+  if (!s.includes(BI_OPEN)) return s;
+  const en = currentLang() === "en";
+  let prev = "";
+  while (prev !== s) {
+    prev = s;
+    s = s.replace(BI_RE, (_, zh, e) => (en ? e : zh));
+  }
+  return s;
+}
+
+/** 一整个对象（快照）里的字符串都换成当前语言 */
+export function resolveDeep<T>(v: T): T {
+  if (typeof v === "string") return resolveText(v) as T;
+  if (Array.isArray(v)) return v.map(resolveDeep) as T;
+  if (v && typeof v === "object") {
+    const o: Record<string, unknown> = {};
+    for (const [k, x] of Object.entries(v)) o[k] = resolveDeep(x);
+    return o as T;
+  }
+  return v;
 }
 
 /** 在指定语言下跑一段代码；里面起的定时器、Promise、子进程回调都继承这个语言 */
@@ -71,7 +113,7 @@ function detectSystemLang(): Lang {
   // Mac：从菜单栏应用启动时没有 LANG，读系统的首选语言
   if (process.platform === "darwin") {
     try {
-      const r = Bun.spawnSync(["defaults", "read", "-g", "AppleLanguages"], { stdout: "pipe", stderr: "ignore" });
+      const r = Bun.spawnSync(["defaults", "read", "-g", "AppleLanguages"], { stdout: "pipe", stderr: "ignore", windowsHide: true });
       const m = r.stdout.toString().match(/"?([A-Za-z]{2,3}[-_A-Za-z]*)"?/);
       if (m) return m[1]!.toLowerCase().startsWith("zh") ? "zh" : "en";
     } catch {}
@@ -110,6 +152,7 @@ export const windowLabel = {
   scoped: (scope: string, win: string) => `${scope} ${win}`,
   hours: (n: number) => tr(`${n} 小时`, `${n}-hour`),
   days: (n: number) => tr(`${n} 天`, `${n}-day`),
+  monthly: () => tr("本月", "Monthly"),
   other: () => tr("窗口", "Window"),
 };
 
@@ -119,6 +162,7 @@ export function relabel(label: string): string {
     if (s === "5 小时" || s === "5-hour") return windowLabel.fiveHour(); // i18n-ok 认旧名字用
     if (s === "本周" || s === "Weekly" || s === "weekly") return windowLabel.weekly(); // i18n-ok
     if (s === "窗口" || s === "Window") return windowLabel.other(); // i18n-ok
+    if (s === "本月" || s === "Monthly") return windowLabel.monthly(); // i18n-ok
     const h = s.match(/^(\d+)(?: 小时|-hour)$/); // i18n-ok
     if (h) return windowLabel.hours(Number(h[1]));
     const d = s.match(/^(\d+)(?: 天|-day)$/); // i18n-ok

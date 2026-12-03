@@ -36,12 +36,21 @@
   <p class="doc-note" id="docNote" hidden data-i18n="doc.only"></p>
   <div data-l="en">
     <h1>Privacy Policy</h1>
-    <p class="muted">Last updated: November 28, 2026</p>
-    <p>Tokling consists of the Tokling app (iPhone, Apple Watch, Android) and Tokling Helper (Mac, Windows). This policy explains what data they handle. In short: <b>we don't collect anything.</b> There is no Tokling account, no Tokling server, no analytics and no ads.</p>
+    <p class="muted">Last updated: December 2, 2026</p>
+    <p>Tokling consists of the Tokling app (iPhone, Apple Watch, Android) and Tokling Helper (Mac, Windows). This policy explains what data they handle. In short: <b>we don't collect anything.</b> There is no Tokling account, no analytics and no ads. The only server we run is an optional relay that passes traffic between your phone and your computer when you are away from home; it stores nothing.</p>
 
     <h2>Data stays on your devices</h2>
-    <p>Tokling Helper runs on your computer. It reads usage information that Claude Code, Codex, Antigravity and similar tools already keep on your computer (token counts, session status, project folder names) and shows it to your phone. Your phone and computer talk directly over your local network; remote-control traffic between them is end-to-end encrypted. Nothing is sent to us.</p>
+    <p>Tokling Helper runs on your computer. It reads usage information that Claude Code, Codex, Antigravity and similar tools already keep on your computer (token counts, session status, project folder names) and shows it to your phone. At home, your phone and computer talk directly over your local network. Remote-control traffic between them is always end-to-end encrypted.</p>
     <p>Settings, pairing keys, achievements and preferences are stored only on your phone, watch and computer. Deleting the app or the Helper deletes them.</p>
+
+    <h2>Away-from-home relay (optional, off by default)</h2>
+    <p>If you turn on “Connect away from home” in the Helper on your computer, the Helper keeps a connection to our relay server, and your phone reaches your computer through it when they are not on the same network. Pairing is only possible on the same network and never goes through the relay.</p>
+    <ul>
+      <li>The relay only forwards requests between your phone and your computer. It does not store their content, and its logs contain no IP addresses or content, only a shortened ID of the computer and when it connected or disconnected.</li>
+      <li>Approvals and chats (remote control) are end-to-end encrypted; the relay cannot read or change them. Other data, such as quota numbers and session status, is protected by HTTPS on both legs but passes through the relay unencrypted while it is forwarded.</li>
+      <li>The relay keeps one record per computer: a random ID and a hash of its key, so that nobody else can take over that ID.</li>
+      <li>Turn the switch off at any time and the Helper disconnects from the relay.</li>
+    </ul>
 
     <h2>Connections the Helper makes for you</h2>
     <p>To show your quota and prices, the Helper on your computer connects directly to:</p>
@@ -54,7 +63,7 @@
 
     <h2>Permissions</h2>
     <ul>
-      <li><b>Local network</b> (phone): to find and talk to your computer.</li>
+      <li><b>Local network</b> (phone): to find and talk to your computer at home.</li>
       <li><b>Notifications</b> (phone, watch): for alerts you choose, such as “AI finished” or “approval needed”. They are generated on your device.</li>
     </ul>
 
@@ -69,12 +78,21 @@
   </div>
   <div data-l="zh">
     <h1>隐私政策</h1>
-    <p class="muted">更新日期：2026 年 11 月 28 日</p>
-    <p>Tokling 包括 Tokling App（iPhone、Apple Watch、安卓）和 Tokling 小助手（Mac、Windows）。这里说明它们会处理哪些数据。一句话：<b>我们不收集任何数据。</b>没有 Tokling 账号、没有 Tokling 服务器、没有统计分析、没有广告。</p>
+    <p class="muted">更新日期：2026 年 12 月 2 日</p>
+    <p>Tokling 包括 Tokling App（iPhone、Apple Watch、安卓）和 Tokling 小助手（Mac、Windows）。这里说明它们会处理哪些数据。一句话：<b>我们不收集任何数据。</b>没有 Tokling 账号、没有统计分析、没有广告。我们只运营一台可选的中转服务器，在你出门在外时帮手机和电脑互相传话，不存任何数据。</p>
 
     <h2>数据只在你自己的设备上</h2>
-    <p>小助手运行在你的电脑上，读取 Claude Code、Codex、Antigravity 等工具本来就存在电脑上的用量信息（token 数、会话状态、项目文件夹名），显示到你的手机上。手机和电脑在局域网里直接通信，遥控的内容端到端加密。不会发给我们。</p>
+    <p>小助手运行在你的电脑上，读取 Claude Code、Codex、Antigravity 等工具本来就存在电脑上的用量信息（token 数、会话状态、项目文件夹名），显示到你的手机上。在家时手机和电脑在局域网里直接通信。遥控的内容始终端到端加密。</p>
     <p>设置、配对密钥、成就和偏好只存在你的手机、手表和电脑上，删除 App 或小助手就一起删掉了。</p>
+
+    <h2>出门在外的中转（可选，默认关闭）</h2>
+    <p>你在电脑上的小助手里打开“出门在外也能连”后，小助手会和我们的中转服务器保持连接；手机和电脑不在同一个网络时，经它连回电脑。配对只能在同一个网络里完成，不经过中转。</p>
+    <ul>
+      <li>中转只在手机和电脑之间转发请求，不保存内容；日志里没有 IP 地址和内容，只有电脑编号的前几位和上线、下线时间。</li>
+      <li>批准和对话（遥控）端到端加密，中转看不到也改不了。额度数字、会话状态等其他数据两段都走 HTTPS，但在中转转发时是明文。</li>
+      <li>中转为每台电脑存一条记录：随机编号和密钥的哈希值，防止别人占用这个编号。</li>
+      <li>随时关掉开关，小助手就断开中转。</li>
+    </ul>
 
     <h2>小助手替你发起的连接</h2>
     <p>为了显示额度和价格，电脑上的小助手会直接连接：</p>

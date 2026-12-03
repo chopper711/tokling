@@ -48,7 +48,7 @@ struct AISession: Codable, Equatable, Hashable, Identifiable {
 
     var id: String { key }
     var isGuess: Bool { confidence == "guess" }
-    var toolName: String { tool == "codex" ? "Codex" : tool == "claude" ? "Claude" : tool.capitalized }
+    var toolName: String { tool == "codex" ? "Codex" : tool == "claude" ? "Claude" : AgentToolCache.shortName(tool) ?? tool.capitalized }
     var turnStart: Date? { turn.flatMap { parseISODate($0.startedAt) } }
     var updated: Date? { parseISODate(updatedAt) }
 

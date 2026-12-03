@@ -68,6 +68,13 @@ struct ManagedChat: Codable, Identifiable, Equatable {
     /// terminal / desktop / ide / unknown
     var client: String? = nil
     var clientName: String? = nil
+    // 1.1：接过来之前电脑上聊的在哪（原会话 key、编号小于 before 的那些），对话页上面自动拉出来
+    var earlier: Earlier? = nil
+
+    struct Earlier: Codable, Equatable {
+        var key: String
+        var before: Int
+    }
 
     var fromPC: Bool { origin == "pc" }
 }
@@ -143,8 +150,10 @@ struct ControlStatus: Decodable, Equatable {
     var hook: Bool?
     var tools: [String: ToolInfo]?
     var claude: ToolInfo?           // 旧版只有这一个
+    /// 新版小助手下发的有序工具名单；老版没有
+    var toolList: [AgentToolInfo]?
 
-    private enum CodingKeys: String, CodingKey { case enabled, granted, scope, hook, tools, claude }
+    private enum CodingKeys: String, CodingKey { case enabled, granted, scope, hook, tools, claude, toolList }
 
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
@@ -155,6 +164,8 @@ struct ControlStatus: Decodable, Equatable {
         hook = try? c.decodeIfPresent(Bool.self, forKey: .hook)
         tools = try? c.decodeIfPresent([String: ToolInfo].self, forKey: .tools)
         claude = try? c.decodeIfPresent(ToolInfo.self, forKey: .claude)
+        // 名单里有一项解不出来（以后加了字段类型变了）就整份不用，退回内置三家
+        toolList = try? c.decodeIfPresent([AgentToolInfo].self, forKey: .toolList)
     }
 
     /// 两个工具的情况；旧版只给 claude 时退回它

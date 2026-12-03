@@ -27,6 +27,7 @@ function runAgyUsage(bin: string, timeoutMs = 90000): Promise<any> {
       cwd: DATA_DIR,
       env: { ...process.env, PATH: augmentedPath() },
       stdio: ["ignore", "pipe", "pipe"],
+      windowsHide: true,
     });
     let out = "";
     let err = "";

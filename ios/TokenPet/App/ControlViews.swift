@@ -200,7 +200,7 @@ struct ControlSettingsView: View {
         Group {
             Section {
                 notice(String(localized: "在手机上指挥电脑里的 AI", bundle: AppLang.bundle), icon: "iphone.and.arrow.forward",
-                       String(localized: "电脑上的 Claude Code、Codex 或 Antigravity 要运行命令、改文件时，手机上点一下就能批准；也可以直接在手机上让它们干活。", bundle: AppLang.bundle))
+                       String(localized: "电脑上的 Claude Code、Codex 等 AI 编程工具要运行命令、改文件时，手机上点一下就能批准；也可以直接在手机上让它们干活。", bundle: AppLang.bundle))
                 Text(GuideText.approvalNeedsApp).font(.footnote).foregroundStyle(.secondary)
             }
             Section {
@@ -258,6 +258,7 @@ struct ControlSettingsView: View {
                     .font(.footnote).foregroundStyle(.secondary)
                 if cancelledHint { cancelledText }
             } footer: { footer }
+            AwayAccessSection(helper: client.helperClient)
             statusSection(.approve)
             revokeSection
         }
@@ -293,6 +294,7 @@ struct ControlSettingsView: View {
             } footer: {
                 if let e = client.lastError { Text(e).foregroundStyle(.orange) }
             }
+            AwayAccessSection(helper: client.helperClient)
             if !ControlGuide.noToolInstalled(client.tools), !client.tools.isEmpty {
                 let listed = ToolInstallGuide.listed(client.tools)
                 let missing = ToolInstallGuide.missing(client.tools).filter(listed.contains)
@@ -416,7 +418,7 @@ struct ControlSettingsView: View {
         }
     }
 
-    private static let toolRows: [(id: String, name: String)] = AgentTools.all.map { ($0, AgentTools.name($0)) }
+    private static var toolRows: [(id: String, name: String)] { AgentTools.all.map { ($0, AgentTools.name($0)) } }
 
     static func toolLine(name: String, info: ToolInfo?) -> String {
         guard let info, info.installed else { return String(localized: "\(name)：没装", bundle: AppLang.bundle) }
@@ -465,7 +467,7 @@ struct ControlGuideCard: View {
 
     private var description: String {
         switch card {
-        case .upgrade: String(localized: "现在只能批准。升级后可以直接在手机上让电脑里的 Claude Code、Codex 或 Antigravity 干活。", bundle: AppLang.bundle)
+        case .upgrade: String(localized: "现在只能批准。升级后可以直接在手机上让电脑里的 Claude Code、Codex 等 AI 编程工具干活。", bundle: AppLang.bundle)
         case .waiting: String(localized: "等电脑上点允许…电脑屏幕上弹出了确认框，点进来看要核对的数字。", bundle: AppLang.bundle)
         default: String(localized: "电脑上的 AI 要运行命令、改文件时在手机上批准，也可以直接在手机上让它干活。", bundle: AppLang.bundle)
         }
@@ -476,6 +478,80 @@ struct ControlGuideCard: View {
         case .upgrade: String(localized: "升级为可以对话", bundle: AppLang.bundle)
         case .waiting: String(localized: "看核对数字", bundle: AppLang.bundle)
         default: String(localized: "开始设置", bundle: AppLang.bundle)
+        }
+    }
+}
+
+
+/// 出门在外能不能用：电脑开没开“出门在外也能连”、现在走的是 Wi-Fi 还是中转。开关在电脑上，这里只显示状态、告诉人去哪开
+struct AwayAccessSection: View {
+    @ObservedObject var helper: HelperClient
+
+    enum Status: Equatable {
+        case viaRelay // 正在经中转连
+        case ready // 电脑开了，出门会自动改走中转
+        case off // 电脑支持但没开
+        case oldHelper // 电脑上的小助手没有这个功能
+    }
+
+    nonisolated static func status(viaRelay: Bool, relayKnown: Bool, helperSupports: Bool) -> Status {
+        if viaRelay { return .viaRelay }
+        if relayKnown { return .ready }
+        return helperSupports ? .off : .oldHelper
+    }
+
+    private var status: Status {
+        Self.status(viaRelay: helper.viaRelay, relayKnown: helper.paired?.relayBase != nil, helperSupports: helper.caps.contains("relay"))
+    }
+
+    var body: some View {
+        Section {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: icon)
+                    .font(.title3)
+                    .foregroundStyle(tint)
+                    .frame(width: 28)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title).font(.headline)
+                    Text(detail).font(.subheadline).foregroundStyle(.secondary)
+                }
+            }
+            .padding(.vertical, 4)
+        } header: {
+            Text("出门在外")
+        }
+    }
+
+    private var icon: String {
+        switch status {
+        case .viaRelay: return "globe"
+        case .ready: return "checkmark.circle.fill"
+        case .off, .oldHelper: return "wifi"
+        }
+    }
+
+    private var tint: Color {
+        switch status {
+        case .viaRelay, .ready: return .green
+        case .off, .oldHelper: return .orange
+        }
+    }
+
+    private var title: String {
+        switch status {
+        case .viaRelay: return String(localized: "正在经中转连接", bundle: AppLang.bundle)
+        case .ready: return String(localized: "已打开：出门在外也能用", bundle: AppLang.bundle)
+        case .off: return String(localized: "还没打开：只能在同一个 Wi-Fi 里用", bundle: AppLang.bundle)
+        case .oldHelper: return String(localized: "只能在同一个 Wi-Fi 里用", bundle: AppLang.bundle)
+        }
+    }
+
+    private var detail: String {
+        switch status {
+        case .viaRelay: return String(localized: "手机不在电脑的 Wi-Fi 里，现在经 Tokling 的中转连到电脑。批准和对话的内容端到端加密，中转看不到。", bundle: AppLang.bundle)
+        case .ready: return String(localized: "离开这个 Wi-Fi 后会自动经中转连到电脑，看数据、批准和对话都照常。", bundle: AppLang.bundle)
+        case .off: return String(localized: "在电脑的 Tokling 面板「遥控」里打开「出门在外也能连这台电脑」，再连着同一个 Wi-Fi 打开一次这里。", bundle: AppLang.bundle)
+        case .oldHelper: return String(localized: "电脑上的 Tokling 小助手版本旧，更新后就能出门在外也连上电脑。", bundle: AppLang.bundle)
         }
     }
 }

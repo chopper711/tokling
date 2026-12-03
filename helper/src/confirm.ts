@@ -1,88 +1,73 @@
-// 在电脑上弹一个“允许 / 拒绝”的确认框：手机点一下电脑，电脑这边点允许就连上
-// 设备名来自手机，只当参数传给对话框，不拼进脚本，免得被注入
-// 对话框是给坐在电脑前的人看的：按电脑的系统语言出，不跟手机
+// 在电脑上弹一个“允许 / 拒绝”的确认浮窗：手机点一下电脑，电脑这边点允许就连上
+// 设备名来自手机，只经环境变量传给浮窗脚本，不拼进脚本，免得被注入
+// 浮窗是给坐在电脑前的人看的：按电脑的系统语言出，不跟手机
 import { spawn } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { DATA_DIR } from "./config";
+import macScript from "./confirm-mac.jxa" with { type: "text" };
+import winScript from "./confirm-win.ps1" with { type: "text" };
 import type { ControlScope } from "./types";
 import { systemLang, tr, withLang } from "./i18n";
 
 export type Decision = "allow" | "deny" | "timeout";
 
-function run(cmd: string, args: string[], timeoutMs: number): Promise<string> {
-  return new Promise((resolve) => {
-    let out = "";
-    const p = spawn(cmd, args, { stdio: ["ignore", "pipe", "ignore"] });
-    const timer = setTimeout(() => p.kill(), timeoutMs);
-    p.stdout.on("data", (d) => (out += d));
+function cleanName(deviceName: string): string {
+  return deviceName.replace(/[\u0000-\u001f]/g, "").slice(0, 40) || tr("一台手机", "A phone");
+}
+
+/** 把内嵌的浮窗脚本写到数据目录（每次都写，升级后脚本跟着换），返回路径 */
+function scriptFile(name: string, text: string, bom: boolean): string {
+  mkdirSync(DATA_DIR, { recursive: true });
+  const file = join(DATA_DIR, name);
+  // Windows PowerShell 5 读不带 BOM 的文件会把中文当成本地编码，所以加 BOM
+  writeFileSync(file, bom ? "\uFEFF" + text.replace(/\r?\n/g, "\r\n") : text);
+  return file;
+}
+
+// 弹“拒绝 / 允许”浮窗：Mac 贴右上角、Windows 贴右下角，像系统通知一样浮在最上层，不抢键盘焦点。
+// msg 第一段当标题，其余当正文。文字全走环境变量，不拼进脚本
+async function ask(msg: string, defaultAllow: boolean, timeoutSec: number): Promise<Decision> {
+  let cmd: string[];
+  if (process.platform === "darwin") cmd = ["osascript", "-l", "JavaScript", scriptFile("confirm-mac.jxa", macScript, false)];
+  else if (process.platform === "win32")
+    cmd = ["powershell.exe", "-NoProfile", "-STA", "-ExecutionPolicy", "Bypass", "-File", scriptFile("confirm-win.ps1", winScript, true)];
+  else return "deny"; // 其他系统没有桌面浮窗
+
+  const cut = msg.indexOf("\n\n");
+  const env = {
+    ...process.env,
+    TOKENPET_TITLE: cut < 0 ? msg : msg.slice(0, cut),
+    TOKENPET_MSG: cut < 0 ? "" : msg.slice(cut + 2).trim(),
+    TOKENPET_ALLOW: tr("允许", "Allow"),
+    TOKENPET_DENY: tr("拒绝", "Deny"),
+    TOKENPET_DEFAULT: defaultAllow ? "allow" : "deny",
+    TOKENPET_TIMEOUT: String(timeoutSec),
+    TOKENPET_COUNTDOWN: tr("{0} 秒后自动关闭", "Closes in {0}s"),
+  };
+  const out = await new Promise<string>((resolve) => {
+    let o = "";
+    const p = spawn(cmd[0], cmd.slice(1), { stdio: ["ignore", "pipe", "ignore"], env, windowsHide: true });
+    // 浮窗自己会倒计时关掉；多给几秒，脚本卡住才强杀
+    const timer = setTimeout(() => p.kill(), (timeoutSec + 10) * 1000);
+    p.stdout.on("data", (d) => (o += d));
     p.on("close", () => {
       clearTimeout(timer);
-      resolve(out.trim());
+      resolve(o.trim());
     });
     p.on("error", () => {
       clearTimeout(timer);
       resolve("");
     });
   });
-}
-
-function cleanName(deviceName: string): string {
-  return deviceName.replace(/[\u0000-\u001f]/g, "").slice(0, 40) || tr("一台手机", "A phone");
-}
-
-// 弹“拒绝 / 允许”对话框。msg 只当参数（Mac）或环境变量（Windows）传，不拼进脚本
-async function ask(msg: string, winMsg: string, defaultAllow: boolean, timeoutSec: number): Promise<Decision> {
-  if (process.platform === "darwin") {
-    // 按钮文字是写死在脚本里的常量，不来自手机
-    const allow = tr("允许", "Allow");
-    const deny = tr("拒绝", "Deny");
-    const out = await run(
-      "osascript",
-      [
-        "-e", "on run argv",
-        "-e", `display dialog (item 1 of argv) with title "Tokling" buttons {"${deny}", "${allow}"} default button "${defaultAllow ? allow : deny}" cancel button "${deny}" with icon caution giving up after ${timeoutSec}`,
-        "-e", "end run",
-        "--", msg,
-      ],
-      (timeoutSec + 5) * 1000,
-    );
-    if (out.includes("gave up:true")) return "timeout";
-    return out.includes(`button returned:${allow}`) ? "allow" : "deny";
-  }
-
-  if (process.platform === "win32") {
-    // 消息通过环境变量传进去，同样不拼进脚本
-    const script =
-      "Add-Type -AssemblyName PresentationFramework;" +
-      `$r=[System.Windows.MessageBox]::Show($env:TOKENPET_MSG,'Tokling','YesNo','Question','${defaultAllow ? "Yes" : "No"}');` +
-      "Write-Output $r";
-    const out = await new Promise<string>((resolve) => {
-      let o = "";
-      const p = spawn("powershell", ["-NoProfile", "-Command", script], {
-        stdio: ["ignore", "pipe", "ignore"],
-        env: { ...process.env, TOKENPET_MSG: winMsg },
-      });
-      const timer = setTimeout(() => p.kill(), timeoutSec * 1000);
-      p.stdout.on("data", (d) => (o += d));
-      p.on("close", () => {
-        clearTimeout(timer);
-        resolve(o.trim());
-      });
-      p.on("error", () => resolve(""));
-    });
-    if (!out) return "timeout";
-    return out === "Yes" ? "allow" : "deny";
-  }
-
-  // 其他系统没有桌面对话框
-  return "deny";
+  return out === "allow" ? "allow" : out === "deny" ? "deny" : "timeout";
 }
 
 export function askToPair(deviceName: string, hostName: string, timeoutSec = 60): Promise<Decision> {
   return withLang(systemLang(), () => {
     const name = cleanName(deviceName);
     const msg = tr(`「${name}」想连接这台电脑（${hostName}），查看 AI 用量。\n\n是你自己的手机就点“允许”。`, `“${name}” wants to connect to this computer (${hostName}) to see your AI usage.\n\nIf it’s your phone, click Allow.`);
-    // Windows 的确认框按钮是“是 / 否”；其他系统只能用配对码
-    const winMsg = tr(msg.replace("“允许”", "“是”"), msg.replace("click Allow", "click Yes")); // i18n-ok 两种语言各替换各的
-    return ask(msg, winMsg, true, timeoutSec);
+    return ask(msg, true, timeoutSec);
   });
 }
 
@@ -114,6 +99,6 @@ export async function askToControl(
         : "") +
       (enables ? tr("\n点允许会同时打开这台电脑的遥控。\n", "\nAllowing also turns on Remote Control on this computer.\n") : "") +
       tr("\n随时可以在 Tokling 面板里收回。", "\nYou can revoke this anytime in the Tokling panel.");
-    return ask(msg, msg, false, timeoutSec);
+    return ask(msg, false, timeoutSec);
   });
 }

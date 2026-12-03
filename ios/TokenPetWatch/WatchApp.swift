@@ -3,6 +3,8 @@ import SwiftUI
 @main
 struct TokenPetWatchApp: App {
     @StateObject private var store = WatchStore()
+    /// 手机同步过来的语言变了就整棵重建
+    @ObservedObject private var lang = AppLang.State.shared
 
     var body: some Scene {
         WindowGroup {
@@ -10,6 +12,8 @@ struct TokenPetWatchApp: App {
                 PetComplicationPreview()
             } else {
                 WatchRoot(store: store)
+                    .environment(\.locale, AppLang.locale)
+                    .id(lang.lang)
             }
         }
     }

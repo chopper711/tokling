@@ -1,6 +1,7 @@
 // 手机能选的模型和推理强度（对话第三版 contract-2.md 第 2 节）。
 // 两家各问一次本机：Claude 起一个不发消息的 query 问 supportedModels，Codex 问 app-server 的 model/list 和 config/read。
 // 结果缓存 10 分钟；手机传来的模型 / 强度只认这里列出来的（白名单），别的字符串一律不往命令行里塞
+import { toolDef } from "./registry";
 import { query as sdkQuery, resolveSettings as sdkResolveSettings } from "@anthropic-ai/claude-agent-sdk";
 import type { ModelInfo, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import { tmpdir } from "node:os";
@@ -169,7 +170,7 @@ export function codexFetcher(deps: {
 }
 
 /** configOptions 里一项 select 的选项，分组的摊平 */
-function acpChoices(opt: any): { value: string; name: string }[] {
+export function acpChoices(opt: any): { value: string; name: string }[] {
   const out: { value: string; name: string }[] = [];
   for (const o of Array.isArray(opt?.options) ? opt.options : []) {
     if (Array.isArray(o?.options)) for (const g of o.options) out.push(g);
@@ -179,24 +180,37 @@ function acpChoices(opt: any): { value: string; name: string }[] {
 }
 
 /** ACP session/new 的返回 → 统一格式：configOptions 里的 model 是模型，thought_level 的全部值是每个模型的强度 */
-export function acpModelList(newSession: any): ModelList {
+export function acpModelList(newSession: any, ids: { model: string; effort: string } = { model: "model", effort: "thought_level" }): ModelList {
   const opts: any[] = Array.isArray(newSession?.configOptions) ? newSession.configOptions : [];
-  const model = opts.find((o) => o?.id === "model");
-  const level = opts.find((o) => o?.id === "thought_level");
-  if (!model || !level) return { models: [], default: null };
-  const efforts = acpChoices(level).map((o) => o.value);
-  const models: ModelEntry[] = acpChoices(model).map((o) => ({ id: o.value, name: o.name, description: "", efforts: [...efforts] }));
+  // 先按 category 认（ACP 规定的用法，Grok 等用它），没有再按 id 认（Antigravity 的 "model"、"thought_level"）
+  const model = opts.find((o) => o?.category === "model") ?? opts.find((o) => o?.id === ids.model);
+  const level = opts.find((o) => o?.category === "thought_level") ?? opts.find((o) => o?.id === ids.effort);
+  if (!model) return { models: [], default: null };
+  // 没有强度这一项（Cursor 可能只给模型）：照样列模型，强度为空
+  const efforts = level ? acpChoices(level).map((o) => o.value) : [];
+  // 模型自己的 _meta 里可能写了能用哪些强度（T3 Code provider-grok probe.ts 的 reasoningEfforts / supportsReasoningEffort）
+  const rawOpts: any[] = (Array.isArray(model.options) ? model.options : []).flatMap((o: any) => (Array.isArray(o?.options) ? o.options : [o]));
+  const effortsOf = (id: string): string[] => {
+    const meta = rawOpts.find((o) => o?.value === id)?._meta;
+    if (meta?.supportsReasoningEffort === false) return [];
+    if (Array.isArray(meta?.reasoningEfforts)) return meta.reasoningEfforts.filter((x: unknown) => typeof x === "string");
+    return [...efforts];
+  };
+  const models: ModelEntry[] = acpChoices(model).map((o) => ({ id: o.value, name: o.name, description: "", efforts: effortsOf(o.value) }));
   const curModel = str(model.currentValue);
-  const curEffort = str(level.currentValue);
+  const curEffort = str(level?.currentValue);
   const hit = models.find((m) => m.id === curModel);
   if (hit) {
     hit.isDefault = true;
-    if (efforts.includes(curEffort)) hit.defaultEffort = curEffort;
+    if (hit.efforts.includes(curEffort)) hit.defaultEffort = curEffort;
   }
-  return { models, default: hit ? { model: hit.id, ...(efforts.includes(curEffort) ? { effort: curEffort } : {}) } : null };
+  return { models, default: hit ? { model: hit.id, ...(hit.efforts.includes(curEffort) ? { effort: curEffort } : {}) } : null };
 }
 
 /** 问本机 Antigravity：起一个 agy acp，session/new 读 configOptions，读完 session/close。不发消息，不留会话 */
+/** 读 ACP 工具模型清单的时限：起得慢的工具按登记表的 startupMs 放宽 */
+export const modelsTimeout = (cfg: AcpToolConfig) => Math.max(MODELS_TIMEOUT_MS, cfg.startupMs ?? 0);
+
 export function acpFetcher(cfg: AcpToolConfig, deps: { connect?: AcpConnect; timeoutMs?: number } = {}): () => Promise<ModelList> {
   const connect = deps.connect ?? connectAcp;
   return async () => {
@@ -211,11 +225,11 @@ export function acpFetcher(cfg: AcpToolConfig, deps: { connect?: AcpConnect; tim
           // 超时之后才连上：马上关掉
           if (over) l.close();
           const r = await l.request<any>("session/new", { cwd: tmpdir(), mcpServers: [] });
-          const list = acpModelList(r);
+          const list = acpModelList(r, { model: cfg.modelConfigId ?? "model", effort: cfg.effortConfigId ?? "thought_level" });
           if (typeof r?.sessionId === "string") await l.request("session/close", { sessionId: r.sessionId }).catch(() => {});
           return list;
         })(),
-        deps.timeoutMs ?? MODELS_TIMEOUT_MS,
+        deps.timeoutMs ?? modelsTimeout(cfg),
         `${TOOL_NAME[cfg.tool]} `,
       );
     } finally {
@@ -230,8 +244,9 @@ function failText(tool: Tool, e: unknown): string {
   const msg = errText(e);
   if (looksLikeLoginError(msg)) {
     if (tool === "claude") return tr("Claude Code 没登录，在电脑的终端里运行 claude 登录", "Claude Code isn’t signed in. Run claude in a terminal on your computer to sign in.");
-    if (tool === "antigravity") return tr("Antigravity 没登录，在电脑的终端里运行 agy 登录", "Antigravity isn’t signed in. Run agy in a terminal on your computer to sign in.");
-    return tr("Codex 没登录，在电脑的终端里运行 codex login", "Codex isn’t signed in. Run codex login in a terminal on your computer.");
+    if (tool === "codex") return tr("Codex 没登录，在电脑的终端里运行 codex login", "Codex isn’t signed in. Run codex login in a terminal on your computer.");
+    const hint = toolDef(tool)?.loginHint();
+    if (hint) return hint;
   }
   // 两种语言的说法都认：报错可能是在另一种语言下生成的
   if (/没找到|Couldn’t find/.test(msg)) return msg; // i18n-ok 认报错用

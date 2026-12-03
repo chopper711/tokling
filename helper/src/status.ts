@@ -1,6 +1,6 @@
 // 各家 AI 服务的官方状态页：出故障时手机上能看出"不是你的问题，是服务挂了"
 // 只请求各家公开的状态页，不带任何凭据
-import { localized, tr } from "./i18n";
+import { bilingual, localized, resolveDeep, resolveText, tr } from "./i18n";
 
 export type StatusLevel = "ok" | "minor" | "major" | "critical" | "maintenance" | "unknown";
 
@@ -186,6 +186,16 @@ async function check(t: Target): Promise<ServiceStatus> {
   }
 }
 
+/**
+ * 只留电脑上用着的几家（providerIds 是发给手机的快照里的服务）：没用 Claude 时它出故障不该让手机亮黄灯。
+ * Kimi 的状态页 kimi 同时管 Kimi 开放平台和 Kimi Code。快照还没读完（null）时先全发
+ */
+export function relevantStatus<T extends { id: string }>(list: T[], providerIds: string[] | null): T[] {
+  if (!providerIds) return list;
+  const ids = new Set(providerIds.map((id) => (id === "kimi-code" ? "kimi" : id)));
+  return list.filter((s) => ids.has(s.id));
+}
+
 /** 并发查所有状态页，结果缓存，5 分钟内重复调用直接返回缓存 */
 export class StatusChecker {
   private last: ServiceStatus[] = [];
@@ -194,23 +204,26 @@ export class StatusChecker {
 
   constructor(private ttlMs = 5 * 60_000) {}
 
+  /** 缓存里是双语写的（见 get），读的时候按当前请求的语言挑 */
   get cached() {
-    return this.last;
+    return resolveDeep(this.last);
   }
 
   async get(force = false): Promise<ServiceStatus[]> {
-    if (!force && this.last.length && Date.now() - this.at < this.ttlMs) return this.last;
+    if (!force && this.last.length && Date.now() - this.at < this.ttlMs) return this.cached;
     if (!this.running) {
-      this.running = Promise.all(TARGETS.map(check))
-        .then((list) => {
+      // 结果给所有手机共用：中英两份都写，免得某台手机切了语言要等缓存过期才变
+      this.running = bilingual(() =>
+        Promise.all(TARGETS.map(check)).then((list) => {
           this.last = list;
           this.at = Date.now();
           const bad = list.filter((s) => s.level !== "ok" && s.level !== "unknown");
-          if (bad.length) console.log(`⚠️ 服务状态：${bad.map((s) => `${s.name} ${s.summary}`).join("；")}`);
+          if (bad.length) console.log(resolveText(`⚠️ 服务状态：${bad.map((s) => `${s.name} ${s.summary}`).join("；")}`));
           return list;
-        })
-        .finally(() => (this.running = null));
+        }),
+      ).finally(() => (this.running = null));
     }
-    return this.running;
+    await this.running;
+    return this.cached;
   }
 }

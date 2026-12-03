@@ -531,7 +531,7 @@ struct StepRow: View {
                             .font(.system(size: 13.5, weight: .semibold))
                             .foregroundStyle(p.text)
                             .fixedSize()
-                        Text(masked || item.text.isEmpty ? SessionText.kindName(item.kind ?? "other") : item.text)
+                        Text(masked || item.text.isEmpty ? SessionText.kindName(item.kind ?? "other") : ChatSteps.target(item.text))
                             .font(.system(size: 12.5, design: .monospaced))
                             .foregroundStyle(p.dim)
                             .lineLimit(1)

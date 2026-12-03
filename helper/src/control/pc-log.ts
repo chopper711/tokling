@@ -1,6 +1,7 @@
 // 电脑上原会话文件的只读访问（对话第四版 contract-3.md 第 1、3 节）：
 // 认出会话是用什么开的（终端、桌面端、编辑器），记"锚点"，发消息前找出锚点之后电脑上又聊了什么。
 // 只读文件尾部（先 256KB，不够再多读，最多 8MB），真实文件可能有几十 MB。这里绝不往 ~/.claude、~/.codex 写东西
+import { toolDef } from "./registry";
 import { closeSync, existsSync, fstatSync, openSync, readdirSync, readSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -16,7 +17,7 @@ const HEAD_BYTES = 64 * 1024;
 const TEXT_MAX = 20_000;
 const SUMMARY_MAX = 200;
 
-const NAMES = (): Record<Tool, Record<PcClient, string>> => ({
+const NAMES = (): Partial<Record<Tool, Record<PcClient, string>>> => ({
   claude: {
     terminal: tr("终端里的 Claude Code", "Claude Code in Terminal"),
     desktop: tr("Claude 桌面端", "the Claude desktop app"),
@@ -40,7 +41,10 @@ const NAMES = (): Record<Tool, Record<PcClient, string>> => ({
 /** 给人看的名字，比如"终端里的 Claude Code"（按当前语言） */
 export function clientName(tool: Tool, client: PcClient | undefined): string {
   const n = NAMES();
-  return n[tool]?.[client ?? "unknown"] ?? n[tool]?.unknown ?? tr("电脑上的 AI", "the AI on your computer");
+  const own = n[tool]?.[client ?? "unknown"] ?? n[tool]?.unknown;
+  if (own) return own;
+  const def = toolDef(tool);
+  return def ? tr(`电脑上的 ${def.name}`, `${def.name} on your computer`) : tr("电脑上的 AI", "the AI on your computer");
 }
 
 /** "电脑上的<名字>正开着这个对话"里的前半句；名字本身已经是"电脑上的…"就不再加 */
@@ -378,8 +382,8 @@ export function makePcLog(
   };
 
   const pathOf = (tool: Tool, id: string, cwd: string) => (tool === "claude" ? claudePath(id, cwd) : codexPath(id));
-  // Antigravity 的会话文件不读：一律当作没开着
-  const on = (tool: Tool) => tool !== "antigravity" && (deps.enabled?.(tool) ?? true);
+  // 只读 Claude、Codex 的会话文件；ACP 工具（Antigravity 等）的不读，一律当作没开着
+  const on = (tool: Tool) => (tool === "claude" || tool === "codex") && (deps.enabled?.(tool) ?? true);
 
   return {
     client(tool, id, cwd) {

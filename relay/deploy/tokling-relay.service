@@ -1,0 +1,24 @@
+[Unit]
+Description=Tokling relay
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=tokling
+Group=tokling
+WorkingDirectory=/opt/tokling/relay
+Environment=RELAY_PORT=8787
+Environment=RELAY_HOST=127.0.0.1
+Environment=RELAY_DATA=/opt/tokling/data
+ExecStart=/opt/tokling/.bun/bin/bun run src/main.ts
+Restart=always
+RestartSec=2
+LimitNOFILE=65536
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/tokling/data
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

@@ -41,7 +41,7 @@ enum ChatText {
             ?? AttributedString(s)
     }
 
-    static let masked = String(localized: "（录屏模式下不显示）", bundle: AppLang.bundle)
+    static var masked: String { String(localized: "（录屏模式下不显示）", bundle: AppLang.bundle) }
 
     /// 录屏模式下这条 system 文字能不能原样显示：只放行小助手的几句固定文案，
     /// 其余（可能带出错原文、路径、命令输出）一律打码
@@ -161,6 +161,13 @@ struct ChatView: View {
     @State private var nextChoice: ModelChoice?
     @State private var showModels = false
     @FocusState private var focused: Bool
+    /// 对话上面「之前聊的」（电脑上的会话记录，只读）：从哪拉、拉到的、在不在拉、拉失败没有
+    @State private var earlierSource: ChatEarlier.Source?
+    @State private var earlier = PCHistoryState()
+    @State private var loadingEarlier = false
+    @State private var earlierFailed = false
+    /// 往前翻了一页后要停在哪（原来最上面那条），不跳到新拉的最顶上
+    @State private var earlierAnchor: String?
 
     private static let bottomID = "chat.bottom"
     #if DEBUG
@@ -206,7 +213,8 @@ struct ChatView: View {
     var body: some View {
         let c = chat
         let p = p
-        let blocks = ChatFlow.blocks(list, approvals: approvals, decided: feed.decided[initial.key] ?? [])
+        let earlierShown = earlier.loaded && !earlier.items.isEmpty
+        let blocks = ChatEarlier.phoneBlocks(ChatFlow.blocks(list, approvals: approvals, decided: feed.decided[initial.key] ?? []), earlierShown: earlierShown)
         // 状态胶囊、消息、输入框上下排开：输入框不盖在列表上，滚到底就是真的到底
         ScrollViewReader { proxy in
           VStack(spacing: 0) {
@@ -232,7 +240,8 @@ struct ChatView: View {
             ScrollView {
                 // 不用 LazyVStack：懒加载时底部哨兵的位置不准，scrollTo 滚不到真正的底
                 VStack(alignment: .leading, spacing: 16) {
-                    messages(c, blocks: blocks, p: p)
+                    earlierSection(c, p: p)
+                    messages(c, blocks: blocks, earlierShown: earlierShown, p: p)
                     Color.clear.frame(height: 1).id(Self.bottomID)
                         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .scrollView).minY } action: { y in
                             let near = ChatScroll.nearBottom(sentinelMinY: y, viewportHeight: viewportHeight)
@@ -296,6 +305,19 @@ struct ChatView: View {
                     }
                 }
             }
+            .onChange(of: earlier) { old, new in
+                if let a = earlierAnchor {
+                    // 往前翻了一页：停在原来最上面那条
+                    earlierAnchor = nil
+                    proxy.scrollTo(a, anchor: .top)
+                } else if !old.loaded, new.loaded, !dragging {
+                    // 第一次拉到：内容加在上面，接着停在最新的
+                    Task {
+                        try? await Task.sleep(nanoseconds: 50_000_000)
+                        scrollToBottom(proxy, animated: false)
+                    }
+                }
+            }
             .onChange(of: loading) { _, l in
                 if !l {
                     Task {
@@ -343,6 +365,9 @@ struct ChatView: View {
             loading = true
             loadFailed = !(await feed.open(initial.key))
             loading = false
+            // 对话拉完再看要不要拉「之前聊的」
+            earlierSource = ChatEarlier.source(chat, listEmpty: list.isEmpty, loaded: !loadFailed, mode: earlierMode)
+            await loadEarlier(older: false)
             #if DEBUG
             // 截图用：-chatAuto 1 进来后自动发一句（演示里看对账插进来的内容、"没发出"）
             if UserDefaults.standard.bool(forKey: "chatAuto"), chat.fromPC, chat.forked != true {
@@ -374,11 +399,74 @@ struct ChatView: View {
         return AdoptFlow.resumeHint(c)
     }
 
+    // MARK: 之前聊的
+
+    private var earlierMode: PCHistoryFlow.Mode {
+        PCHistoryFlow.mode(tool: initial.tool, caps: control.helperClient.caps, isDemo: control.isDemo, state: control.state)
+    }
+
+    /// 拉「之前聊的」：older 为假拉接手前最近的一页，为真再往前翻一页
+    private func loadEarlier(older: Bool) async {
+        guard let src = earlierSource, !loadingEarlier else { return }
+        let before = older ? PCHistoryFlow.before(earlier) : src.before
+        if older, before == nil { return }
+        loadingEarlier = true
+        defer { loadingEarlier = false }
+        do {
+            let page = try await control.pcHistory(key: src.key, title: chat.title, before: before)
+            earlierFailed = false
+            if older {
+                earlierAnchor = ChatFlow.blocks(ChatEarlier.shift(earlier.items), approvals: [], decided: []).first?.id
+                earlier = PCHistoryFlow.applyOlder(earlier, page)
+            } else {
+                earlier = PCHistoryState(items: page.items, more: page.more, total: page.total ?? 0, loaded: true)
+            }
+        } catch {
+            earlierFailed = true
+        }
+    }
+
+    /// 对话上面：往前翻的按钮、之前聊的（压暗、只读）、分隔线；没拉到时一行重试
+    @ViewBuilder private func earlierSection(_ c: ManagedChat, p: ChatPalette) -> some View {
+        if earlierSource != nil {
+            if earlierFailed || (earlier.loaded && earlier.more) || (loadingEarlier && earlier.loaded) {
+                Button {
+                    Haptics.shared.tick()
+                    Task { await loadEarlier(older: earlier.loaded) }
+                } label: {
+                    HStack(spacing: 6) {
+                        if loadingEarlier { ProgressView().controlSize(.small).tint(p.accent) }
+                        else { Image(systemName: earlierFailed ? "arrow.clockwise" : "arrow.up.circle").font(.system(size: 12, weight: .semibold)) }
+                        Text(earlierFailed ? "之前的对话没拉到，点这里重试" : "加载更早的对话").font(.system(size: 12.5, weight: .semibold))
+                    }
+                    .foregroundStyle(p.accent)
+                    .padding(.horizontal, 14)
+                    .frame(height: 30)
+                    .background(Capsule().fill(p.raised))
+                }
+                .buttonStyle(.plain)
+                .disabled(loadingEarlier)
+                .frame(maxWidth: .infinity)
+            } else if loadingEarlier {
+                ProgressView().tint(p.accent).frame(maxWidth: .infinity)
+            }
+            if earlier.loaded, !earlier.items.isEmpty {
+                let eb = ChatFlow.blocks(ChatEarlier.shift(earlier.items), approvals: [], decided: [])
+                ForEach(eb, id: \.id) { b in
+                    block(b, tool: c.tool, masked: Privacy.on, p: p)
+                        .opacity(0.7)
+                        .id(b.id)
+                }
+                PCDivider(p: p)
+            }
+        }
+    }
+
     // MARK: 消息列表
 
-    @ViewBuilder private func messages(_ c: ManagedChat, blocks: [ChatBlock], p: ChatPalette) -> some View {
+    @ViewBuilder private func messages(_ c: ManagedChat, blocks: [ChatBlock], earlierShown: Bool, p: ChatPalette) -> some View {
         let masked = Privacy.on
-        if blocks.isEmpty {
+        if blocks.isEmpty && !earlierShown {
             VStack(spacing: 10) {
                 if loading {
                     ProgressView().tint(p.accent)

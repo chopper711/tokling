@@ -17,6 +17,15 @@ struct PairedHost: Codable, Equatable {
     var id: String
     var name: String
     var lastURL: String? // 上次连通的地址，Bonjour 找不到时先试它
+    /// 中转服务器地址和这台电脑在中转上的编号：在同一个 Wi-Fi 里连上时从电脑读来，出门连不上局域网时改走它
+    var relayURL: String?
+    var relayId: String?
+
+    /// 经中转访问这台电脑的地址：https://中转/h/<编号>
+    var relayBase: URL? {
+        guard let u = relayURL, let id = relayId, !id.isEmpty, let base = URL(string: u), base.scheme == "https" || base.host == "127.0.0.1" else { return nil }
+        return base.appendingPathComponent("h").appendingPathComponent(id)
+    }
 }
 
 enum ConnectionState: Equatable {
@@ -103,6 +112,16 @@ final class HelperClient: ObservableObject {
 
     private var browser: NWBrowser?
     private var baseURL: URL?
+    /// 现在走的是中转（手机不在电脑的 Wi-Fi 里）
+    @Published private(set) var viaRelay = false
+    /// 调试：启动参数 -forceRelay 1 时一记下中转地址就只走中转（模拟器、在家里测出门的情况）
+    private let forceRelay: Bool = {
+        #if DEBUG
+        return UserDefaults.standard.bool(forKey: "forceRelay")
+        #else
+        return false
+        #endif
+    }()
     private var pollTask: Task<Void, Never>?
     /// 语言改了会换成带新 Accept-Language 的会话
     private let langSession = AppLang.Session { c in
@@ -231,7 +250,7 @@ final class HelperClient: ObservableObject {
     private func foundChanged(_ hosts: [FoundHost]) {
         found = hosts
         if !hosts.isEmpty { localNetworkDenied = false }
-        if let p = paired, let h = hosts.first(where: { $0.id == p.id }), state != .connected {
+        if let p = paired, let h = hosts.first(where: { $0.id == p.id }), state != .connected || (viaRelay && !forceRelay) {
             Task { await connect(to: h) }
         }
     }
@@ -270,9 +289,37 @@ final class HelperClient: ObservableObject {
     }
 
     private func connect(to host: FoundHost) async {
+        if forceRelay, viaRelay { return }
         guard let url = await resolve(host.endpoint) else { return }
+        let wasRelay = viaRelay
         baseURL = url
+        viaRelay = false
+        // 从中转换回局域网：事件流要按新地址重连，当成刚找到电脑
+        if wasRelay { state = .searching }
         await fetchSnapshot(refresh: false)
+    }
+
+    /// 局域网连不上时改走中转；电脑没开“出门在外也能连”、或者已经在走中转时返回 false
+    private func switchToRelay() -> Bool {
+        guard !viaRelay, let r = paired?.relayBase else { return false }
+        baseURL = r
+        viaRelay = true
+        return true
+    }
+
+    /// 在局域网里连上后问一下电脑的中转地址，记下来出门用；电脑关了这个开关就忘掉
+    private func syncRelayInfo() async {
+        guard !viaRelay, caps.contains("relay"), let req = authorizedRequest("v1/relay"),
+              let (data, resp) = try? await session.data(for: req), (resp as? HTTPURLResponse)?.statusCode == 200 else { return }
+        struct Info: Decodable { var enabled: Bool; var url: String?; var id: String? }
+        guard let info = try? JSONDecoder().decode(Info.self, from: data), var p = paired else { return }
+        let url = info.enabled ? info.url : nil
+        let id = info.enabled ? info.id : nil
+        guard p.relayURL != url || p.relayId != id else { return }
+        p.relayURL = url
+        p.relayId = id
+        savePaired(p)
+        if forceRelay, p.relayBase != nil { Task { await fetchSnapshot(refresh: false) } }
     }
 
     /// GET /v1/hello（不要令牌）：读 caps。旧版没有 caps 就是空的。读完让遥控重新看一下状态（caps 没变也看：可能是断线后重新连上）。
@@ -355,8 +402,8 @@ final class HelperClient: ObservableObject {
         localNetworkDenied ? Self.localNetworkText : ConnectionIssue.unreachable.message
     }
 
-    static let localNetworkText = String(localized: "Tokling 没有「本地网络」权限，找不到电脑", bundle: AppLang.bundle)
-    static let badAddressText = String(localized: "地址只填数字和点，比如 192.168.1.18", bundle: AppLang.bundle)
+    static var localNetworkText: String { String(localized: "Tokling 没有「本地网络」权限，找不到电脑", bundle: AppLang.bundle) }
+    static var badAddressText: String { String(localized: "地址只填数字和点，比如 192.168.1.18", bundle: AppLang.bundle) }
 
     /// 电脑确认框上那个同意按钮叫什么：Windows 是「是」，Mac 是「允许」
     static func confirmWord(_ platform: String?) -> String { platform == "win" ? String(localized: "是", bundle: AppLang.bundle) : String(localized: "允许", bundle: AppLang.bundle) }
@@ -436,6 +483,7 @@ final class HelperClient: ObservableObject {
         Keychain.set(token, for: p.id)
         savePaired(p)
         baseURL = url
+        viaRelay = false
         state = .searching
         issue = nil
         // 取电脑上缓存好的那份，立刻有数据；完整刷新要几十秒，交给后面的轮询
@@ -456,6 +504,7 @@ final class HelperClient: ObservableObject {
         defaults.removeObject(forKey: Self.pairedKey)
         paired = nil
         baseURL = nil
+        viaRelay = false
         state = .demo
         issue = nil
         raw = DemoData.snapshot()
@@ -511,6 +560,7 @@ final class HelperClient: ObservableObject {
 
     /// 换了界面语言：按新语言重新取一次（电脑给的文字、演示数据都跟着换），不让电脑去各家重新拉额度
     func reloadForLanguage() async {
+        refreshNote = nil // 旧语言写的提示条不留
         if paired == nil { await loadUnpaired() } else { await fetchSnapshot(refresh: false) }
     }
 
@@ -645,9 +695,13 @@ final class HelperClient: ObservableObject {
     }
 
     @discardableResult
-    private func fetchSnapshot(refresh: Bool) async -> Bool {
+    private func fetchSnapshot(refresh: Bool, retried: Bool = false) async -> Bool {
         guard let p = paired, let token = Keychain.get(p.id) else { return false }
-        guard let base = baseURL else {
+        if forceRelay, !viaRelay, p.relayBase != nil {
+            _ = switchToRelay()
+            state = .searching // 事件流按中转地址重连
+        }
+        guard let base = baseURL ?? (switchToRelay() ? baseURL : nil) else {
             state = .searching
             return false
         }
@@ -662,6 +716,12 @@ final class HelperClient: ObservableObject {
             let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
             if code == 401 {
                 setIssue(.pairingLost)
+                return false
+            }
+            // 中转回 502 / 503 / 504：电脑没连着中转（关机、断网、小助手没开），不是小助手出错
+            if viaRelay, [502, 503, 504].contains(code) {
+                issue = .unreachable
+                state = .offline(String(localized: "在外网连不上 \(Privacy.host(p.name))。看看电脑是不是开着、能不能上网", bundle: AppLang.bundle))
                 return false
             }
             guard code == 200 else {
@@ -681,15 +741,29 @@ final class HelperClient: ObservableObject {
             let justFound = state != .connected
             state = .connected
             issue = nil
-            if justFound { await fetchHello() } // 刚找到电脑（或换了地址）：看看它支持什么
+            if justFound {
+                await fetchHello() // 刚找到电脑（或换了地址）：看看它支持什么
+                await syncRelayInfo()
+            }
             lastError = nil
-            if p.lastURL != base.absoluteString || p.name != s.host.name {
-                savePaired(PairedHost(id: p.id, name: s.host.name, lastURL: base.absoluteString))
+            // 走中转时不改“上次连通的局域网地址”
+            let lastURL = viaRelay ? p.lastURL : base.absoluteString
+            if let cur = paired, cur.lastURL != lastURL || cur.name != s.host.name {
+                var np = cur
+                np.name = s.host.name
+                np.lastURL = lastURL
+                savePaired(np)
             }
             return true
         } catch {
+            // 局域网连不上：电脑开了“出门在外也能连”就马上改走中转再试一次
+            if !retried, !refresh, switchToRelay() {
+                return await fetchSnapshot(refresh: refresh, retried: true)
+            }
             issue = .unreachable
-            state = .offline(String(localized: "连不上 \(Privacy.host(p.name))。看看小助手是不是开着、手机和电脑是不是同一个 Wi-Fi", bundle: AppLang.bundle))
+            state = .offline(viaRelay
+                ? String(localized: "在外网连不上 \(Privacy.host(p.name))。看看电脑是不是开着、能不能上网", bundle: AppLang.bundle)
+                : String(localized: "连不上 \(Privacy.host(p.name))。看看小助手是不是开着、手机和电脑是不是同一个 Wi-Fi", bundle: AppLang.bundle))
             // 地址可能变了（DHCP），交给 Bonjour 重新找
             if let h = found.first(where: { $0.id == p.id }) { Task { await connect(to: h) } }
             return false

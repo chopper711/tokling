@@ -1,5 +1,6 @@
 // 每家服务在控制面板里怎么说明、怎么修。读法本身在 providers/ 下
 // 给人看的字段写成 getter：每次读都按当前语言出（面板请求带的 Accept-Language）
+import { REGISTRY } from "./control/registry";
 import { type KeyName } from "./keys";
 import type { Tool } from "./types";
 import { tr } from "./i18n";
@@ -63,6 +64,28 @@ export const SERVICE_INFO: Record<string, ServiceInfo> = {
         "没检测到 Antigravity 的命令行工具。先在电脑上装 Antigravity（antigravity.google），打开后「设置」→ 安装命令行工具，装好后回来点刷新",
         "Antigravity CLI not found. Install Antigravity (antigravity.google), open Settings → Install command line tool, then come back and click Refresh.",
       );
+    },
+  },
+  grok: {
+    name: "Grok",
+    get setup() {
+      return tr(
+        "没检测到 Grok 命令行。在电脑上装好 Grok（docs.grok.com 里的 Grok Build），在终端运行 grok login 登录后回来点刷新",
+        "Grok CLI not found. Install Grok (Grok Build at docs.grok.com), run grok login in Terminal, then come back and click Refresh.",
+      );
+    },
+    get fix() {
+      return tr("在终端里登录 Grok", "Sign In to Grok in Terminal");
+    },
+    login: "grok login",
+    get loginTip() {
+      return tr("终端里会打开浏览器，用 X / Grok 账号登录。登录好后回来点右上角的「刷新」。", "Terminal will open your browser. Sign in with your X / Grok account, then come back and click Refresh at the top right.");
+    },
+  },
+  cursor: {
+    name: "Cursor",
+    get setup() {
+      return tr("没检测到 Cursor 的登录。在电脑上打开 Cursor 并登录账号后，回来点刷新", "No Cursor sign-in found. Open Cursor on this computer and sign in, then come back and click Refresh.");
     },
   },
   deepseek: {
@@ -132,37 +155,21 @@ export function keychainFailure(e: unknown): "missing" | "denied" {
  * 电脑上没装 AI 工具时，面板「遥控」里给的装法（手机端 iOS `ToolInstallGuide` 里是同样的话，改了两边一起改）。
  * before：先说什么；cmd：要复制到终端运行的安装命令（Antigravity 没有，要装桌面应用）；after：装完怎么登录，login 是里面那条命令
  */
-export const TOOL_INSTALL: Record<Tool, { before: string; cmd?: string; after: string; login: string }> = {
-  claude: {
-    get before() {
-      return tr("在终端里运行", "In Terminal, run");
+export const TOOL_INSTALL: Record<Tool, { before: string; cmd?: string; after: string; login: string }> = Object.fromEntries(
+  REGISTRY.filter((d) => d.suggestInstall).map((d) => [
+    d.id,
+    {
+      get before() {
+        return d.install().before;
+      },
+      ...(d.install().command ? { cmd: d.install().command } : {}),
+      get after() {
+        return d.install().after;
+      },
+      login: d.loginCommand ?? d.commands[0]!,
     },
-    cmd: "npm install -g @anthropic-ai/claude-code",
-    get after() {
-      return tr("装完运行 claude 按提示登录", "then run claude and follow the prompts to sign in");
-    },
-    login: "claude",
-  },
-  codex: {
-    get before() {
-      return tr("在终端里运行", "In Terminal, run");
-    },
-    cmd: "npm install -g @openai/codex",
-    get after() {
-      return tr("装完运行 codex login", "then run codex login");
-    },
-    login: "codex login",
-  },
-  antigravity: {
-    get before() {
-      return tr("在电脑上装 Antigravity（antigravity.google），打开后「设置」→「安装命令行工具」", "Install Antigravity (antigravity.google), then open Settings → Install command line tool");
-    },
-    get after() {
-      return tr("再在终端运行一次 agy 登录", "then run agy once in Terminal to sign in");
-    },
-    login: "agy",
-  },
-};
+  ]),
+);
 
 /** 按当前语言取一份 TOOL_INSTALL 的普通对象（getter 不进 JSON 也照样展开，这里显式拷一份更清楚） */
 export const toolInstall = (): Record<Tool, { before: string; cmd?: string; after: string; login: string }> =>

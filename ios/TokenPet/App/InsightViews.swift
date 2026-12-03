@@ -13,11 +13,13 @@ struct QuotaDetailSheet: View {
     @State private var history: QuotaHistory?
     @State private var loaded = false
 
-    private static let dayTime: DateFormatter = {
+    // 按当前语言现做：App 内切了语言要跟着变
+    private static var dayTime: DateFormatter {
         let f = DateFormatter()
+        f.locale = AppLang.locale
         f.dateFormat = AppLang.isChinese ? "M 月 d 日 HH:mm" : "MMM d, HH:mm"
         return f
-    }()
+    }
 
     private var length: TimeInterval { Double(window.windowMinutes ?? 300) * 60 }
     private var reset: Date? { window.resetDate }

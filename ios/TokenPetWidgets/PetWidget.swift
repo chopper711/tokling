@@ -221,6 +221,7 @@ struct PetWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: "TokenPetHome", intent: PetWidgetIntent.self, provider: PetProvider()) { entry in
             PetWidgetView(entry: entry)
+                .environment(\.locale, AppLang.locale) // 跟手机 App 里选的语言
         }
         .configurationDisplayName("Tokling")
         .description("最紧张的额度还剩多少、几点用完、订阅省了多少。横放充电时在待机显示里也能看。")

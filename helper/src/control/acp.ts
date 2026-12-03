@@ -2,6 +2,7 @@
 // 再把 ACP 的工具类别、状态、结束原因、工具内容、错误翻译成小助手现有的格式。
 // 设计见 docs/superpowers/specs/2026-11-27-antigravity-acp-design.md 第 4.1、4.3 节。
 // 协议收发用官方库 @agentclientprotocol/sdk 的稳定入口（ACP v1），不用 /unstable、/experimental。
+import { toolDef, type ToolDef } from "./registry";
 import { client, ndJsonStream, PROTOCOL_VERSION, RequestError, type AgentApp } from "@agentclientprotocol/sdk";
 import { redact } from "../sessions/privacy";
 import { TOOL_NAME, type ActionKind, type ChatMode, type Tool } from "../types";
@@ -20,6 +21,36 @@ export interface AcpToolConfig {
   args: string[]; // Antigravity: ["acp"]
   env: Record<string, string | undefined>;
   modes: Record<ChatMode, string>; // Antigravity: { ask: "default", edits: "accept-edits" }
+  /** configOptions 里模型、思考强度那两项的 id */
+  modelConfigId?: string; // 不给按 "model"
+  effortConfigId?: string; // 不给按 "thought_level"
+  /** prompt 返回后再等多久收尾，毫秒，不给按 0 */
+  finalizeDelayMs?: number;
+  /** allow_always 会长期生效：不给“本会话都允许” */
+  allowAlwaysPersistent?: boolean;
+  /** edits 档自动同意改文件的批准 */
+  autoApproveEdits?: boolean;
+  /** 起进程到建好会话要多久（毫秒），没有按默认时限 */
+  startupMs?: number;
+}
+
+/** 按登记表里的一项拼 ACP 配置。env 由调用方给（PATH 用 augmentedPath()），登记表里的环境变量叠在上面 */
+export function acpConfig(def: ToolDef, bin: () => string | null, env: Record<string, string | undefined>): AcpToolConfig {
+  const a = def.acp;
+  if (!a) throw new Error(`${def.id} 不是 ACP 工具`); // i18n-ok 只进日志
+  return {
+    tool: def.id,
+    bin,
+    args: a.args,
+    env: { ...env, ...(a.env ?? {}) },
+    modes: a.modes,
+    modelConfigId: a.modelConfigId ?? "model",
+    effortConfigId: a.effortConfigId ?? "thought_level",
+    finalizeDelayMs: a.finalizeDelayMs ?? 0,
+    allowAlwaysPersistent: a.allowAlwaysPersistent ?? false,
+    autoApproveEdits: a.autoApproveEdits ?? false,
+    ...(a.startupMs ? { startupMs: a.startupMs } : {}),
+  };
 }
 
 /**
@@ -28,13 +59,7 @@ export interface AcpToolConfig {
  * 不设 GEMINI_HOME、不加 --gemini-dir：直接用用户自己的 ~/.gemini，共用登录和历史
  */
 export function antigravityConfig(bin: () => string | null, env: Record<string, string | undefined>): AcpToolConfig {
-  return {
-    tool: "antigravity",
-    bin,
-    args: ["acp"],
-    env: { ...env, AGY_ACP_FORCE_FILE_STORAGE: "1", AGY_CLI_DISABLE_AUTO_UPDATE: "1" },
-    modes: { ask: "default", edits: "accept-edits" },
-  };
+  return acpConfig(toolDef("antigravity")!, bin, env);
 }
 
 /** 一个连上的 agy acp 进程。spawn 可注入：测试里换成进程内的假 agent（SDK 的 agent() 应用） */
@@ -43,6 +68,8 @@ export interface AcpLink {
   notify(method: string, params: unknown): Promise<void>;
   /** 进程退出时 resolve，带 stderr 尾部（最多 2KB）；假 agent 永不 resolve */
   exited: Promise<string>;
+  /** initialize 的返回（能力、登录方式） */
+  init?: any;
   close(): void;
 }
 
@@ -92,6 +119,8 @@ const AUTH_REQUIRED_CODE = -32000;
 
 /** stderr 留多长 */
 const STDERR_TAIL = 2048;
+/** 握手（initialize）最多等多久；冷启动的 agy、grok 要几秒，留足余量 */
+const INIT_TIMEOUT_MS = 30_000;
 
 /** 我们不替 agent 读写文件、不开终端：initialize 时如实声明 */
 const CLIENT_CAPABILITIES = { fs: { readTextFile: false, writeTextFile: false }, terminal: false };
@@ -99,8 +128,9 @@ const CLIENT_CAPABILITIES = { fs: { readTextFile: false, writeTextFile: false },
 /**
  * deps.spawn 换掉起子进程；deps.target 是进程内的 agent 应用（只给测试用），给了就不起进程，直接接上它
  */
-export function makeConnectAcp(deps: { spawn?: AcpSpawn; target?: unknown /* AgentApp，测试用 */ }): AcpConnect {
+export function makeConnectAcp(deps: { spawn?: AcpSpawn; target?: unknown /* AgentApp，测试用 */; initTimeoutMs?: number }): AcpConnect {
   const spawn = deps.spawn ?? spawnAcp;
+  const initMs = deps.initTimeoutMs ?? INIT_TIMEOUT_MS;
   return async (cfg, cwd, h) => {
     const app = client({ name: "tokenpet" })
       .onNotification("session/update", (cx) => {
@@ -156,18 +186,29 @@ export function makeConnectAcp(deps: { spawn?: AcpSpawn; target?: unknown /* Age
       } catch {}
     });
 
+    let init: any;
+    let initTimer: ReturnType<typeof setTimeout> | undefined;
+    // 握手一直不回（进程卡住）：到时间报错，下面的 close() 会杀掉进程，免得留下孤儿进程
+    const initTimeout = new Promise<never>((_, rej) => {
+      initTimer = setTimeout(() => rej(new Error(tr(`${TOOL_NAME[cfg.tool]} 没有及时回应`, `${TOOL_NAME[cfg.tool]} didn’t respond in time`))), initMs);
+      (initTimer as any).unref?.();
+    });
+    initTimeout.catch(() => {});
     try {
-      await Promise.race([
+      init = await Promise.race([
         conn.agent.request("initialize", {
           protocolVersion: PROTOCOL_VERSION,
           clientCapabilities: CLIENT_CAPABILITIES,
           clientInfo: { name: "tokenpet", version: VERSION },
         }),
         exitedEarly,
+        initTimeout,
       ]);
     } catch (e) {
       close();
       throw e;
+    } finally {
+      clearTimeout(initTimer);
     }
 
     return {
@@ -175,6 +216,7 @@ export function makeConnectAcp(deps: { spawn?: AcpSpawn; target?: unknown /* Age
       notify: (method: string, params: unknown) => conn.agent.notify(method, params),
       exited,
       close,
+      init,
     };
   };
 }
@@ -330,7 +372,11 @@ function isLoginError(e: unknown): boolean {
  */
 export function acpErrorText(tool: Tool, e: unknown): { text: string; login: boolean; detail: string } {
   if (isLoginError(e)) {
-    const text = tr(`电脑上的 ${TOOL_NAME[tool]} 还没登录，先在电脑上打开一次 ${COMMAND[tool]} 登录`, `${TOOL_NAME[tool]} isn’t signed in on your computer. Open ${COMMAND[tool]} there once to sign in.`);
+    // 登录要跑专门的子命令（grok login、agent login）就照登记表说；打开一次就能登录的（agy）还是原来的说法
+    const lc = toolDef(tool)?.loginCommand;
+    const text = lc && lc !== COMMAND[tool]
+      ? toolDef(tool)!.loginHint()
+      : tr(`电脑上的 ${TOOL_NAME[tool]} 还没登录，先在电脑上打开一次 ${COMMAND[tool]} 登录`, `${TOOL_NAME[tool]} isn’t signed in on your computer. Open ${COMMAND[tool]} there once to sign in.`);
     return { text, login: true, detail: text };
   }
   const detail = redact(errMessage(e), 300);

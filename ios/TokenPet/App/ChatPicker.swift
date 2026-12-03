@@ -157,12 +157,12 @@ struct AdoptTarget: Hashable {
 }
 
 enum AdoptFlow {
-    static let divider = String(localized: "前面是电脑上的对话", bundle: AppLang.bundle)
-    static let confirmTitle = String(localized: "另开一份接着聊？", bundle: AppLang.bundle)
-    static let confirmText = String(localized: "电脑上这个窗口还开着。手机上聊的内容不会出现在那个窗口里，会另开一份接着聊，原来的不受影响。", bundle: AppLang.bundle)
+    static var divider: String { String(localized: "前面是电脑上的对话", bundle: AppLang.bundle) }
+    static var confirmTitle: String { String(localized: "另开一份接着聊？", bundle: AppLang.bundle) }
+    static var confirmText: String { String(localized: "电脑上这个窗口还开着。手机上聊的内容不会出现在那个窗口里，会另开一份接着聊，原来的不受影响。", bundle: AppLang.bundle) }
 
     /// 发消息前对账时小助手插的那条：后面跟着电脑上后来聊的内容
-    static let laterDivider = String(localized: "下面是电脑上后来聊的", bundle: AppLang.bundle)
+    static var laterDivider: String { String(localized: "下面是电脑上后来聊的", bundle: AppLang.bundle) }
 
     /// 点「接着聊」以后怎么走
     enum Plan: Equatable {
@@ -180,10 +180,10 @@ enum AdoptFlow {
     }
 
     // "怎么接着聊？"的文案
-    static let chooseTitle = String(localized: "怎么接着聊？", bundle: AppLang.bundle)
-    static let sameTitle = String(localized: "接在原对话上", bundle: AppLang.bundle)
-    static let forkTitle = String(localized: "另开一份", bundle: AppLang.bundle)
-    static let forkNote = String(localized: "复制一份接着聊，电脑上原来的不受影响，两边各聊各的。", bundle: AppLang.bundle)
+    static var chooseTitle: String { String(localized: "怎么接着聊？", bundle: AppLang.bundle) }
+    static var sameTitle: String { String(localized: "接在原对话上", bundle: AppLang.bundle) }
+    static var forkTitle: String { String(localized: "另开一份", bundle: AppLang.bundle) }
+    static var forkNote: String { String(localized: "复制一份接着聊，电脑上原来的不受影响，两边各聊各的。", bundle: AppLang.bundle) }
 
     static func sameNote(clientName: String) -> String {
         // 中文要在字母和汉字之间补空格，单独拼；其他语言走翻译
@@ -208,7 +208,7 @@ enum AdoptFlow {
     }
 
     /// Codex 撞上写锁时弹窗的标题（正文是小助手给的那句话）
-    static let lockedTitle = String(localized: "电脑上正开着这个对话", bundle: AppLang.bundle)
+    static var lockedTitle: String { String(localized: "电脑上正开着这个对话", bundle: AppLang.bundle) }
 
     /// adopt 失败后下一步
     enum Next: Equatable {
@@ -273,11 +273,14 @@ enum AdoptFlow {
         case ("claude", "desktop"): return String(localized: "回到电脑上，在 Claude 桌面端把这个对话关掉再打开，才看得到手机上聊的", bundle: AppLang.bundle)
         case ("claude", "ide"): return String(localized: "回到电脑上，在编辑器里把这个对话关掉再打开，才看得到手机上聊的", bundle: AppLang.bundle)
         case ("codex", "desktop"): return String(localized: "回到电脑上，在 Codex 桌面端重新打开这个对话，才看得到手机上聊的", bundle: AppLang.bundle)
-        case ("antigravity", _):
-            // key 是 "antigravity:<会话 id>"，冒号后面就是 agy --conversation 要的 id
-            let cmd = AgentTools.resumeCommand(chat.tool)
+        case (let tool, let client) where tool != "claude" && tool != "codex":
+            // 电脑下发了这种开法的提示就用它
+            if let hint = AgentTools.info(tool)?.resumeHints.flatMap({ $0[client ?? "default"] ?? $0["default"] }) { return hint }
+            // key 是 "<工具>:<会话 id>"，冒号后面就是回电脑接着聊要的 id（比如 agy --conversation <id>）
             let id = chat.key.split(separator: ":", maxSplits: 1).dropFirst().first.map(String.init) ?? ""
-            return String(localized: "回到电脑上，用 `\(id.isEmpty ? cmd : "\(cmd) \(id)")` 接着聊，能看到手机上聊的内容", bundle: AppLang.bundle)
+            let cmd = AgentTools.resumeCommand(tool, sessionId: id)
+            if cmd.isEmpty { return String(localized: "回到电脑上打开 \(AgentTools.name(tool))，能看到手机上聊的内容", bundle: AppLang.bundle) }
+            return String(localized: "回到电脑上，用 `\(cmd)` 接着聊，能看到手机上聊的内容", bundle: AppLang.bundle)
         default:
             let cmd = AgentTools.resumeCommand(chat.tool)
             return String(localized: "回到电脑上用 `\(cmd)` 能看到手机上聊的内容", bundle: AppLang.bundle)
@@ -296,6 +299,15 @@ enum AdoptFlow {
 /// 新对话页底栏几个胶囊的逻辑。发起时权限固定是 ask：要批准的都弹到手机上
 enum ChatComposer {
     static let mode = "ask"
+
+    /// 新对话页标题下的说明：改文件不会先问的工具（Cursor）要照实说
+    static func heroNote(tool: String) -> String {
+        if AgentTools.asksBeforeEdits(tool) {
+            return String(localized: "在下面写一句话，发出去就开聊。要批准的操作会弹到手机上。", bundle: AppLang.bundle)
+        }
+        let name = AgentTools.name(tool)
+        return String(localized: "在下面写一句话，发出去就开聊。\(name) 改文件不会先问你，跑命令才会弹到手机上批准。", bundle: AppLang.bundle)
+    }
 
     static let toolKey = "chat.lastTool"
     /// 没按工具记过时用的老键（也是上一版存的）

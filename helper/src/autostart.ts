@@ -26,7 +26,7 @@ export function autostartEnabled(): boolean {
   if (process.platform === "darwin") return existsSync(MAC_PLIST);
   if (process.platform === "win32") {
     return [WIN_NAME, WIN_LEGACY_NAME].some(
-      (n) => Bun.spawnSync(["reg", "query", WIN_KEY, "/v", n], { stdout: "pipe", stderr: "pipe" }).exitCode === 0,
+      (n) => Bun.spawnSync(["reg", "query", WIN_KEY, "/v", n], { stdout: "pipe", stderr: "pipe", windowsHide: true }).exitCode === 0,
     );
   }
   return false;
@@ -54,17 +54,17 @@ export function setAutostart(on: boolean): string | null {
 `,
       );
     } else if (existsSync(MAC_PLIST)) {
-      Bun.spawnSync(["launchctl", "unload", MAC_PLIST]);
+      Bun.spawnSync(["launchctl", "unload", MAC_PLIST], { windowsHide: true });
       rmSync(MAC_PLIST);
     }
     return null;
   }
   if (process.platform === "win32") {
-    Bun.spawnSync(["reg", "delete", WIN_KEY, "/v", WIN_LEGACY_NAME, "/f"], { stdout: "pipe", stderr: "pipe" });
+    Bun.spawnSync(["reg", "delete", WIN_KEY, "/v", WIN_LEGACY_NAME, "/f"], { stdout: "pipe", stderr: "pipe", windowsHide: true });
     const args = on
       ? ["reg", "add", WIN_KEY, "/v", WIN_NAME, "/t", "REG_SZ", "/d", `"${exe}" serve`, "/f"]
       : ["reg", "delete", WIN_KEY, "/v", WIN_NAME, "/f"];
-    const r = Bun.spawnSync(args, { stdout: "pipe", stderr: "pipe" });
+    const r = Bun.spawnSync(args, { stdout: "pipe", stderr: "pipe", windowsHide: true });
     return r.exitCode === 0 || !on ? null : tr("写注册表失败", "Couldn’t write to the registry");
   }
   return tr("这个系统不支持", "Not supported on this system");
@@ -72,18 +72,18 @@ export function setAutostart(on: boolean): string | null {
 
 /** Mac 的 LaunchAgent 写好后要 load 才立刻生效（install 命令用） */
 export function loadMacAgent() {
-  Bun.spawnSync(["launchctl", "unload", MAC_PLIST]);
-  Bun.spawnSync(["launchctl", "load", MAC_PLIST]);
+  Bun.spawnSync(["launchctl", "unload", MAC_PLIST], { windowsHide: true });
+  Bun.spawnSync(["launchctl", "load", MAC_PLIST], { windowsHide: true });
   return MAC_PLIST;
 }
 
 /** 用默认方式打开本机面板：Windows 优先用 Edge 的应用窗口，看起来像个独立软件 */
 export function openPanel(port: number) {
   const url = `http://127.0.0.1:${port}/ui`;
-  if (process.platform === "darwin") Bun.spawn(["open", url]);
+  if (process.platform === "darwin") Bun.spawn(["open", url], { windowsHide: true });
   else if (process.platform === "win32") {
     const edge = ["C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe", "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe"].find(existsSync);
-    if (edge) Bun.spawn([edge, `--app=${url}`, "--window-size=400,680"]);
-    else Bun.spawn(["cmd", "/c", "start", "", url]);
-  } else Bun.spawn(["xdg-open", url]);
+    if (edge) Bun.spawn([edge, `--app=${url}`, "--window-size=400,680"], { windowsHide: true });
+    else Bun.spawn(["cmd", "/c", "start", "", url], { windowsHide: true });
+  } else Bun.spawn(["xdg-open", url], { windowsHide: true });
 }

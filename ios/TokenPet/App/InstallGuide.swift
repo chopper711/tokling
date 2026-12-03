@@ -7,20 +7,20 @@ import UIKit
 /// AI 工具的装法和小助手面板一致（helper/src/services.ts 的 TOOL_INSTALL），改了两边一起改
 enum GuideText {
     // 装电脑端：电脑上打不开
-    static let blockedTitle = String(localized: "电脑上打不开？", bundle: AppLang.bundle)
-    static let macBlocked = String(localized: "Mac 提示「无法验证开发者」或「已损坏」：打开「系统设置 → 隐私与安全性」，拉到最下面点「仍要打开」。", bundle: AppLang.bundle)
-    static let winBlocked = String(localized: "Windows 提示「Windows 已保护你的电脑」：点「更多信息」，再点「仍要运行」。", bundle: AppLang.bundle)
+    static var blockedTitle: String { String(localized: "电脑上打不开？", bundle: AppLang.bundle) }
+    static var macBlocked: String { String(localized: "Mac 提示「无法验证开发者」或「已损坏」：打开「系统设置 → 隐私与安全性」，拉到最下面点「仍要打开」。", bundle: AppLang.bundle) }
+    static var winBlocked: String { String(localized: "Windows 提示「Windows 已保护你的电脑」：点「更多信息」，再点「仍要运行」。", bundle: AppLang.bundle) }
 
     // 遥控：批准只发到开着 App 的手机
-    static let approvalNeedsApp = String(localized: "批准只会发到正开着 Tokling 的手机。手机锁屏或切到别的 App 时，电脑上的 AI 会照常在电脑上问你。", bundle: AppLang.bundle)
+    static var approvalNeedsApp: String { String(localized: "批准只会发到正开着 Tokling 的手机。手机锁屏或切到别的 App 时，电脑上的 AI 会照常在电脑上问你。", bundle: AppLang.bundle) }
 
     // 电脑上没装 AI 工具
-    static let noToolTitle = String(localized: "电脑上还没装 Claude Code、Codex 或 Antigravity，装好并登录其中一个就能对话。", bundle: AppLang.bundle)
-    static let copied = String(localized: "已复制，到电脑终端里粘贴运行", bundle: AppLang.bundle)
-    static let tapToCopy = String(localized: "点一下复制", bundle: AppLang.bundle)
-    static let recheck = String(localized: "装好了，再检查一次", bundle: AppLang.bundle)
-    static let refreshTip = String(localized: "装好后回到这里点「装好了，再检查一次」。", bundle: AppLang.bundle)
-    static let panelTip = String(localized: "电脑上的小助手面板「遥控」里也有这些命令，在电脑上直接复制更方便。", bundle: AppLang.bundle)
+    static var noToolTitle: String { String(localized: "电脑上还没装能对话的 AI 编程工具（Claude Code、Codex、Grok、Cursor 等），装好并登录其中一个就能对话。", bundle: AppLang.bundle) }
+    static var copied: String { String(localized: "已复制，到电脑终端里粘贴运行", bundle: AppLang.bundle) }
+    static var tapToCopy: String { String(localized: "点一下复制", bundle: AppLang.bundle) }
+    static var recheck: String { String(localized: "装好了，再检查一次", bundle: AppLang.bundle) }
+    static var refreshTip: String { String(localized: "装好后回到这里点「装好了，再检查一次」。", bundle: AppLang.bundle) }
+    static var panelTip: String { String(localized: "电脑上的小助手面板「遥控」里也有这些命令，在电脑上直接复制更方便。", bundle: AppLang.bundle) }
 }
 
 /// 一家 AI 工具在电脑上怎么装：先说什么、要复制到终端的命令（Antigravity 没有，要装桌面应用）、装完怎么登录
@@ -32,30 +32,26 @@ struct ToolInstallStep: Equatable {
 }
 
 enum ToolInstallGuide {
+    /// 装法：电脑下发的名单里有就用它（老小助手用内置三家的，和以前一样）
     static func step(_ tool: String) -> ToolInstallStep? {
-        switch tool {
-        case "claude":
-            ToolInstallStep(tool: tool, before: String(localized: "在终端里运行", bundle: AppLang.bundle), command: "npm install -g @anthropic-ai/claude-code",
-                            after: String(localized: "装完运行 claude 按提示登录。", bundle: AppLang.bundle))
-        case "codex":
-            ToolInstallStep(tool: tool, before: String(localized: "在终端里运行", bundle: AppLang.bundle), command: "npm install -g @openai/codex",
-                            after: String(localized: "装完运行 codex login。", bundle: AppLang.bundle))
-        case "antigravity":
-            ToolInstallStep(tool: tool, before: String(localized: "在电脑上装 Antigravity（antigravity.google），打开后「设置」→「安装命令行工具」，", bundle: AppLang.bundle),
-                            command: nil, after: String(localized: "再在终端运行一次 agy 登录。", bundle: AppLang.bundle))
-        default: nil
+        guard let i = AgentTools.info(tool) else { return nil }
+        return ToolInstallStep(tool: tool, before: i.install.before, command: i.install.command, after: i.install.after)
+    }
+
+    /// 电脑报上来的工具里没装、又建议装的（没装也要列的那几家），按名单顺序。清单为空（旧版不报）就当都没装
+    static func missing(_ tools: [String: ToolInfo]) -> [String] {
+        AgentTools.all.filter { id in
+            guard let i = AgentTools.info(id) else { return false }
+            let installed = AgentTools.fromHelper ? i.installed : tools[id]?.installed == true
+            return !installed && (i.listWhenMissing || (!AgentTools.fromHelper && id == "antigravity"))
         }
     }
 
-    /// 电脑报上来的工具里没装的，按 Claude Code、Codex、Antigravity 的顺序。清单为空（旧版不报）就当三家都没装
-    static func missing(_ tools: [String: ToolInfo]) -> [String] {
-        AgentTools.all.filter { tools[$0]?.installed != true }
-    }
-
-    /// 遥控设置页「电脑上装了」里列哪几家：装了的都列；Claude Code、Codex 没装也列；
-    /// Antigravity 只在电脑报了它（新版小助手没装也报）时才列，旧版小助手不报这个键
+    /// 遥控设置页「电脑上装了」里列哪几家：新版小助手按下发的名单；
+    /// 老小助手：装了的都列，Claude Code、Codex 没装也列，Antigravity 只在电脑报了它时才列
     static func listed(_ tools: [String: ToolInfo]) -> [String] {
-        AgentTools.all.filter { $0 != "antigravity" || tools[$0] != nil }
+        if AgentTools.fromHelper { return AgentTools.all }
+        return AgentTools.all.filter { $0 != "antigravity" || tools[$0] != nil }
     }
 }
 

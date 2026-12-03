@@ -232,7 +232,7 @@ describe("状态机", () => {
     f.s.apply({ k: "prompt", t: T0 }, f.cx(T0));
     f.s.apply({ k: "fatal", t: T0 + 1000, reason: "quota" }, f.cx(T0 + 1000));
     expect(f.s.state).toBe("failed");
-    expect(f.s.last?.reason).toBe("额度用完");
+    expect(f.s.last?.reason).toBe("quota");
 
     const st = harness();
     st.s.apply({ k: "prompt", t: T0 }, st.cx(T0));

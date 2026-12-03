@@ -2,8 +2,9 @@
 // 信封的拆封和回复、授权范围、总开关都在 Control 里统一处理；这里只返回明文结果，
 // Control 把成功的封进 res 信封，出错的照设计 15.3 明文回 { error, code }。
 // 手机只能传项目 id，换不出路径就是 404；回给手机的东西里不能有路径
+import { toolDef } from "./registry";
 import type { PairedDevice } from "../config";
-import { TOOLS, type ChatMode, type ControlErrorCode, type Tool } from "../types";
+import { TOOL_NAME, TOOLS, type ChatMode, type ControlErrorCode, type Tool } from "../types";
 import type { Audit } from "./audit";
 import { ChatError, type Chats } from "./chats";
 import { ITEMS_PAGE, ITEMS_PAGE_MAX, type History } from "./history";
@@ -72,7 +73,9 @@ const sessionOpen = (name: string) =>
     `${openOnPc(name)}, and Codex only lets one place write at a time. Quit it on your computer and tap Retry, or start a copy instead.`,
   );
 const HIDDEN = () => tr("这个项目在电脑上被隐藏了，不能再接着聊", "This project is hidden on your computer, so you can’t continue this chat");
-const TOOL_ONLY = () => tr("tool 只能是 claude、codex 或 antigravity", "tool must be claude, codex or antigravity");
+/** “a、b 或 c” / “a, b or c” */
+const orList = (xs: readonly string[], sep: string, or: string) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(sep)}${or}${xs.at(-1)}`);
+const TOOL_ONLY = () => tr(`tool 只能是 ${orList(TOOLS, "、", " 或 ")}`, `tool must be ${orList(TOOLS, ", ", " or ")}`);
 const MODE_ONLY = () => tr("mode 只能是 ask 或 edits", "mode must be ask or edits");
 const BAD_TEXT = () => tr(`消息不能是空的，也不能超过 ${TEXT_MAX} 字`, `Message can’t be empty or longer than ${TEXT_MAX} characters`);
 const BAD_MSG_ID = () => tr("clientMsgId 不对", "Invalid clientMsgId");
@@ -400,7 +403,7 @@ export class ChatRoutes {
     if (clientMsgId === null) return bad(BAD_MSG_ID());
     if (body.fork !== undefined && typeof body.fork !== "boolean") return bad(tr("fork 只能是 true 或 false", "fork must be true or false"));
     const fork = body.fork === true;
-    if (tool === "antigravity" && fork) return bad(tr("Antigravity 不支持另开一份，可以直接接着聊", "Antigravity can’t start a copy. Continue in the same chat instead."));
+    if (fork && toolDef(tool)?.kind === "acp" && !toolDef(tool)?.canFork) return bad(tr(`${TOOL_NAME[tool]} 不支持另开一份，可以直接接着聊`, `${TOOL_NAME[tool]} can’t start a copy. Continue in the same chat instead.`));
     const h = this.deps.history;
     if (!h) return err("notFound", NO_SESSION(), 404);
 
@@ -430,6 +433,14 @@ export class ChatRoutes {
     if (typeof pick === "string") return bad(pick);
     if (!dup && !this.hit("start", dev.id, START_LIMIT)) return err("rateLimited", START_TOO_FAST(), 429);
     const preface = dup ? [] : await h.preface(tool, id, cwd!);
+    // 接手前电脑上这个会话已经聊了多少条：手机对话页按它从会话记录里拉接手前的（读不出来就不带，手机只显示上文那几条）
+    let earlierBefore: number | undefined;
+    if (!dup && h.canTranscribe(tool)) {
+      try {
+        const total = (await h.items(tool, id, cwd!, { limit: 1 })).total;
+        if (total > 0) earlierBefore = total + 1;
+      } catch {}
+    }
     const title = found?.title ?? h.find(tool, id)?.title;
     // 接原会话才要知道是用什么开的（手机对话页顶部、撞锁时的提示用）
     const client = fork ? undefined : chats.clientOf(tool, id, cwd!);
@@ -443,7 +454,7 @@ export class ChatRoutes {
         clientMsgId,
         deviceId: dev.id,
         ...pick,
-        adopt: { id, fork, preface, ...(title ? { title } : {}), ...(client ? { client } : {}) },
+        adopt: { id, fork, preface, ...(title ? { title } : {}), ...(client ? { client } : {}), ...(earlierBefore ? { earlierBefore } : {}) },
       });
     } catch (e) {
       // 电脑上正开着（Codex 的写锁）：不建会话、不写聊天记录、不记审计，手机那句话由手机留着

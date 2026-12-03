@@ -515,7 +515,7 @@ describe("项目和会话", () => {
     expect(JSON.stringify(r.body)).toContain("电脑上没装 Antigravity，装好后再试");
     const bad = await phone(h, d).start("你好", { tool: "gemini" });
     expect(bad.status).toBe(400);
-    expect(JSON.stringify(bad.body)).toContain("tool 只能是 claude、codex 或 antigravity");
+    expect(JSON.stringify(bad.body)).toContain("tool 只能是 claude、codex、antigravity、grok 或 cursor");
   });
 
   test("接着聊 Antigravity 的会话不能分叉", async () => {
@@ -531,7 +531,7 @@ describe("项目和会话", () => {
     const h = make([d]);
     const r = await phone(h, d).call("GET", "/v1/control");
     const j = (await r.json()) as any;
-    expect(j.tools).toEqual({ claude: { installed: true, version: "2.1.332" }, codex: { installed: false }, antigravity: { installed: false } });
+    expect(j.tools).toEqual({ claude: { installed: true, version: "2.1.332" }, codex: { installed: false }, antigravity: { installed: false }, grok: { installed: false }, cursor: { installed: false } });
     expect(j.claude).toEqual({ installed: true, version: "2.1.332" });
     expect(j.scope).toBe("full");
     const text = JSON.stringify(j);

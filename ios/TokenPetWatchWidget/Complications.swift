@@ -111,6 +111,7 @@ struct TokenPetQuotaWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "TokenPetQuota", provider: QuotaProvider()) { entry in
             ComplicationView(entry: entry)
+                .environment(\.locale, AppLang.locale) // 跟手机 App 里选的语言
                 .containerBackground(.clear, for: .widget)
         }
         .configurationDisplayName("Tokling 额度")
@@ -227,6 +228,7 @@ struct TokenPetSessionsWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: WatchSessions.widgetKind, provider: SessionsProvider()) { entry in
             SessionsComplicationView(entry: entry)
+                .environment(\.locale, AppLang.locale) // 跟手机 App 里选的语言
                 .containerBackground(.clear, for: .widget)
         }
         .configurationDisplayName("Tokling 任务")

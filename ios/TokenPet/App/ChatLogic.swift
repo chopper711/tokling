@@ -116,6 +116,8 @@ enum ChatFlow {
 enum ChatSteps {
     /// 一步的动词：在跑的用"在…"，跑完的用"…了"
     static func verb(_ kind: String?, status: String?) -> String {
+        // 被拒绝的没执行过，不能写“跑了 / 改了”
+        if status == "denied" { return String(localized: "拒绝了", bundle: AppLang.bundle) }
         let running = status == "running"
         switch kind ?? "other" {
         case "read": return running ? String(localized: "在读", bundle: AppLang.bundle) : String(localized: "读了", bundle: AppLang.bundle)
@@ -126,6 +128,15 @@ enum ChatSteps {
         case "agent": return running ? String(localized: "子任务进行中", bundle: AppLang.bundle) : String(localized: "子任务", bundle: AppLang.bundle)
         default: return running ? String(localized: "在用工具", bundle: AppLang.bundle) : String(localized: "用了工具", bundle: AppLang.bundle)
         }
+    }
+
+    /// 小助手发来的一行带着动词（“跑了 ls”“Ran `ls`”“Denied: rm x”）；行首已经有 verb()，这里只留对象。
+    /// 认不出动词的（演示数据、旧小助手）原样返回
+    static func target(_ text: String) -> String {
+        let pattern = #"^(?:正在(?:读|改|跑|搜|查|用) |(?:读|改|跑|搜|查|用)了 |拒绝了：|(?:Reading|Read|Editing|Edited|Running|Ran|Searching|Searched|Looking up|Looked up|Using|Used) |Denied: )"#
+        guard let r = text.range(of: pattern, options: .regularExpression) else { return text }
+        let rest = String(text[r.upperBound...])
+        return rest.isEmpty ? text : rest
     }
 
     /// 一组步骤的标题：在干活时说第几步，干完了按种类数一下
@@ -422,7 +433,7 @@ struct ChatStatus: Equatable {
         if running {
             if let act = real.last(where: { $0.role == "activity" && $0.status == "running" }),
                act.n == real.last(where: { $0.role != "system" })?.n {
-                let target = act.text.trimmingCharacters(in: .whitespacesAndNewlines)
+                let target = ChatSteps.target(act.text).trimmingCharacters(in: .whitespacesAndNewlines)
                 let verb = act.kind == "shell" ? String(localized: "正在跑", bundle: AppLang.bundle) : ChatSteps.verb(act.kind, status: "running")
                 return ChatStatus(phase: .running, text: target.isEmpty ? verb : "\(verb) \(target)", since: turnStart)
             }

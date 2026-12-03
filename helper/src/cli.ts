@@ -6,7 +6,7 @@ import { configPath, DATA_DIR, HOME, loadConfig, portFor, saveConfig } from "./c
 import { sessionsCommand, watchCommand } from "./sessions/cli";
 import { Helper } from "./server";
 import { loadMacAgent, openPanel, setAutostart } from "./autostart";
-import { startWinTray } from "./tray-win";
+import { showWinTrayPanel, startWinTray } from "./tray-win";
 import { runningFromTemp } from "./hostinfo";
 import { buildSnapshot } from "./snapshot";
 import { deepseekSnapshot, kimiCodeSnapshot, kimiSnapshot } from "./providers/others";
@@ -103,6 +103,12 @@ function showPairCode(code: string, mins = 10) {
   console.log("");
 }
 
+/** 打开面板：Windows 上先让托盘弹出它的面板，托盘不在才用 Edge 窗口打开 */
+async function showPanel(port: number) {
+  if (await showWinTrayPanel(port)) return;
+  openPanel(port);
+}
+
 async function main() {
   switch (cmd) {
     case "serve": {
@@ -111,16 +117,15 @@ async function main() {
       const running = await fetch(`http://127.0.0.1:${port}/v1/hello`, { signal: AbortSignal.timeout(800) }).then((r) => r.ok).catch(() => false);
       if (running) {
         console.log("小助手已经在运行，打开控制面板");
-        if (!args.includes("--quiet")) openPanel(port);
+        if (!args.includes("--quiet")) await showPanel(port);
         break;
       }
       const h = new Helper(cfg);
       h.start();
       if (process.platform === "win32" && !args.includes("--no-tray")) {
         const firstRun = !cfg.devices.length;
-        startWinTray(port, firstRun, configPath());
-        // 第一次用：直接把面板弹出来教用户连手机；从压缩包里直接打开的，也弹出来提醒先解压
-        if (firstRun || runningFromTemp()) setTimeout(() => openPanel(port), 1500);
+        // 第一次用：托盘起来后直接把面板弹出来教用户连手机；从压缩包里直接打开的，也弹出来提醒先解压
+        startWinTray(port, firstRun, configPath(), firstRun || runningFromTemp());
       }
       console.log(`Tokling 小助手已启动：${cfg.hostName}，端口 ${portFor(cfg)}`);
       console.log(`配置文件：${configPath()}`);
@@ -129,7 +134,7 @@ async function main() {
       break;
     }
     case "ui": {
-      openPanel(portFor(cfg));
+      await showPanel(portFor(cfg));
       break;
     }
     case "pair": {

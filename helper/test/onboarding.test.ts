@@ -2,7 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import { normalizeLayout } from "../src/config";
 import { lanAddresses, platformTag, runningFromTemp } from "../src/hostinfo";
-import { panelState, type PanelHost } from "../src/panel";
+import { panelRoute, panelState, type PanelHost } from "../src/panel";
 import { HOOK_OFF_TIP, KEYCHAIN_DENIED, keychainFailure, openLoginTerminal, SERVICE_INFO, TOOL_INSTALL, type Runner } from "../src/services";
 import type { ProviderSnapshot, Snapshot } from "../src/types";
 
@@ -111,6 +111,8 @@ function host(providers: Partial<ProviderSnapshot>[] | null, tools: Record<strin
     activeRefreshMinutes: () => 10,
     lang: () => "auto",
     setLang: () => {},
+    theme: () => "auto",
+    setTheme: () => {},
     setRefreshMinutes: () => {},
     refreshNow: async () => null,
     newPairCode: () => "123456",
@@ -125,6 +127,8 @@ function host(providers: Partial<ProviderSnapshot>[] | null, tools: Record<strin
     updateEnabled: () => false,
     checkUpdate: async () => null,
     control: () => ({ tools }) as any,
+    relay: () => ({ enabled: false, state: "off", detail: null, url: "https://relay.example" }),
+    setRelay: () => {},
     autostartHintDismissed: () => dismissed,
     dismissAutostartHint: () => {},
   };
@@ -161,6 +165,23 @@ describe("面板上的服务", () => {
     expect(mac.tip).toContain("始终允许");
     expect(mac.fix).toBeNull();
     expect(svc(panelState(host(null), "win32"), "claude").tip).toBeNull();
+  });
+  test("读过了但电脑上没有（快照里不发）：不再一直显示正在读取，给装法", () => {
+    const h = { ...host([{ id: "codex", name: "Codex", status: "ok" }], { claude: { installed: false } }), providerStatus: () => "notConfigured" };
+    const c = svc(panelState(h, "win32"), "claude");
+    expect(c.problem).toBe(SERVICE_INFO.claude.setup!);
+    expect(c.install?.cmd).toBe("npm install -g @anthropic-ai/claude-code");
+    expect(svc(panelState(h, "win32"), "grok").problem).toBe(SERVICE_INFO.grok.setup!);
+  });
+  test("第一次启动时没检测到、被关掉的：面板上说电脑上没有、要用就打开，不给装法按钮（打开后才给）", () => {
+    const h = { ...host([], { claude: { installed: false } }), isEnabled: (id: string) => id !== "claude", providerStatus: () => "notConfigured" };
+    const c = svc(panelState(h, "win32"), "claude");
+    expect(c.enabled).toBe(false);
+    expect(c.missing).toBe(true);
+    expect(c.problem).toContain("没检测到");
+    expect(c.install).toBeNull();
+    const k = svc(panelState({ ...h, isEnabled: () => false }, "win32"), "deepseek");
+    expect(k.problem).toContain("Key");
   });
   test("钥匙串被拒时错误本身就是那句说明，不重复", () => {
     const c = svc(panelState(host([{ id: "claude", name: "Claude Code", status: "error", error: KEYCHAIN_DENIED }]), "darwin"), "claude");
@@ -200,5 +221,33 @@ describe("没装 AI 工具时的装法", () => {
   test("钩子关着时说清 Antigravity 不支持、手机要开着", () => {
     expect(HOOK_OFF_TIP).toContain("Antigravity 暂不支持");
     expect(HOOK_OFF_TIP).toContain("手机要开着 Tokling");
+  });
+});
+
+describe("面板上的 Grok 和 Cursor", () => {
+  test("服务页里有 Grok 和 Cursor", () => {
+    const st = panelState(host([]), "darwin");
+    expect(st.services.map((s) => s.id)).toEqual(expect.arrayContaining(["grok", "cursor"]));
+  });
+  test("Mac 上 Cursor 有“读取钥匙串里的登录”开关，Windows 上没有", () => {
+    const h = { ...host([{ id: "cursor", name: "Cursor", status: "notConfigured" }]), cursorKeychain: () => false, cursorEncrypted: () => false };
+    expect(svc(panelState(h, "darwin"), "cursor").keychain).toEqual({ on: false });
+    expect(svc(panelState(h, "win32"), "cursor").keychain).toBeNull();
+    expect(svc(panelState(h, "darwin"), "grok").keychain).toBeNull();
+  });
+  test("登录加了密、开关没开：告诉用户打开开关", () => {
+    const h = { ...host([{ id: "cursor", name: "Cursor", status: "notConfigured" }]), cursorKeychain: () => false, cursorEncrypted: () => true };
+    expect(svc(panelState(h, "darwin"), "cursor").problem).toContain("打开下面的开关");
+  });
+  test("点开关：存配置、刷新", async () => {
+    const got: boolean[] = [];
+    let refreshed = 0;
+    const h = { ...host([]), refreshNow: async () => refreshed++, cursorKeychain: () => got.at(-1) ?? false, cursorEncrypted: () => true, setCursorKeychain: (on: boolean) => got.push(on) };
+    const url = new URL("http://127.0.0.1:47615/local/service");
+    const req = new Request(url, { method: "POST", headers: { host: "127.0.0.1:47615", "content-type": "application/json" }, body: JSON.stringify({ id: "cursor", keychain: true }) });
+    const r = await panelRoute(h, req, url, "127.0.0.1");
+    expect(r!.status).toBe(200);
+    expect(got).toEqual([true]);
+    expect(refreshed).toBe(1);
   });
 });

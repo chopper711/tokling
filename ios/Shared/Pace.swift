@@ -66,6 +66,8 @@ func shortProviderName(_ p: ProviderSnapshot) -> String {
     case "codex": return "Codex"
     case "claude": return "Claude"
     case "antigravity": return "AG"
+    case "grok": return "GK"
+    case "cursor": return "CU"
     default: return p.name
     }
 }

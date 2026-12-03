@@ -1058,7 +1058,7 @@ describe("本机接口", () => {
         return { installed: true, path: "/Users/me/.local/bin/claude", version: "2.1.0" };
       },
     });
-    expect(h.c.panelState().tools).toEqual({ claude: { installed: true, version: "2.1.0" }, codex: { installed: false }, antigravity: { installed: true, version: "2.1.0" } });
+    expect(h.c.panelState().tools).toEqual({ claude: { installed: true, version: "2.1.0" }, codex: { installed: false }, antigravity: { installed: true, version: "2.1.0" }, grok: { installed: true, version: "2.1.0" }, cursor: { installed: true, version: "2.1.0" } });
   });
 
   test("panelState.enrolling：申请等确认时是手机名字，点完就没了", async () => {

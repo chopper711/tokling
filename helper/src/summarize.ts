@@ -19,6 +19,7 @@ export const recTokens = (r: Rec) => r.i + r.o + r.cr + r.cw + r.cw1;
 
 /** 一条记录按 API 标价算的钱；价格表里找不到模型返回 null */
 export function recCost(r: Rec, vendor: Vendor): number | null {
+  if (r.usd != null) return r.usd;
   const v = vendor === "auto" ? vendorOf(r.m) : vendor;
   const p = v ? priceFor(v, r.m) : null;
   if (!p) return null;

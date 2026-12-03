@@ -163,7 +163,7 @@ describe("Codex 出错", () => {
     s.apply({ k: "prompt", t: T0 }, cx(T0));
     s.apply({ k: "fatal", t: T0 + 5000, reason: "quota" }, cx(T0 + 5000));
     expect(s.state).toBe("failed");
-    expect(s.last).toMatchObject({ outcome: "failed", reason: "额度用完" });
+    expect(s.last).toMatchObject({ outcome: "failed", reason: "quota" }); // 内部存原因码，发出去时才出字
   });
 });
 

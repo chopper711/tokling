@@ -1,0 +1,177 @@
+// Tokling 的确认浮窗（Mac）：贴在屏幕右上角，像系统通知那样浮在最上层，不抢键盘焦点
+// 用 osascript -l JavaScript 跑（扩展名用 .jxa，免得打包时被当成模块），所有文字都从环境变量读，不拼进脚本（设备名来自手机，免得被注入）
+// 结果由 run() 返回，osascript 打到标准输出：allow / deny / timeout
+// 环境变量同 confirm-win.ps1：TOKENPET_TITLE / MSG / ALLOW / DENY / DEFAULT / TIMEOUT / COUNTDOWN
+ObjC.import("Cocoa");
+
+function run() {
+  const env = $.NSProcessInfo.processInfo.environment;
+  const get = (k) => {
+    const v = env.objectForKey(k);
+    return v.isNil() ? "" : ObjC.unwrap(v);
+  };
+  const timeout = Number(get("TOKENPET_TIMEOUT")) > 0 ? Number(get("TOKENPET_TIMEOUT")) : 60;
+  const defaultAllow = get("TOKENPET_DEFAULT") === "allow";
+  const fmt = get("TOKENPET_COUNTDOWN") || "{0}s";
+
+  const app = $.NSApplication.sharedApplication;
+  app.setActivationPolicy($.NSApplicationActivationPolicyAccessory); // 不进程序坞
+  app.finishLaunching;
+
+  let result = "timeout";
+  let done = false;
+  ObjC.registerSubclass({
+    name: "TPConfirmTarget",
+    methods: {
+      "allow:": { types: ["void", ["id"]], implementation: () => ((result = "allow"), (done = true)) },
+      "deny:": { types: ["void", ["id"]], implementation: () => ((result = "deny"), (done = true)) },
+    },
+  });
+  const target = $.TPConfirmTarget.alloc.init;
+
+  const rgb = (hex, a = 1) =>
+    $.NSColor.colorWithSRGBRedGreenBlueAlpha(parseInt(hex.slice(0, 2), 16) / 255, parseInt(hex.slice(2, 4), 16) / 255, parseInt(hex.slice(4, 6), 16) / 255, a);
+  const label = (text, size, bold, color) => {
+    const t = $.NSTextField.wrappingLabelWithString(text);
+    t.font = bold ? $.NSFont.systemFontOfSizeWeight(size, $.NSFontWeightSemibold) : $.NSFont.systemFontOfSize(size);
+    t.textColor = rgb(color);
+    t.selectable = false;
+    return t;
+  };
+
+  const W = 360;
+  const PAD = 16;
+  const inner = W - PAD * 2;
+
+  const brand = label("Tokling", 11, false, "8193a5");
+  const title = label(get("TOKENPET_TITLE"), 13.5, true, "e6eef6");
+  const msgText = get("TOKENPET_MSG");
+  const body = msgText ? label(msgText, 12, false, "aebbc8") : null;
+  const countdown = label(fmt.replace("{0}", String(timeout)), 11, false, "5c6d7e");
+  for (const t of [title, body]) if (t) t.preferredMaxLayoutWidth = inner;
+  const fit = (t) => (t.setFrameSize($.NSMakeSize(inner, 10000)), t.sizeThatFits($.NSMakeSize(inner, 10000)).height);
+
+  const allow = $.NSButton.buttonWithTitleTargetAction(get("TOKENPET_ALLOW"), target, "allow:");
+  const deny = $.NSButton.buttonWithTitleTargetAction(get("TOKENPET_DENY"), target, "deny:");
+  // 自绘按钮：面板不激活时系统按钮会变灰，看不出哪个是主按钮
+  const paint = (b, fill, border, color, bold) => {
+    b.bordered = false;
+    b.contentTintColor = rgb(color); // 无边框按钮的文字颜色
+    b.font = bold ? $.NSFont.systemFontOfSizeWeight(13, $.NSFontWeightSemibold) : $.NSFont.systemFontOfSize(13);
+    b.sizeToFit;
+    // 底色另用一个圆角 NSBox 垫在按钮下面（JXA 里给 layer 设 CGColor 会崩）
+    const bg = $.NSBox.alloc.initWithFrame($.NSMakeRect(0, 0, 10, 10));
+    bg.boxType = $.NSBoxCustom;
+    bg.fillColor = rgb(fill);
+    bg.borderColor = rgb(border);
+    bg.borderWidth = 1;
+    bg.cornerRadius = 8;
+    return bg;
+  };
+  const allowBg = paint(allow, "35e7f5", "35e7f5", "06222a", true);
+  const denyBg = paint(deny, "0d151d", "243444", "e6eef6", false);
+  (defaultAllow ? allow : deny).keyEquivalent = "\r";
+
+  // 自下而上排（AppKit 坐标原点在左下角）
+  const titleH = fit(title);
+  const bodyH = body ? fit(body) : 0;
+  const btnH = 30;
+  let y = PAD;
+  const btnY = y;
+  y += btnH + 12;
+  const bodyY = y;
+  if (body) y += bodyH + 6;
+  const titleY = y;
+  y += titleH + 8;
+  const brandY = y;
+  y += 14 + 12;
+  const H = y;
+
+  const box = $.NSBox.alloc.initWithFrame($.NSMakeRect(0, 0, W, H));
+  box.boxType = $.NSBoxCustom;
+  box.fillColor = rgb("111a23", 0.97);
+  box.borderColor = rgb("243444");
+  box.borderWidth = 1;
+  box.cornerRadius = 14;
+  box.contentViewMargins = $.NSMakeSize(0, 0);
+  const view = box.contentView;
+
+  // 小眼睛图标
+  const eyes = $.NSBox.alloc.initWithFrame($.NSMakeRect(PAD, brandY, 20, 14));
+  eyes.boxType = $.NSBoxCustom;
+  eyes.fillColor = rgb("0b1118");
+  eyes.borderWidth = 0;
+  eyes.cornerRadius = 3;
+  view.addSubview(eyes);
+  for (const ex of [5, 11]) {
+    const e = $.NSBox.alloc.initWithFrame($.NSMakeRect(PAD + ex, brandY + 3, 4, 8));
+    e.boxType = $.NSBoxCustom;
+    e.fillColor = rgb("35e7f5");
+    e.borderWidth = 0;
+    view.addSubview(e);
+  }
+  brand.sizeToFit;
+  brand.setFrameOrigin($.NSMakePoint(PAD + 26, brandY));
+  view.addSubview(brand);
+
+  title.frame = $.NSMakeRect(PAD, titleY, inner, titleH);
+  view.addSubview(title);
+  if (body) {
+    body.frame = $.NSMakeRect(PAD, bodyY, inner, bodyH);
+    view.addSubview(body);
+  }
+  const aw = allow.frame.size.width + 32;
+  const dw = deny.frame.size.width + 32;
+  allow.frame = $.NSMakeRect(W - PAD - aw, btnY, aw, btnH);
+  deny.frame = $.NSMakeRect(W - PAD - aw - 8 - dw, btnY, dw, btnH);
+  allowBg.frame = allow.frame;
+  denyBg.frame = deny.frame;
+  for (const v of [denyBg, deny, allowBg, allow]) view.addSubview(v);
+  countdown.sizeToFit;
+  countdown.setFrameOrigin($.NSMakePoint(PAD, btnY + (btnH - countdown.frame.size.height) / 2));
+  view.addSubview(countdown);
+
+  // 无边框、不激活的浮动面板，所有桌面都显示，全屏应用上面也能看到
+  const vf = $.NSScreen.mainScreen.visibleFrame;
+  const x = vf.origin.x + vf.size.width - W - 12;
+  const top = vf.origin.y + vf.size.height - H - 12;
+  const panel = $.NSPanel.alloc.initWithContentRectStyleMaskBackingDefer($.NSMakeRect(x + 40, top, W, H), $.NSWindowStyleMaskBorderless | $.NSWindowStyleMaskNonactivatingPanel, $.NSBackingStoreBuffered, false);
+  panel.appearance = $.NSAppearance.appearanceNamed($.NSAppearanceNameDarkAqua);
+  panel.opaque = false;
+  panel.backgroundColor = $.NSColor.clearColor;
+  panel.hasShadow = true;
+  panel.level = $.NSStatusWindowLevel;
+  panel.collectionBehavior = $.NSWindowCollectionBehaviorCanJoinAllSpaces | $.NSWindowCollectionBehaviorFullScreenAuxiliary;
+  panel.movableByWindowBackground = true;
+  panel.hidesOnDeactivate = false;
+  panel.contentView = box;
+  panel.alphaValue = 0;
+  panel.orderFrontRegardless;
+
+  const sound = $.NSSound.soundNamed("Glass");
+  if (!sound.isNil()) sound.play;
+
+  // 自己转事件循环：滑进来、倒计时、等按钮
+  const start = Date.now();
+  const deadline = start + timeout * 1000;
+  let shown = -1;
+  while (!done && Date.now() < deadline) {
+    const t = Math.min((Date.now() - start) / 220, 1);
+    if (t < 1 || panel.alphaValue < 1) {
+      const e = 1 - Math.pow(1 - t, 3);
+      panel.alphaValue = e;
+      panel.setFrameOrigin($.NSMakePoint(x + 40 * (1 - e), top));
+    }
+    const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+    if (left !== shown) {
+      shown = left;
+      countdown.stringValue = fmt.replace("{0}", String(left));
+      countdown.sizeToFit;
+    }
+    // 掩码用 NSAnyEventMask（-1）：NSEventMaskAny 在 JXA 里被桥成 2^63，只剩最高位，鼠标事件全收不到、按钮点不动
+    const ev = app.nextEventMatchingMaskUntilDateInModeDequeue($.NSAnyEventMask, $.NSDate.dateWithTimeIntervalSinceNow(t < 1 ? 0.016 : 0.25), $.NSDefaultRunLoopMode, true);
+    if (!ev.isNil()) app.sendEvent(ev);
+  }
+  panel.orderOut(null);
+  return result;
+}

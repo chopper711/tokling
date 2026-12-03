@@ -13,6 +13,7 @@ import type { Parsed } from "./events";
 import { newStats, Sess, type Cx, type Emit, type Stats } from "./machine";
 import { emptyPerm, loadPermTotals, mergePerm, PERM_STATS_PATH, savePermTotals, type PermTotals } from "./permstats";
 import { Procs, type ProcSnap } from "./procs";
+import { bilingual } from "../i18n";
 
 const RECENT_MS = 6 * 3600e3;
 const TAIL_BYTES = 4 << 20; // 第一次见到的文件只读最后 4 MB
@@ -331,7 +332,7 @@ export class SessionTracker {
     if (this.rebuilding) return; // 重建：只改状态，不发事件
     const now = Date.now();
     s.markProgressSent(type === "progress" ? now : undefined);
-    const e: SessionEvent = { seq: ++this.seq, at: new Date(t).toISOString(), key: s.key, type, session: s.toPublic(this.opts.level(), now) };
+    const e: SessionEvent = { seq: ++this.seq, at: new Date(t).toISOString(), key: s.key, type, session: bilingual(() => s.toPublic(this.opts.level(), now)) };
     if (this.lineReplay || now < this.wokeUntil || now - t > REPLAY_AGE_MS) e.replayed = true;
     if (quiet) e.quiet = true;
     this.ring.push(e);

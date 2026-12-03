@@ -92,6 +92,8 @@ interface Rec {
   forked?: boolean;
   /** 电脑上这个会话是用什么开的（第四版，接原会话的才有） */
   client?: PcClient;
+  /** 接过来之前电脑上聊的在哪（原会话 key、到第几条为止），手机对话页上面自动拉出来 */
+  earlier?: { key: string; before: number };
   /** 原会话文件里我们最后看到的那条记录（第四版对账用）；没有就是还不知道 */
   anchor?: string;
 }
@@ -114,6 +116,8 @@ export interface StartOpts {
     preface: { role: ChatItem["role"]; text: string; kind?: ChatItem["kind"]; status?: ChatItem["status"] }[];
     /** 电脑上这个会话是用什么开的（第四版） */
     client?: PcClient;
+    /** 接手时电脑上这个会话已经有多少条（读会话记录时的 total + 1）：n 小于它的是接手前聊的，手机对话页上面拉出来 */
+    earlierBefore?: number;
   };
 }
 
@@ -460,6 +464,7 @@ export class Chats {
             origin: adopt ? "pc" : "phone",
             ...(adopt?.fork ? { forked: true } : {}),
             ...(adopt && !adopt.fork && adopt.client ? { client: adopt.client } : {}),
+            ...(adopt?.earlierBefore ? { earlier: { key: `${opts.tool}:${adopt.id}`, before: adopt.earlierBefore } } : {}),
           },
           items: [],
           nextN: 1,
@@ -550,7 +555,7 @@ export class Chats {
   }
 
   private view(c: Conv): ManagedSession {
-    const { key, tool, project, title, mode, updatedAt, model, effort, origin, forked, client } = c.rec;
+    const { key, tool, project, title, mode, updatedAt, model, effort, origin, forked, client, earlier } = c.rec;
     return {
       key,
       tool,
@@ -565,6 +570,7 @@ export class Chats {
       ...(forked ? { forked: true } : {}),
       // 接原会话的才带：手机对话页顶部按它说怎么在电脑上重新打开
       ...(origin === "pc" && !forked && client ? { client, clientName: clientName(tool, client) } : {}),
+      ...(earlier ? { earlier: { ...earlier } } : {}),
     };
   }
 
@@ -1232,6 +1238,7 @@ export class Chats {
       ...(r.forked === true ? { forked: true } : {}),
       ...(r.client === "terminal" || r.client === "desktop" || r.client === "ide" || r.client === "unknown" ? { client: r.client } : {}),
       ...(typeof r.anchor === "string" && r.anchor ? { anchor: r.anchor } : {}),
+      ...(r.earlier && typeof r.earlier.key === "string" && Number.isInteger(r.earlier.before) && r.earlier.before > 0 ? { earlier: { key: r.earlier.key, before: r.earlier.before } } : {}),
     };
   }
 

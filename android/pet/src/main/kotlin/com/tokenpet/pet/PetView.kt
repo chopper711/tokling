@@ -40,7 +40,11 @@ private fun rememberPetFrame(brain: PetBrain, fps: Double, paused: Boolean = fal
     val frame = remember(brain) { mutableStateOf<PetFrame?>(null) }
     val before by rememberUpdatedState(beforeStep)
     LaunchedEffect(brain, fps, paused) {
-        if (paused) return@LaunchedEffect
+        if (paused) {
+            // 一开始就停着的（比如设置页里没选中的造型预览）也要画一帧静止画面，不然是空的
+            if (frame.value == null) frame.value = brain.step(System.nanoTime() / 1e9)
+            return@LaunchedEffect
+        }
         // 留 4 毫秒余量，免得刚好卡在刷新间隔上被多跳一帧
         val minGap = (1e9 / fps.coerceAtLeast(1.0)).toLong() - 4_000_000L
         var last = 0L

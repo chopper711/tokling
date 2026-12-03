@@ -88,6 +88,13 @@ export interface Cx {
 
 const iso = (ms: number) => new Date(ms).toISOString();
 
+/** 一轮出错的原因码换成给人看的字；不认识的（Codex 的 interrupted 之类）原样给 */
+export function reasonText(code: string): string {
+  if (code === "quota") return tr("额度用完", "Out of quota");
+  if (code === "apiError") return tr("接口报错", "API error");
+  return code;
+}
+
 export class Sess {
   entry?: string;
   cwd?: string;
@@ -231,7 +238,8 @@ export class Sess {
         return;
       case "fatal":
         if (!this.turn) this.startTurn(t, cx);
-        this.finish("failed", t, cx, ev.reason === "quota" ? tr("额度用完", "Out of quota") : tr("接口报错", "API error"));
+        // 存原因码，发出去时再按请求的语言出字（见 state()），手机切语言后立刻跟上
+        this.finish("failed", t, cx, ev.reason);
         return;
       case "compact":
         if (this.turn) this.setPhase("compacting");
@@ -606,7 +614,7 @@ export class Sess {
     }
     if (this.last) {
       s.last = { outcome: this.last.outcome, endedAt: iso(this.last.endedAt), durationSec: this.last.durationSec, tokens: this.last.tokens };
-      if (this.last.reason) s.last.reason = this.last.reason;
+      if (this.last.reason) s.last.reason = reasonText(this.last.reason);
     }
     if (this.contextPercent !== undefined) s.contextPercent = this.contextPercent;
     if (this.acked) s.acked = true;

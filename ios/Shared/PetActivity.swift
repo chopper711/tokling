@@ -45,7 +45,7 @@ extension PetActivityAttributes.ContentState {
         switch sessionTool {
         case "claude": return "Claude"
         case "codex": return "Codex"
-        case let t?: return t.capitalized
+        case let t?: return AgentToolCache.shortName(t) ?? t.capitalized
         default: return "AI"
         }
     }

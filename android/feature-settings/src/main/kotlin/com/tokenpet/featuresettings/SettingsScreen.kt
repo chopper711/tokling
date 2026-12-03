@@ -375,6 +375,8 @@ private fun SettingsRoot(client: HelperClient, feed: SessionFeed, covered: Boole
                 listOf("auto" to localized(R.string.settings_screen_language_system), "zh" to "简体中文", "en" to "English"),
                 AppLanguage.choice,
             ) { v ->
+                // 旧语言写的提示条不留；页面重建后会按新语言重拉电脑的数据、重连事件流
+                client.refreshNote = null
                 // 安卓 13 起系统会自己重建页面；更早的版本手动重建，文字才会换过来
                 if (AppLanguage.choose(v)) (context as? android.app.Activity)?.recreate()
             }
@@ -440,7 +442,8 @@ internal fun StylePreview(
                 .border(if (selected) 2.5.dp else 1.dp, if (selected) Sheet.accent else Sheet.dim.copy(alpha = 0.25f), shape),
         ) {
             // 被子页面盖住时不画，省得在看不见的地方白跑动画
-            if (live) PetView(brain, theme, style, modifier = Modifier.fillMaxSize(), fps = 30.0, motion = false)
+            // 只让选中的那只动：7 只一起按 30 帧画，滚动设置页会卡
+            if (live) PetView(brain, theme, style, modifier = Modifier.fillMaxSize(), fps = 30.0, paused = !selected, motion = false)
             if (locked) {
                 Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)), contentAlignment = Alignment.Center) {
                     Icon(Icons.Filled.Lock, null, tint = Color.White, modifier = Modifier.size(18.dp))

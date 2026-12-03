@@ -7,6 +7,7 @@ struct PetLiveActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: PetActivityAttributes.self) { context in
             LockScreenCard(attributes: context.attributes, state: context.state, stale: context.isStale)
+                .environment(\.locale, AppLang.locale) // 跟手机 App 里选的语言
                 .activityBackgroundTint(Theme.byId(context.attributes.themeId).bgBottom.opacity(0.9))
                 .activitySystemActionForegroundColor(Theme.byId(context.attributes.themeId).eye)
         } dynamicIsland: { context in

@@ -13,6 +13,8 @@ const cfg: AcpToolConfig = {
   args: ["acp"],
   env: {},
   modes: { ask: "default", edits: "accept-edits" },
+  // 和登记表一致：Antigravity 的 allow_always 按长期生效算
+  allowAlwaysPersistent: true,
 };
 
 class FakeLink implements AcpLink {
@@ -292,6 +294,7 @@ test("批准同意选 allow_once，拒绝选 reject_once", async () => {
     expect(s.asks[0]!.tool).toBe("antigravity");
     expect(s.asks[0]!.kind).toBe("edit");
     expect(s.asks[0]!.title).toBe("改 a.txt");
+    // Antigravity 的 allow_always 是不是只管本会话没核实，按长期生效算：不给“本会话都同意”
     expect(s.asks[0]!.canAllowForSession).toBe(false);
     expect(s.asks[0]!.detail).toContain("+b");
     const last = s.events.filter((e) => e.k === "activity").at(-1) as any;

@@ -38,7 +38,7 @@ function etimeSec(s: string) {
 
 function run(cmd: string[]): string | null {
   try {
-    const r = Bun.spawnSync(cmd, { stdout: "pipe", stderr: "ignore" });
+    const r = Bun.spawnSync(cmd, { stdout: "pipe", stderr: "ignore", windowsHide: true });
     return r.exitCode === 0 ? r.stdout.toString() : null;
   } catch {
     return null;
@@ -58,7 +58,7 @@ export function toolOf(name: string, args?: string): Tool | null {
 }
 
 function emptySnap(now: number): ProcSnap {
-  return { ok: false, children: false, at: now, pids: { claude: new Set(), codex: new Set(), antigravity: new Set() }, procs: [] };
+  return { ok: false, children: false, at: now, pids: { claude: new Set(), codex: new Set() }, procs: [] };
 }
 
 // 只取 node.exe 的命令行（认 npm 装的 Claude Code / Codex），别的进程的命令行不读

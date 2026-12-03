@@ -57,12 +57,20 @@ final class WatchStore: NSObject, ObservableObject {
             phonePaired = p
             SharedStore.defaults.set(p, forKey: "phonePaired")
         }
+        // 手机转来的工具名单（名字、颜色），存进手表的 App Group
+        if let tools = ctx["agentTools"] as? Data { SharedStore.defaults.set(tools, forKey: AgentToolCache.key) }
         if let o = ctx["helperOld"] as? Bool, o != helperOld {
             helperOld = o
             SharedStore.defaults.set(o, forKey: "helperOld")
         }
         if let data = ctx["snapshot"] as? Data, let s = try? JSONDecoder().decode(Snapshot.self, from: data) {
             var changed = SharedStore.defaults.data(forKey: "snapshot") != data || isDemo
+            // 手机 App 里选的语言：手表和表盘跟着用
+            if let l = ctx["lang"] as? String, SharedStore.defaults.string(forKey: AppLang.groupKey) != l {
+                SharedStore.defaults.set(l, forKey: AppLang.groupKey)
+                AppLang.reloadShared()
+                changed = true
+            }
             // 手机上的显示偏好（剩余/已用、重置写法）：存进手表的 App Group，表盘小组件也读得到
             for (k, v) in [(DisplayPrefs.showUsedKey, ctx["showUsed"]), (DisplayPrefs.resetClockKey, ctx["resetClock"])] {
                 guard let b = v as? Bool, SharedStore.defaults.bool(forKey: k) != b else { continue }

@@ -67,6 +67,11 @@ struct TokenPetApp: App {
                         if p == .background { controlFeed.pause() }
                         if p == .active { controlFeed.resume() }
                     }
+                    .onChange(of: lang.lang) { _, _ in
+                        // 换了语言：事件流断开重连（新连接带新的 Accept-Language），全量重拉
+                        controlFeed.pause()
+                        if phase == .active { controlFeed.resume() }
+                    }
             }
         }
     }

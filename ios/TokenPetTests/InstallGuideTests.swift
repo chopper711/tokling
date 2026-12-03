@@ -3,6 +3,12 @@ import XCTest
 
 /// 电脑上没装 AI 工具时的装法
 final class InstallGuideTests: XCTestCase {
+    // 测试宿主 App 配对过电脑时会收到电脑下发的名单，这里按内置三家测
+    override func setUp() {
+        super.setUp()
+        AgentTools.update(nil)
+    }
+
     func testStepsMatchHelperPanel() {
         // 和小助手面板（helper/src/services.ts 的 TOOL_INSTALL）同一套命令
         XCTAssertEqual(ToolInstallGuide.step("claude")?.command, "npm install -g @anthropic-ai/claude-code")

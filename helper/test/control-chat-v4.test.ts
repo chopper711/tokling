@@ -128,7 +128,7 @@ function setup(opts: { pc?: FakePc; chatDir?: string } = {}) {
 }
 
 let seq = 0;
-async function adoptOne(env: ReturnType<typeof setup>, d: Driver, id: string, opts: { fork?: boolean; client?: PcClient } = {}) {
+async function adoptOne(env: ReturnType<typeof setup>, d: Driver, id: string, opts: { fork?: boolean; client?: PcClient; earlierBefore?: number } = {}) {
   const p = env.chats.start({
     tool: d.tool,
     project: PROJECT,
@@ -136,7 +136,7 @@ async function adoptOne(env: ReturnType<typeof setup>, d: Driver, id: string, op
     text: "接着来",
     clientMsgId: `a${++seq}`,
     deviceId: "dev1",
-    adopt: { id, fork: !!opts.fork, preface: [{ role: "user", text: "电脑上问的" }], ...(opts.client ? { client: opts.client } : {}) },
+    adopt: { id, fork: !!opts.fork, preface: [{ role: "user", text: "电脑上问的" }], ...(opts.client ? { client: opts.client } : {}), ...(opts.earlierBefore ? { earlierBefore: opts.earlierBefore } : {}) },
   });
   const h = d.last;
   h.ev({ k: "session", id: opts.fork ? `${id}-fork` : id });
@@ -159,6 +159,21 @@ describe("ManagedSession 带 client", () => {
     // 落盘后重启还在
     const again = new Chats({ drivers: {}, approvals: new Approvals(), dir: env.chatDir, emit: () => {} });
     expect(again.find("claude:c1")).toMatchObject({ client: "desktop", clientName: "Claude 桌面端" });
+  });
+});
+
+describe("接过来之前电脑上聊的（手机对话页上面自动拉出来）", () => {
+  test("接原会话：earlier 指向原会话、到接手时为止；fork 的也指向原会话；手机发起的不带；重启后还在", async () => {
+    const env = setup();
+    const a = await adoptOne(env, env.claude, "c1", { earlierBefore: 37 });
+    expect(a.s.earlier).toEqual({ key: "claude:c1", before: 37 });
+    const f = await adoptOne(env, env.claude, "c2", { fork: true, earlierBefore: 5 });
+    expect(f.s.earlier).toEqual({ key: "claude:c2", before: 5 });
+    const plain = await adoptOne(env, env.claude, "c3");
+    expect(plain.s.earlier).toBeUndefined();
+    const again = new Chats({ drivers: {}, approvals: new Approvals(), dir: env.chatDir, emit: () => {} });
+    expect(again.find("claude:c1")?.earlier).toEqual({ key: "claude:c1", before: 37 });
+    expect(again.find("claude:c2-fork")?.earlier).toEqual({ key: "claude:c2", before: 5 });
   });
 });
 
@@ -399,6 +414,8 @@ function makeControl(opts: { hist: HistSession[]; hidden?: string[]; pc?: FakePc
   const history = new History({
     list: { claude: async () => opts.hist.filter((h) => h.tool === "claude"), codex: async () => opts.hist.filter((h) => h.tool === "codex") },
     read: { claude: async () => [], codex: async () => [] },
+    // 电脑上这个 Claude 会话之前聊了 3 条
+    transcript: { claude: async () => [1, 2, 3].map((n) => ({ n, role: "user", text: `电脑上第${n}条` }) as ChatItem) },
     now: () => T0,
   });
   const claude = new Driver("claude");
@@ -466,6 +483,8 @@ describe("接口", () => {
     const r = await p;
     expect(r.status).toBe(200);
     expect(r.body.session).toMatchObject({ key: `claude:${SID}`, client: "terminal", clientName: "终端里的 Claude Code" });
+    // 接手前电脑上聊的 3 条：手机对话页上面拉 n < 4 的
+    expect(r.body.session.earlier).toEqual({ key: `claude:${SID}`, before: 4 });
   });
 
   test("Codex adopt 撞上写锁 → 409 sessionOpen（带客户端名字）；不建会话、不写聊天记录、不记审计；重试成功", async () => {

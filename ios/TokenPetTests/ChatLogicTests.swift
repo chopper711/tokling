@@ -98,11 +98,28 @@ final class ChatLogicTests: XCTestCase {
 
     // MARK: 步骤
 
+    /// 小助手发来的那一行自带动词（“跑了 ls”“Ran `ls`”“Denied: rm x”），行首已经有加粗的动词，再显示一遍就成了“Ran Ran …”（2026-12-02）
+    func testTargetDropsHelperVerb() {
+        XCTAssertEqual(ChatSteps.target("Ran `touch x`"), "`touch x`")
+        XCTAssertEqual(ChatSteps.target("Running npm test"), "npm test")
+        XCTAssertEqual(ChatSteps.target("Looked up example.com"), "example.com")
+        XCTAssertEqual(ChatSteps.target("Denied: rm x"), "rm x")
+        XCTAssertEqual(ChatSteps.target("Used server.tool"), "server.tool")
+        XCTAssertEqual(ChatSteps.target("跑了 ls"), "ls")
+        XCTAssertEqual(ChatSteps.target("正在读 a.swift"), "a.swift")
+        XCTAssertEqual(ChatSteps.target("拒绝了：rm x"), "rm x")
+        XCTAssertEqual(ChatSteps.target("用了 server.tool"), "server.tool")
+        // 演示数据和旧小助手只给对象，原样留着
+        XCTAssertEqual(ChatSteps.target("npm test"), "npm test")
+        XCTAssertEqual(ChatSteps.target("Readme.md"), "Readme.md")
+    }
+
     func testVerbAndSummary() {
         XCTAssertEqual(ChatSteps.verb("shell", status: "running"), "在跑")
         XCTAssertEqual(ChatSteps.verb("shell", status: "ok"), "跑了")
         XCTAssertEqual(ChatSteps.verb("read", status: "ok"), "读了")
-        XCTAssertEqual(ChatSteps.verb("edit", status: "denied"), "改了")
+        XCTAssertEqual(ChatSteps.verb("edit", status: "denied"), "拒绝了")
+        XCTAssertEqual(ChatSteps.verb("shell", status: "denied"), "拒绝了")
         XCTAssertEqual(ChatSteps.verb(nil, status: "ok"), "用了工具")
         let done = [item(1, "activity", kind: "read", status: "ok"), item(2, "activity", kind: "read", status: "ok"),
                     item(3, "activity", kind: "shell", status: "ok"), item(4, "activity", kind: "mcp", status: "ok")]

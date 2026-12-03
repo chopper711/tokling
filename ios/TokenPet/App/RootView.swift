@@ -68,7 +68,9 @@ struct RootView: View {
     private var linkText: String {
         switch client.state {
         case .demo: return client.lightMode ? String(localized: "只看余额", bundle: AppLang.bundle) : String(localized: "演示", bundle: AppLang.bundle)
-        case .connected: return Privacy.host(client.snapshot.host.name).uppercased()
+        case .connected:
+            let host = Privacy.host(client.snapshot.host.name).uppercased()
+            return client.viaRelay ? host + " · " + String(localized: "经中转", bundle: AppLang.bundle) : host
         case .searching: return String(localized: "找电脑中", bundle: AppLang.bundle)
         case .offline: return String(localized: "没连上", bundle: AppLang.bundle)
         }
@@ -234,6 +236,7 @@ struct RootView: View {
                 .adaptiveSheet()
         }
         .onAppear(perform: start)
+        .onDisappear { feed.stop() }
         .onChange(of: client.snapshot) { old, new in
             brain.setData(new, previous: client.isDemo ? nil : old)
             if !client.isDemo { celebrateWeeklyReset(old: old, new: new) }
@@ -368,6 +371,8 @@ struct RootView: View {
         SessionAlerts.registerDefaults()
         feed.onEvent = { ev in handleSession(ev) }
         feed.start(client: client)
+        // 刚换了语言：小组件、灵动岛、手表、提醒里的文字按新语言重写
+        if AppLang.State.shared.takeResync() { syncWatch() }
         #if os(iOS)
         PetLiveActivity.shared.runDemoIfRequested() // -demoLiveActivity 截图用
         if ProcessInfo.processInfo.arguments.contains("-demoWeeklyReset") { // 截图用：3 秒后演一次周额度重置

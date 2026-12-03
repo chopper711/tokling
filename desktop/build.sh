@@ -12,6 +12,15 @@ OUT="$ROOT/desktop/dist"
 VERSION=$(sed -n 's/^  "version": "\(.*\)",/\1/p' helper/package.json)
 mkdir -p "$OUT"
 WHAT=${1:-all}
+# 中转服务器地址不进代码仓库：从本机的 relay.local.json 读出来，编译时编进小助手。没有这个文件就打出不带中转的版本
+RELAY_URL=$(cd "$ROOT" && bun -e 'try { const c = require("./relay.local.json"); process.stdout.write(c.relayUrl ?? "") } catch {}')
+if [[ -n "$RELAY_URL" ]]; then
+  DEFINE=(--define "TOKLING_RELAY_URL=\"$RELAY_URL\"")
+  echo "▸ 中转服务器：$RELAY_URL（来自 relay.local.json）"
+else
+  DEFINE=()
+  echo "⚠️  没有 relay.local.json（或里面没有 relayUrl）：打出来的小助手用不了“出门在外也能连”" >&2
+fi
 # 单个产物的体积上限。小助手编译出来几十 MB，超过这个数多半是把不该带的东西打进去了
 MAX_MB=150
 
@@ -28,8 +37,8 @@ check_size() {
 build_mac() {
   echo "▸ 编译小助手（Apple 芯片 + Intel，合成一个）"
   cd "$ROOT/helper"
-  bun build src/cli.ts --compile --target=bun-darwin-arm64 --outfile "$OUT/.tokenpet-arm64" >/dev/null
-  bun build src/cli.ts --compile --target=bun-darwin-x64 --outfile "$OUT/.tokenpet-x64" >/dev/null
+  bun build src/cli.ts ${DEFINE[@]+"${DEFINE[@]}"} --compile --target=bun-darwin-arm64 --outfile "$OUT/.tokenpet-arm64" >/dev/null
+  bun build src/cli.ts ${DEFINE[@]+"${DEFINE[@]}"} --compile --target=bun-darwin-x64 --outfile "$OUT/.tokenpet-x64" >/dev/null
   lipo -create "$OUT/.tokenpet-arm64" "$OUT/.tokenpet-x64" -output "$ROOT/desktop/mac/Resources/tokenpet"
   rm -f "$OUT/.tokenpet-arm64" "$OUT/.tokenpet-x64"
   chmod +x "$ROOT/desktop/mac/Resources/tokenpet"
@@ -83,7 +92,9 @@ build_win() {
   mkdir -p "$STAGE"
   # bun 的 --windows-hide-console / --windows-icon 只能在 Windows 上用。
   # 在 Mac 上打包时，改 PE 头里的 Subsystem（3 命令行 → 2 窗口程序），效果和 --windows-hide-console 一样
-  bun build src/cli.ts --compile --target=bun-windows-x64 --outfile "$STAGE/Tokling.exe" >/dev/null
+  bun build src/cli.ts ${DEFINE[@]+"${DEFINE[@]}"} --compile --target=bun-windows-x64 --outfile "$STAGE/Tokling.exe" >/dev/null
+  # 写进图标（exe 在资源管理器和任务栏里的样子），再改成窗口程序
+  python3 "$ROOT/desktop/win/pe_icon.py" "$STAGE/Tokling.exe" "$ROOT/helper/assets/app.ico"
   python3 "$ROOT/desktop/win/pe_gui.py" "$STAGE/Tokling.exe"
   cp "$ROOT/desktop/win/README.txt" "$STAGE/"
   rm -f "$OUT/Tokling-Windows-$VERSION.zip"

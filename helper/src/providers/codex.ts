@@ -83,6 +83,7 @@ function readRateLimits(): Promise<any> {
     const p = spawn(bin, ["-s", "read-only", "-a", "never", "app-server"], {
       env: { ...process.env, PATH: augmentedPath() },
       stdio: ["pipe", "pipe", "ignore"],
+      windowsHide: true,
     });
     let buf = "";
     const timer = setTimeout(() => {

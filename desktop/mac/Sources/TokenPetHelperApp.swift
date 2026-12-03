@@ -82,8 +82,8 @@ struct PanelView: View {
             }
         }
         .frame(width: 380, height: 640)
-        .background(Color(red: 10 / 255, green: 15 / 255, blue: 21 / 255))
-        .preferredColorScheme(.dark)
+        // 不再固定深色：面板网页按用户选的配色（默认跟随系统）自己画背景
+        .background(Color(nsColor: .windowBackgroundColor))
     }
 }
 

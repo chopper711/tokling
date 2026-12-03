@@ -1,7 +1,10 @@
 // 汇总各家数据，算"省了多少"。每家单独缓存、单独刷新，慢的不拖累快的
+import { grokSnapshot } from "./providers/grok";
+import { grokRecsCached, scanGrokRecs } from "./providers/grok-logs";
+import { cursorRecsCached, cursorSnapshot } from "./providers/cursor";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { CACHE_DIR, type Config } from "./config";
+import { CACHE_DIR, which, type Config } from "./config";
 import { loadPricing } from "./pricing";
 import { claudeRecsCached, claudeSnapshot, scanClaudeRecs } from "./providers/claude";
 import { codexRecsCached, codexSnapshot, scanCodexRecs } from "./providers/codex";
@@ -11,12 +14,14 @@ import { deepseekSnapshot, kimiCodeSnapshot, kimiSnapshot } from "./providers/ot
 import { antigravitySnapshot } from "./providers/antigravity";
 import { antigravityRecsCached, scanAntigravityRecs } from "./providers/antigravity-logs";
 import type { ProviderSnapshot, Snapshot } from "./types";
-import { relabel, tr } from "./i18n";
+import { bilingual, relabel, resolveDeep, tr } from "./i18n";
 
 const SOURCES: [string, (c: Config) => Promise<ProviderSnapshot>][] = [
   ["codex", codexSnapshot],
   ["claude", claudeSnapshot],
   ["antigravity", antigravitySnapshot],
+  ["grok", grokSnapshot],
+  ["cursor", cursorSnapshot],
   ["deepseek", deepseekSnapshot],
   ["kimi", kimiSnapshot],
   ["kimi-code", kimiCodeSnapshot],
@@ -28,17 +33,20 @@ const DEFAULT_NAMES: Record<string, [string, "subscription" | "balance"]> = {
   codex: ["Codex", "subscription"],
   claude: ["Claude Code", "subscription"],
   antigravity: ["Antigravity", "subscription"],
+  grok: ["Grok", "subscription"],
+  cursor: ["Cursor", "subscription"],
   deepseek: ["DeepSeek", "balance"],
   kimi: ["Kimi 开放平台", "balance"], // i18n-ok 出去前由 defaultName 换成当前语言
   "kimi-code": ["Kimi Code", "subscription"],
 };
 
 /** 关掉的服务不取数，只发一条占位，手机上能看到它、再打开 */
-function disabledStub(cfg: Config, id: string): ProviderSnapshot | null {
+export function disabledStub(cfg: Config, id: string, installed: (cmd: string) => boolean = (cmd) => !!which(cmd)): ProviderSnapshot | null {
   const old = latest.get(id);
   const hasKey = !!(cfg.apiKeys as Record<string, string | undefined>)[id];
   // 本来就没配置的（没填 Key 的余额类、没登录的 Kimi Code）不用占位
-  const known = old ? old.status !== "notConfigured" : ["codex", "claude", "antigravity"].includes(id) || hasKey;
+  // 其他订阅只有电脑上真用着才算（很多人没装、没订阅）。小助手刚重启、还没有上一次的结果时，Claude Code、Codex 看命令行装没装
+  const known = old ? old.status !== "notConfigured" && showOnPhone(old) !== null : (["codex", "claude"].includes(id) && installed(id)) || hasKey;
   if (!known) return null;
   const [name, kind] = DEFAULT_NAMES[id] ?? [id, "subscription"];
   return {
@@ -107,16 +115,19 @@ const inflight = new Map<string, Promise<ProviderSnapshot>>();
 function refreshOne(cfg: Config, id: string, fn: (c: Config) => Promise<ProviderSnapshot>) {
   let p = inflight.get(id);
   if (!p) {
-    p = fn(cfg)
-      .catch(
-        (e: any) =>
-          ({ id, name: id, kind: "subscription", status: "error", error: e.message, windows: [], updatedAt: new Date().toISOString() }) as ProviderSnapshot,
-      )
-      .then((raw) => {
-        const s = withFallback(id, raw);
-        latest.set(id, s);
-        return s;
-      })
+    // 刷出来的说明、报错中英两份都写，回复时按请求的语言挑（见 localizeSnapshot）
+    p = bilingual(() =>
+      fn(cfg)
+        .catch(
+          (e: any) =>
+            ({ id, name: id, kind: "subscription", status: "error", error: e.message, windows: [], updatedAt: new Date().toISOString() }) as ProviderSnapshot,
+        )
+        .then((raw) => {
+          const s = withFallback(id, raw);
+          latest.set(id, s);
+          return s;
+        }),
+    )
       .finally(() => inflight.delete(id));
     inflight.set(id, p);
   }
@@ -139,6 +150,21 @@ export async function buildSnapshot(cfg: Config, waitMs?: number): Promise<Snaps
   return assemble(cfg, SOURCES.map(([id]) => id));
 }
 
+/** 这家最近一次读到的状态，没读过是 undefined（面板用：读过但电脑上没有的不发，不能一直显示“正在读取”） */
+export const providerStatus = (id: string): string | undefined => latest.get(id)?.status;
+
+/**
+ * 第一次启动时要关掉的服务：读了一遍、电脑上没有（notConfigured）的，用户自己开关过的不动。
+ * 没装的工具不默认打开，要用时用户在电脑面板上自己打开，照着给的命令装
+ */
+export function missingTools(cfg: Pick<Config, "enabled">, statuses: Record<string, string | undefined>): string[] {
+  return Object.entries(statuses)
+    .filter(([id, st]) => st === "notConfigured" && cfg.enabled[id] === undefined)
+    .map(([id]) => id);
+}
+/** 用这次刷新的结果算 missingTools */
+export const missingNow = (cfg: Config) => missingTools(cfg, Object.fromEntries(PROVIDER_IDS.map((id) => [id, latest.get(id)?.status])));
+
 /** 只用缓存拼一份快照，不触发刷新 */
 export function cachedSnapshot(cfg: Config): Snapshot | null {
   if (!latest.size) return null;
@@ -151,6 +177,9 @@ export function usageRecs(cfg: Config, fresh = false): RecsByTool {
   if (cfg.enabled.claude !== false) out.claude = fresh ? scanClaudeRecs() : claudeRecsCached();
   if (cfg.enabled.codex !== false) out.codex = fresh ? scanCodexRecs() : codexRecsCached();
   if (cfg.enabled.antigravity !== false) out.antigravity = fresh ? scanAntigravityRecs() : antigravityRecsCached();
+  if (cfg.enabled.grok !== false) out.grok = fresh ? scanGrokRecs() : grokRecsCached();
+  // Cursor 的用量明细在云端，刷新额度时顺带增量拉，这里只拿上次拉到的
+  if (cfg.enabled.cursor !== false) out.cursor = cursorRecsCached();
   return out;
 }
 
@@ -159,9 +188,10 @@ const providerName = (id: string, name: string) => (id === "kimi" ? tr("Kimi 开
 
 /**
  * 回给手机、面板前：快照是后台刷新的、还落盘缓存，里面的名字可能是另一种语言写的，
- * 服务名、额度窗口名换成当前语言（说明文字是刷新那会儿的语言，下次刷新就跟上）
+ * 服务名、额度窗口名换成当前语言；说明、报错是双语写的（见 refreshOne），挑出当前语言那一份
  */
-export function localizeSnapshot<T extends Snapshot>(s: T): T {
+export function localizeSnapshot<T extends Snapshot>(raw: T): T {
+  const s = resolveDeep(raw);
   return {
     ...s,
     providers: s.providers.map((p) => ({ ...p, name: providerName(p.id, p.name), windows: p.windows.map((w) => ({ ...w, label: relabel(w.label) })) })),
@@ -185,13 +215,28 @@ function withPlan(cfg: Config, p: ProviderSnapshot): ProviderSnapshot {
   return { ...p, plan: choice.name, monthlyPriceUSD: cfg.monthlyPriceUSD[p.id] ?? choice.price };
 }
 
+/**
+ * 电脑上有什么就发什么：没装、没配置的一律不发（Claude Code、Codex 也一样，没装时怎么装由电脑面板说）；
+ * Antigravity、Grok、Cursor 装了但读不到额度（没订阅、没登录）时，有本地 token 用量就只发用量、不带报错，什么都没有就不发。
+ * 返回 null 表示不发。
+ */
+/** 电脑上不一定有的订阅：读不到额度又没用量时不发 */
+const OPTIONAL = new Set(["antigravity", "grok", "cursor"]);
+
+export function showOnPhone(p: ProviderSnapshot): ProviderSnapshot | null {
+  if (p.status === "notConfigured") return null;
+  if (!OPTIONAL.has(p.id) || p.status === "disabled" || hasQuota(p)) return p;
+  if (!p.usage?.last30d.tokens) return null;
+  return { ...p, status: "ok", error: undefined };
+}
+
 function assemble(cfg: Config, ids: string[]): Snapshot {
   const results = ids
     .map((id) => (cfg.enabled[id] === false ? disabledStub(cfg, id) : latest.get(id)))
     .map((p) => (p ? withPlan(cfg, p) : p))
     .filter((p): p is ProviderSnapshot => !!p);
-  // 没配置的 API 类服务不发给手机，免得面板上一堆空卡片
-  const providers = results.filter((p) => !(p.status === "notConfigured" && p.kind === "balance") && !(p.id === "kimi-code" && p.status === "notConfigured"));
+  // 电脑上没有的服务不发给手机，免得面板上一堆空卡片和报错
+  const providers = results.map(showOnPhone).filter((p): p is ProviderSnapshot => !!p);
 
   let cost = 0,
     sub = 0,

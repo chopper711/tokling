@@ -1,4 +1,5 @@
 // 手机能选的项目清单：最近用过的目录 + 手动加的，去掉隐藏的和已不存在的。手机只拿 id，不拿路径
+import { toolDef } from "./registry";
 import { createHash } from "node:crypto";
 import { chmodSync, existsSync, readFileSync, realpathSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
@@ -111,8 +112,12 @@ export function resolveProject(id: string, projects: Project[]): Project | null 
   return projects.find((p) => p.id === id) ?? null;
 }
 
-/** 按工具过滤：这个工具用过的 + 手动加的（两边都列） */
+/**
+ * 按工具过滤：这个工具用过的 + 手动加的（两边都列）。
+ * 读不到用过哪些项目的 ACP 工具（一个项目都没记着它，Antigravity 以外的新工具多半这样）列出全部项目，免得列表是空的
+ */
 export function projectsOfTool(projects: Project[], tool: Tool): Project[] {
+  if (tool !== "antigravity" && toolDef(tool)?.kind === "acp" && !projects.some((p) => p.tools.includes(tool))) return projects;
   return projects.filter((p) => p.tools.includes(tool) || p.manual);
 }
 

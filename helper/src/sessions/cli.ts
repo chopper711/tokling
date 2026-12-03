@@ -6,6 +6,7 @@ import { backtestPermissions } from "./backtest";
 import { RULES, type Sess } from "./machine";
 import { PERM_STATS_PATH } from "./permstats";
 import { listSessionFiles, SessionTracker } from "./tracker";
+import { resolveDeep } from "../i18n";
 
 const STATE_ZH: Record<string, string> = { working: "进行中", needsAction: "需要操作", failed: "出错", stalled: "可能卡住", idle: "空闲", gone: "已退场" };
 const PHASE_ZH: Record<string, string> = { thinking: "思考", tool: "用工具", writing: "写回复", compacting: "整理上下文", retrying: "重试", subagent: "子任务" };
@@ -96,7 +97,7 @@ export async function watchCommand(_cfg: Config, args: string[]) {
     return `${new Date(e.at).toLocaleTimeString("zh-CN")} #${e.seq} ${e.type.padEnd(11)} ${s.tool} ${s.project ?? "?"} ${st}${act}${last}${flags ? ` [${flags}]` : ""}`;
   };
   tracker.subscribe((e) => {
-    if (all || !e.replayed) console.log(fmt(e));
+    if (all || !e.replayed) console.log(fmt(resolveDeep(e)));
   });
   tracker.start();
   const st = tracker.state();

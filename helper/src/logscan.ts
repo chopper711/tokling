@@ -15,6 +15,8 @@ export interface Rec {
   cw1: number; // 1 小时缓存写入
   ctx: number; // 这次请求的上下文长度，用来选价格档
   p?: string; // 项目文件夹名（只取最后一级，不存完整路径）；日志里没有 cwd 就没有
+  /** 服务端已经按标价算好的钱（美元），有就直接用，不再查价格表（Cursor 用量明细的 totalCents） */
+  usd?: number;
 }
 
 /**

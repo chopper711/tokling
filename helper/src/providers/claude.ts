@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { CACHE_DIR, type Config } from "../config";
+import { CACHE_DIR, which, type Config } from "../config";
 import { listJsonl, LogScanner, projectName, type LineParser, type Rec } from "../logscan";
 import { claudeConfigDirs, claudeProjectRoots } from "../paths";
 import { keychainDenied, keychainFailure } from "../services";
@@ -70,6 +70,7 @@ function readCreds(): { creds: Creds | null; denied: boolean } {
         encoding: "utf8",
         timeout: 30000,
         stdio: ["ignore", "pipe", "ignore"],
+        windowsHide: true,
       });
     } catch (e) {
       denied = keychainFailure(e) === "denied";
@@ -110,6 +111,21 @@ const LABELS: Record<string, () => string> = {
 };
 const MINUTES: Record<string, number> = { five_hour: 300, seven_day: 10080, seven_day_opus: 10080, seven_day_sonnet: 10080 };
 
+/**
+ * 没读到登录时报什么、算什么状态。cli=电脑上装没装 Claude Code 命令行：
+ * 没装（比如 Windows 上只有 Claude 桌面版或什么都没有）就别说“没登录”，有日志只发用量，没数据就算没配置、不发给手机
+ */
+export function claudeOutcome(o: { hasData: boolean; hasCreds: boolean; hasLogs: boolean; cli: boolean; denied: boolean }): { status: ProviderSnapshot["status"]; error: string | undefined } {
+  if (o.hasCreds) return { status: o.hasData ? "ok" : "error", error: undefined };
+  const error = o.denied
+    ? keychainDenied()
+    : o.cli
+      ? tr("读不到 Claude Code 的登录凭据：这台电脑上的 Claude Code 还没登录", "Can’t read Claude Code’s sign-in: Claude Code isn’t signed in on this computer")
+      : undefined;
+  if (o.hasData) return { status: "ok", error };
+  return { status: error ? "error" : "notConfigured", error };
+}
+
 export async function claudeSnapshot(cfg: Config): Promise<ProviderSnapshot> {
   const now = new Date().toISOString();
   const paths = ROOTS.flatMap((r) => listJsonl(r));
@@ -135,7 +151,8 @@ export async function claudeSnapshot(cfg: Config): Promise<ProviderSnapshot> {
     }
   }
   const plan = creds ? planOf(creds) : {};
-  if (!creds) error = first.denied ? keychainDenied() : tr("读不到 Claude Code 的登录凭据：这台电脑上的 Claude Code 还没登录", "Can’t read Claude Code’s sign-in: Claude Code isn’t signed in on this computer");
+  const cli = !!which("claude");
+  if (!creds) error = claudeOutcome({ hasData: false, hasCreds: false, hasLogs: paths.length > 0, cli, denied: first.denied }).error;
   else if (isExpired(creds)) error = tr("Claude 的登录过期了，点下面的按钮在终端里重新登录", "Your Claude sign-in expired. Click the button below to sign in again in Terminal.");
   else {
     const got = await fetchQuota(creds.accessToken);
@@ -163,11 +180,12 @@ export async function claudeSnapshot(cfg: Config): Promise<ProviderSnapshot> {
     }
   }
   const hasData = windows.length > 0 || usage.last30d.tokens > 0;
+  const status = creds ? (hasData ? "ok" : "error") : claudeOutcome({ hasData, hasCreds: false, hasLogs: paths.length > 0, cli, denied: first.denied }).status;
   return {
     id: "claude",
     name: "Claude Code",
     kind: "subscription",
-    status: hasData ? "ok" : creds || paths.length ? "error" : "notConfigured",
+    status,
     error: windows.length ? undefined : error,
     note,
     source,
@@ -218,7 +236,7 @@ async function probeCli(): Promise<string | null> {
     mkdirSync(PROBE_DIR, { recursive: true });
     const p = Bun.spawn(
       [bin, "-p", "/usage", "--strict-mcp-config", "--settings", JSON.stringify({ disableAllHooks: true, remoteControlAtStartup: false })],
-      { cwd: PROBE_DIR, stdin: "ignore", stdout: "pipe", stderr: "ignore" },
+      { cwd: PROBE_DIR, stdin: "ignore", stdout: "pipe", stderr: "ignore", windowsHide: true },
     );
     const timer = setTimeout(() => p.kill(), 60_000);
     const out = await new Response(p.stdout).text();

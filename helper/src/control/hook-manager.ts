@@ -2,6 +2,7 @@
 // 某一家装不了（没装、版本太旧、配置读不懂）只记一句原因，不影响别的家。
 // Antigravity（agy 1.5.18）的钩子只有 PreToolUse 这类"每个工具运行前都触发"的事件，没有"要问人了"的事件，
 // 分不出哪些操作本来就要批准，所以先不装（实测结论见设计文档）。
+import { TOOL_IDS, TOOL_NAMES } from "./registry";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { DATA_DIR } from "../config";
@@ -41,8 +42,9 @@ const agyUnsupported = () => tr(AGY_UNSUPPORTED, "Not supported yet: its hooks f
 
 /** 原因前面面板会带上工具名，这里不再重复 */
 const NOT_INSTALLED = () => tr("电脑上没装", "Not installed on this computer");
+const noHooks = () => tr("暂时不支持，它的会话只能在电脑上批准", "Not supported yet; its sessions can only be approved on the computer");
 
-const LABEL: Record<Tool, string> = { claude: "Claude Code", codex: "Codex", antigravity: "Antigravity" };
+const LABEL: Record<Tool, string> = TOOL_NAMES;
 
 export interface HookManagerDeps {
   bins: (tool: Tool) => BinInfo;
@@ -88,8 +90,12 @@ export class HookManager {
     const claude = this.toolState("claude", hookState(this.d.claudePath, this.d.claudeCommand), this.d.claudePath);
     // 信任没成功的那次已经把钩子从 hooks.json 撤回去了，所以文件里有就是信任过的（启动时 ensure 会再确认一遍）
     const codex = this.toolState("codex", hookState(this.d.codexPath, this.d.codexCommand), this.d.codexPath);
-    const antigravity: ToolHookState = { installed: false, reason: this.installed("antigravity").installed ? agyUnsupported() : NOT_INSTALLED() };
-    const tools = { claude, codex, antigravity };
+    // 只有 Claude、Codex 能装终端钩子；其余工具统一给原因（Antigravity 有自己的说法）
+    const tools: Record<Tool, ToolHookState> = { claude, codex };
+    for (const id of TOOL_IDS) {
+      if (id === "claude" || id === "codex") continue;
+      tools[id] = { installed: false, reason: !this.installed(id).installed ? NOT_INSTALLED() : id === "antigravity" ? agyUnsupported() : noHooks() };
+    }
     const any = claude.installed || codex.installed;
     // 老字段：command / stale 跟着 Claude 那条（老面板、老测试只认它）
     return {

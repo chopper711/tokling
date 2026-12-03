@@ -207,6 +207,7 @@ final class ControlClient: ObservableObject {
         }
         guard let s = try? JSONDecoder().decode(ControlStatus.self, from: data) else { return }
         tools = s.allTools
+        AgentTools.update(s.toolList)
         if case .enrolling = state { return }   // 申请的结果由申请流程自己定
         if !s.granted {
             // 先按"未获准"处理：本地密钥已经没用了
@@ -658,7 +659,7 @@ final class ControlClient: ObservableObject {
         case forgetKey
     }
 
-    static let notAcceptedMessage = String(localized: "电脑这次没接受，再试一次。", bundle: AppLang.bundle)
+    static var notAcceptedMessage: String { String(localized: "电脑这次没接受，再试一次。", bundle: AppLang.bundle) }
 
     /// badEnvelope 才复核；复核请求自己回 badEnvelope 不再复核（防递归），照原逻辑处理
     nonisolated static func onFailure(code: String?, verifying: Bool) -> FailureStep {
@@ -780,7 +781,9 @@ final class ControlClient: ObservableObject {
     private func request(_ method: String, _ path: String, query: [URLQueryItem], plain: Data, key: SymmetricKey) -> URLRequest? {
         guard var req = helper.authorizedRequest("v1"), let u = req.url,
               var c = URLComponents(url: u, resolvingAgainstBaseURL: false) else { return nil }
-        c.percentEncodedPath = path
+        // 走中转时地址前面多一段 /h/<编号>：拼在前面，信封里绑的仍是电脑上的路径 path
+        let prefix = c.percentEncodedPath.hasSuffix("/v1") ? String(c.percentEncodedPath.dropLast(3)) : ""
+        c.percentEncodedPath = prefix + path
         c.queryItems = query.isEmpty ? nil : query
         guard let url = c.url else { return nil }
         let now = Date().addingTimeInterval(-clockSkew)   // 电脑的时间

@@ -218,12 +218,6 @@ struct NeedsActionDedup {
 }
 
 enum ToolColor {
-    static func hex(_ tool: String) -> UInt32 {
-        switch tool {
-        case "claude": return 0xFF8A3D // 橙
-        case "codex": return 0x2EE6C9 // 青
-        case "antigravity": return 0x8B7CFF // 蓝紫
-        default: return 0xB0B8C8
-        }
-    }
+    /// 颜色跟着电脑下发的工具名单（老小助手用内置的：Claude 橙、Codex 青、Antigravity 蓝紫），不认识的灰色
+    static func hex(_ tool: String) -> UInt32 { AgentTools.colorHex(tool) }
 }

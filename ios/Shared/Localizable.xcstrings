@@ -2715,24 +2715,24 @@
         }
       }
     },
-    "Claude Code、Codex、Antigravity 的订阅额度，以及 AI 干完活的提醒，要在电脑上装 Tokling 小助手才能看到。" : {
+    "Claude Code、Codex、Grok、Cursor 等订阅的额度，以及 AI 干完活的提醒，要在电脑上装 Tokling 小助手才能看到。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To see Claude Code, Codex and Antigravity quotas, plus alerts when AI finishes, install the Tokling Helper on your computer."
+            "value" : "To see quotas for Claude Code, Codex, Grok, Cursor and more, plus alerts when AI finishes, install the Tokling Helper on your computer."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Claude Code、Codex、Antigravity 的订阅额度，以及 AI 干完活的提醒，要在电脑上装 Tokling 小助手才能看到。"
+            "value" : "Claude Code、Codex、Grok、Cursor 等订阅的额度，以及 AI 干完活的提醒，要在电脑上装 Tokling 小助手才能看到。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Claude Code、Codex、Antigravity 的订阅额度，以及 AI 干完活的提醒，要在电脑上装 Tokling 小助手才能看到。"
+            "value" : "Claude Code、Codex、Grok、Cursor 等订阅的额度，以及 AI 干完活的提醒，要在电脑上装 Tokling 小助手才能看到。"
           }
         }
       }
@@ -8644,6 +8644,28 @@
         }
       }
     },
+    "回到电脑上打开 %@，能看到手机上聊的内容" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open %@ on your computer to see what you chatted on your phone"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回到电脑上打开 %@，能看到手机上聊的内容"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回到電腦上打開 %@，能看到手機上聊的內容"
+          }
+        }
+      }
+    },
     "回到电脑上，用 `%@` 接着聊，能看到手机上聊的内容" : {
       "localizations" : {
         "en" : {
@@ -8794,6 +8816,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "土豪金"
+          }
+        }
+      }
+    },
+    "在下面写一句话，发出去就开聊。%@ 改文件不会先问你，跑命令才会弹到手机上批准。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type a message below to get started. %@ edits files without asking first; only commands pop up on your phone for approval."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在下面写一句话，发出去就开聊。%@ 改文件不会先问你，跑命令才会弹到手机上批准。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在下面寫一句話，發出去就開聊。%@ 改檔案不會先問你，執行指令才會彈到手機上批准。"
           }
         }
       }
@@ -17352,24 +17396,24 @@
         }
       }
     },
-    "现在只能批准。升级后可以直接在手机上让电脑里的 Claude Code、Codex 或 Antigravity 干活。" : {
+    "现在只能批准。升级后可以直接在手机上让电脑里的 Claude Code、Codex 等 AI 编程工具干活。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Approvals only for now. Upgrade to put Claude Code, Codex or Antigravity on your computer to work right from your phone."
+            "value" : "Approvals only for now. Upgrade to put Claude Code, Codex and other AI coding tools on your computer to work right from your phone."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "现在只能批准。升级后可以直接在手机上让电脑里的 Claude Code、Codex 或 Antigravity 干活。"
+            "value" : "现在只能批准。升级后可以直接在手机上让电脑里的 Claude Code、Codex 等 AI 编程工具干活。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "现在只能批准。升级后可以直接在手机上让电脑里的 Claude Code、Codex 或 Antigravity 干活。"
+            "value" : "现在只能批准。升级后可以直接在手机上让电脑里的 Claude Code、Codex 等 AI 编程工具干活。"
           }
         }
       }
@@ -18498,24 +18542,24 @@
         }
       }
     },
-    "电脑上的 Claude Code、Codex 或 Antigravity 要运行命令、改文件时，手机上点一下就能批准；也可以直接在手机上让它们干活。" : {
+    "电脑上的 Claude Code、Codex 等 AI 编程工具要运行命令、改文件时，手机上点一下就能批准；也可以直接在手机上让它们干活。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "When Claude Code, Codex or Antigravity on your computer wants to run commands or edit files, approve with one tap on your phone. You can also put them to work right from your phone."
+            "value" : "When Claude Code, Codex or another AI coding tool on your computer wants to run commands or edit files, approve with one tap on your phone. You can also put them to work right from your phone."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电脑上的 Claude Code、Codex 或 Antigravity 要运行命令、改文件时，手机上点一下就能批准；也可以直接在手机上让它们干活。"
+            "value" : "电脑上的 Claude Code、Codex 等 AI 编程工具要运行命令、改文件时，手机上点一下就能批准；也可以直接在手机上让它们干活。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电脑上的 Claude Code、Codex 或 Antigravity 要运行命令、改文件时，手机上点一下就能批准；也可以直接在手机上让它们干活。"
+            "value" : "电脑上的 Claude Code、Codex 等 AI 编程工具要运行命令、改文件时，手机上点一下就能批准；也可以直接在手机上让它们干活。"
           }
         }
       }
@@ -19202,24 +19246,24 @@
         }
       }
     },
-    "电脑上还没装 Claude Code、Codex 或 Antigravity，装好并登录其中一个就能对话。" : {
+    "电脑上还没装能对话的 AI 编程工具（Claude Code、Codex、Grok、Cursor 等），装好并登录其中一个就能对话。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Claude Code, Codex and Antigravity aren't installed on your computer. Install and sign in to any one of them to start chatting."
+            "value" : "No AI coding tool you can chat with (Claude Code, Codex, Grok, Cursor…) is installed on your computer yet. Install one and sign in to start chatting."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电脑上还没装 Claude Code、Codex 或 Antigravity，装好并登录其中一个就能对话。"
+            "value" : "电脑上还没装能对话的 AI 编程工具（Claude Code、Codex、Grok、Cursor 等），装好并登录其中一个就能对话。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电脑上还没装 Claude Code、Codex 或 Antigravity，装好并登录其中一个就能对话。"
+            "value" : "电脑上还没装能对话的 AI 编程工具（Claude Code、Codex、Grok、Cursor 等），装好并登录其中一个就能对话。"
           }
         }
       }
@@ -22646,6 +22690,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "跑"
+          }
+        }
+      }
+    },
+    "拒绝了" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denied"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拒绝了"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拒绝了"
           }
         }
       }
@@ -26170,6 +26236,380 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "語言"
+          }
+        }
+      }
+    },
+    "在外网连不上 %@。看看电脑是不是开着、能不能上网" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't reach %@ over the internet. Check that the computer is on and online"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在外网连不上 %@。看看电脑是不是开着、能不能上网"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在外网连不上 %@。看看电脑是不是开着、能不能上网"
+          }
+        }
+      }
+    },
+    "连接方式" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connection"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接方式"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接方式"
+          }
+        }
+      }
+    },
+    "经中转（不在同一个 Wi-Fi）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Via relay (not on the same Wi-Fi)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "经中转（不在同一个 Wi-Fi）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "经中转（不在同一个 Wi-Fi）"
+          }
+        }
+      }
+    },
+    "同一个 Wi-Fi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same Wi-Fi"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同一个 Wi-Fi"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同一个 Wi-Fi"
+          }
+        }
+      }
+    },
+    "想出门也能看数据、批准和对话：在电脑的 Tokling 面板里打开「出门在外也能连」，再回到这里" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To see data, approve and chat while you're away: turn on “Reach this computer away from home” in the Tokling panel on your computer, then come back here"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "想出门也能看数据、批准和对话：在电脑的 Tokling 面板里打开「出门在外也能连」，再回到这里"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "想出门也能看数据、批准和对话：在电脑的 Tokling 面板里打开「出门在外也能连」，再回到这里"
+          }
+        }
+      }
+    },
+    "出门在外" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Away from home"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出门在外"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出门在外"
+          }
+        }
+      }
+    },
+    "正在经中转连接" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected via relay"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在经中转连接"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在经中转连接"
+          }
+        }
+      }
+    },
+    "已打开：出门在外也能用" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On: works away from home"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已打开：出门在外也能用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已打开：出门在外也能用"
+          }
+        }
+      }
+    },
+    "还没打开：只能在同一个 Wi-Fi 里用" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off: same Wi-Fi only"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没打开：只能在同一个 Wi-Fi 里用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没打开：只能在同一个 Wi-Fi 里用"
+          }
+        }
+      }
+    },
+    "只能在同一个 Wi-Fi 里用" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same Wi-Fi only"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只能在同一个 Wi-Fi 里用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只能在同一个 Wi-Fi 里用"
+          }
+        }
+      }
+    },
+    "手机不在电脑的 Wi-Fi 里，现在经 Tokling 的中转连到电脑。批准和对话的内容端到端加密，中转看不到。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your phone isn't on the computer's Wi-Fi, so it's connected through Tokling's relay. Approvals and chats are end-to-end encrypted; the relay can't read them."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手机不在电脑的 Wi-Fi 里，现在经 Tokling 的中转连到电脑。批准和对话的内容端到端加密，中转看不到。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手机不在电脑的 Wi-Fi 里，现在经 Tokling 的中转连到电脑。批准和对话的内容端到端加密，中转看不到。"
+          }
+        }
+      }
+    },
+    "离开这个 Wi-Fi 后会自动经中转连到电脑，看数据、批准和对话都照常。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When you leave this Wi-Fi, Tokling connects through the relay automatically. Data, approvals and chats work as usual."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "离开这个 Wi-Fi 后会自动经中转连到电脑，看数据、批准和对话都照常。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "离开这个 Wi-Fi 后会自动经中转连到电脑，看数据、批准和对话都照常。"
+          }
+        }
+      }
+    },
+    "在电脑的 Tokling 面板「遥控」里打开「出门在外也能连这台电脑」，再连着同一个 Wi-Fi 打开一次这里。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On your computer, open the Tokling panel and turn on “Reach this computer away from home” under Remote Control. Then open this page once on the same Wi-Fi."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在电脑的 Tokling 面板「遥控」里打开「出门在外也能连这台电脑」，再连着同一个 Wi-Fi 打开一次这里。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在电脑的 Tokling 面板「遥控」里打开「出门在外也能连这台电脑」，再连着同一个 Wi-Fi 打开一次这里。"
+          }
+        }
+      }
+    },
+    "电脑上的 Tokling 小助手版本旧，更新后就能出门在外也连上电脑。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Tokling Helper on your computer is out of date. Update it to connect while you're away from home."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "电脑上的 Tokling 小助手版本旧，更新后就能出门在外也连上电脑。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "电脑上的 Tokling 小助手版本旧，更新后就能出门在外也连上电脑。"
+          }
+        }
+      }
+    },
+    "经中转" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "via relay"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "经中转"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "经中转"
+          }
+        }
+      }
+    },
+    "加载更早的对话" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Load Earlier Messages"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加载更早的对话"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加载更早的对话"
+          }
+        }
+      }
+    },
+    "之前的对话没拉到，点这里重试" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t load earlier messages. Tap to retry."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "之前的对话没拉到，点这里重试"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "之前的对话没拉到，点这里重试"
           }
         }
       }

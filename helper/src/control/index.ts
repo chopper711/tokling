@@ -1,6 +1,7 @@
 // 遥控核心：申请授权、信封鉴权、钩子决策、本机开关；事件流在 events.ts。
 // 守一条底线：任何异常（解析失败、超时、断线、内部报错）都只能得到"不表态"，绝不会变成同意。
 // 手机只能申请；装钩子只能走 /local/*。总开关关着时手机也能申请，电脑上点了允许才顺带打开（手机自己打不开）。
+import { buildToolList, type AcpCaps } from "./tool-list";
 import { randomUUID } from "node:crypto";
 import { realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
@@ -9,6 +10,7 @@ import { which, type Config, type PairedDevice } from "../config";
 import { askToControl } from "../confirm";
 import { CHOICE_TOOLS } from "../sessions/events";
 import type { ApprovalDecision, ApprovalOutcome, ControlErrorCode, ControlEvent, ControlScope, ControlStatus, SessionEvent, Tool } from "../types";
+import { TOOLS } from "../types";
 import { Approvals, type ApprovalChange } from "./approvals";
 import { Audit, type AuditLine } from "./audit";
 import { COMMAND, type BinInfo } from "./bins";
@@ -77,6 +79,8 @@ export interface ControlDeps {
   projects?: () => Project[];
   /** 本机的 claude / codex / agy 装没装、什么版本；不传只看装没装，不跑 --version */
   bins?: (tool: Tool) => BinInfo;
+  /** ACP 工具的能力（有没有历史会话）；不给时真实探测 */
+  capsOf?: (tool: Tool) => AcpCaps | null;
   /** 两家的模型清单（对话第三版） */
   models?: Models;
   /** 两家的历史会话（对话第三版） */
@@ -145,6 +149,7 @@ export class Control {
   private readonly offSession: () => void;
   private readonly projects: () => Project[];
   private readonly bins: (tool: Tool) => BinInfo;
+  private readonly capsOf: (tool: Tool) => AcpCaps | null;
   /** 手机发起的对话；没配就没有对话接口 */
   readonly chats?: Chats;
   private readonly chatRoutes?: ChatRoutes;
@@ -183,6 +188,8 @@ export class Control {
     this.approvals = new Approvals({ now: this.now, onChange: (c) => this.onApproval(c) });
     this.projects = deps.projects ?? (() => []);
     this.bins = deps.bins ?? ((tool) => ({ installed: !!which(COMMAND[tool]) }));
+    // 能力探测要起真进程：只有注入了（server.ts）才探测，测试里默认不探测
+    this.capsOf = deps.capsOf ?? (() => null);
     if (deps.chats) {
       this.chats = typeof deps.chats === "function" ? deps.chats({ approvals: this.approvals, emit: (e) => this.chatEvent(e) }) : deps.chats;
       this.chatRoutes = new ChatRoutes({
@@ -223,6 +230,7 @@ export class Control {
         hook: this.hook.state().installed,
         claude: tools.claude,
         tools,
+        toolList: buildToolList(tools, (t) => this.capsOf(t)),
       };
       return json(status);
     }
@@ -673,7 +681,7 @@ export class Control {
         return { installed: false };
       }
     };
-    return { claude: tool("claude"), codex: tool("codex"), antigravity: tool("antigravity") };
+    return Object.fromEntries(TOOLS.map((t) => [t, tool(t)]));
   }
 
   /** 给面板用的状态（本机看，项目带路径） */

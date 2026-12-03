@@ -60,6 +60,9 @@ enum WatchSessions {
     static func since(_ s: AISession) -> Date? { s.turnStart ?? s.updated }
 
     static func color(_ tool: String) -> Color {
+        if tool != "claude", tool != "codex", let hex = AgentToolCache.colorHex(tool) {
+            return Color(red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
+        }
         switch tool {
         case "claude": return Color(red: 1, green: 0.54, blue: 0.24)
         case "codex": return Color(red: 0.18, green: 0.9, blue: 0.79)
@@ -68,6 +71,7 @@ enum WatchSessions {
     }
 
     static func satelliteHex(_ tool: String) -> UInt32 {
+        if tool != "claude", tool != "codex", let hex = AgentToolCache.colorHex(tool) { return hex }
         switch tool {
         case "claude": return 0xFF8A3D
         case "codex": return 0x2EE6C9

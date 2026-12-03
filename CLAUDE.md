@@ -6,8 +6,9 @@ Tokling（2026-11-29 前叫 TokenPet，代码目录、包名、内部编号仍�
 
 ## 结构
 
-- `helper/`：电脑小助手（Bun + TypeScript，Mac/Windows 通用）。端口 47615，Bonjour `_tokenpet._tcp`，配置 `~/.tokenpet/config.json`，缓存 `~/.tokenpet/cache/`。会话追踪在 `helper/src/sessions/`。遥控（加密通道、待批准、钩子）在 `helper/src/control/`，设计见 `docs/superpowers/specs/2026-11-26-remote-control-design.md`。
-- `desktop/`：电脑端安装包。`mac/` 是菜单栏应用（SwiftUI，内嵌编译好的小助手，弹出窗口显示小助手的本机面板 `/ui`）；Windows 由小助手自己起托盘（`helper/src/tray-win.ps1`）。`desktop/build.sh` 打 dmg 和 zip。本机面板代码在 `helper/src/panel.ts`。
+- `helper/`：电脑小助手（Bun + TypeScript，Mac/Windows 通用）。端口 47615，Bonjour `_tokenpet._tcp`，配置 `~/.tokenpet/config.json`，缓存 `~/.tokenpet/cache/`。会话追踪在 `helper/src/sessions/`。遥控（加密通道、待批准、钩子）在 `helper/src/control/`，能遥控哪些 AI 工具（名字、颜色、命令、ACP 参数、各家的坑）统一写在登记表 `helper/src/control/registry.ts`，手机照小助手下发的名单显示，设计见 `docs/superpowers/specs/2026-11-26-remote-control-design.md`。
+- `relay/`：中转服务（Bun），手机出门在外经它连回电脑；小助手这一侧在 `helper/src/relay.ts`。服务器地址、SSH 登录方式、域名只放在仓库根目录的 `relay.local.json`（不进代码仓库，格式见 `relay.local.example.json`）：`desktop/build.sh` 打包时把地址编进小助手，源码直接跑时小助手自己读它，`relay/deploy/deploy.sh` 按它部署。设计见 `docs/superpowers/specs/2026-12-01-relay-design.md`。
+- `desktop/`：电脑端安装包。`mac/` 是菜单栏应用（SwiftUI，内嵌编译好的小助手，弹出窗口显示小助手的本机面板 `/ui`）；Windows 由小助手自己起托盘（`helper/src/tray-win.ps1`），左键在托盘上方弹出无边框面板（Edge WebView2，.NET 封装的 3 个 DLL 在 `helper/vendor/webview2/`，编进 exe、启动时解到数据目录；没有 WebView2 运行库时退回 Edge 应用窗口）。`desktop/build.sh` 打 dmg 和 zip。本机面板代码在 `helper/src/panel.ts`。
 - `android/`：安卓版（Kotlin + Jetpack Compose，minSdk 26），从 iOS 端移植，功能和文案以 iOS 为准。多模块：`core`（模型、主题、偏好，字段和 `helper/src/types.ts` 对应）、`data`（发现电脑、配对、拉数、会话事件）、`pet`（宠物大脑和渲染）、`notify`（成长、提醒）、`uikit`（表单组件、付费页、Google Play 内购）、`feature-main`（挂机屏和面板）、`feature-settings`（设置、配对、会话页）、`app`（接线）。没有手表端和桌面小组件。
 - `ios/`：SwiftUI（iOS 17+），XcodeGen 生成工程（`project.yml`）。目标：TokenPet、TokenPetWatch、TokenPetWatchWidget、TokenPetWidgets。App Group 要写在 `entitlements.properties` 里，只给路径会生成空文件。遥控代码在 `TokenPet/Services/Control*.swift` 和 `TokenPet/App/{Control,Approval,Chat}Views.swift`。
 
@@ -17,7 +18,9 @@ Tokling（2026-11-29 前叫 TokenPet，代码目录、包名、内部编号仍�
 cd helper && bun test                      # 小助手测试
 cd helper && bun run src/cli.ts serve      # 跑小助手
 cd helper && bun run scripts/fake-phone.ts [--port 47699] [--auto allow|deny] [--code 配对码]   # 模拟手机：配对、申请遥控、在终端里批准
-cd helper && bun run scripts/fake-phone.ts chat [--tool claude|codex] [--project 名字片段] [--mode ask|edits] [--resume] [--auto allow|deny] [--code 配对码]   # 模拟手机发起对话：一行一条消息，/stop 停这一轮，/quit 退出；--resume 接着聊已有会话
+cd helper && bun run scripts/fake-phone.ts chat [--tool claude|codex|antigravity|grok|cursor] [--project 名字片段] [--mode ask|edits] [--resume] [--auto allow|deny] [--code 配对码] [--relay]   # 模拟手机发起对话：一行一条消息，/stop 停这一轮，/quit 退出；--resume 接着聊已有会话；--relay 经中转连
+cd relay && bun test                       # 中转测试
+relay/deploy/deploy.sh                     # 部署中转到服务器
 cd ios && xcodegen                         # 改了 project.yml 后重新生成工程
 desktop/build.sh [mac|win]                 # 打电脑端安装包 → desktop/dist/（版本号只改 helper/package.json）
 

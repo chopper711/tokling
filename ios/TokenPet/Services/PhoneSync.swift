@@ -67,8 +67,22 @@ final class PhoneSync: NSObject {
 
     func push(_ snap: Snapshot, themeId: String, style: String) {
         guard let data = try? JSONEncoder().encode(snap) else { return }
-        send(["snapshot": data, "theme": themeId, "style": style,
-              "showUsed": DisplayPrefs.showUsed, "resetClock": DisplayPrefs.resetClock]) // 显示偏好手表也跟着
+        send(["snapshot": data, "theme": themeId, "style": style, "lang": AppLang.resolved,
+              "showUsed": DisplayPrefs.showUsed, "resetClock": DisplayPrefs.resetClock]) // 显示偏好、语言手表也跟着
+    }
+
+    /// 电脑下发的工具名单（名字、颜色）：手表列表和卫星点按它上色。老小助手发空名单，手表用写死的
+    static func toolsPayload() -> [String: Any] {
+        let data = (try? JSONEncoder().encode(AgentToolCache.load())) ?? Data("[]".utf8)
+        return ["agentTools": data]
+    }
+
+    func pushTools() {
+        let part = Self.toolsPayload()
+        lock.lock()
+        let same = context["agentTools"] as? Data == part["agentTools"] as? Data
+        lock.unlock()
+        if !same { send(part) }
     }
 
     /// 手机配没配对电脑、电脑上的小助手是不是太旧：手表据此提示该去手机上做什么

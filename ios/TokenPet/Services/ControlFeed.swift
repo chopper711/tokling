@@ -400,6 +400,18 @@ final class ControlFeed: ObservableObject {
                 MainActor.assumeIsolated { self?.stateChanged(s) }
             }
             .store(in: &cancellables)
+        // 局域网和中转之间切换：事件流按新地址重连
+        client.helperClient.$viaRelay
+            .dropFirst()
+            .removeDuplicates()
+            .sink { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self, self.task != nil else { return }
+                    self.stop()
+                    self.reconcile()
+                }
+            }
+            .store(in: &cancellables)
     }
 
     func start() {
@@ -1188,7 +1200,7 @@ final class ControlFeed: ObservableObject {
 /// 没连电脑时遥控的假数据：一个 Claude Code 对话（修登录按钮），一条"要运行命令"的待批准由会话剧本按时喂进来
 enum ControlDemo {
     static let chatKey = "claude:demo-chat"
-    static let reply = String(localized: "这是演示。连上电脑后，这里是 Claude Code 或 Codex 的真实回复。", bundle: AppLang.bundle)
+    static var reply: String { String(localized: "这是演示。连上电脑后，这里是 Claude Code 或 Codex 的真实回复。", bundle: AppLang.bundle) }
 
     static func data(now: Date = Date()) -> (approvals: [Approval], chats: [ManagedChat], items: [String: [ChatItem]]) {
         let iso = ISO8601DateFormatter()
@@ -1302,7 +1314,7 @@ enum ControlDemo {
        Duration  1.84s
     """
 
-    static let firstSummary = String(localized: """
+    static var firstSummary: String { String(localized: """
     改好了，测试 12 个全过。
 
     **原因**：按钮在 `<form>` 外面，点了不会提交。
@@ -1312,13 +1324,13 @@ enum ControlDemo {
     - 提交时先把按钮禁用，免得连点发两次请求
 
     要不要再补一条点击登录的测试？
-    """, bundle: AppLang.bundle)
+    """, bundle: AppLang.bundle) }
 
     // MARK: 剧本里新的一轮
 
-    static let liveAsk = String(localized: "好，补一条点击登录的测试，然后把全部测试跑一遍。", bundle: AppLang.bundle)
+    static var liveAsk: String { String(localized: "好，补一条点击登录的测试，然后把全部测试跑一遍。", bundle: AppLang.bundle) }
 
-    static let livePlan = String(localized: "好的。我在 `LoginForm.test.tsx` 里加一条：连点两次「登录」只发**一次**请求。加完跑一遍全部测试。", bundle: AppLang.bundle)
+    static var livePlan: String { String(localized: "好的。我在 `LoginForm.test.tsx` 里加一条：连点两次「登录」只发**一次**请求。加完跑一遍全部测试。", bundle: AppLang.bundle) }
 
     static var liveDiff: String { demoCode("""
     --- a/src/components/LoginForm.test.tsx
@@ -1356,7 +1368,7 @@ enum ControlDemo {
         "   Duration  3.12s (transform 410ms, setup 0ms, collect 1.9s, tests 1.2s)",
     ]
 
-    static let liveSummary = String(localized: """
+    static var liveSummary: String { String(localized: """
     ### 跑完了，51 个测试全过
 
     新加的测试在 `LoginForm.test.tsx` 第 41 行：
@@ -1369,7 +1381,7 @@ enum ControlDemo {
     ```bash
     npm test -- LoginForm
     ```
-    """, bundle: AppLang.bundle)
+    """, bundle: AppLang.bundle) }
 
     /// 会话剧本"等批准"那一段的待批准（对话剧本里也用这个，项目换成 my-app）
     static func approval(id: String, sessionKey: String, project: String = "tokling", now: Date = Date()) -> Approval {

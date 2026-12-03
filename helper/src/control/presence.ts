@@ -22,11 +22,11 @@ const WIN_SCRIPT =
 function read(): number {
   try {
     if (process.platform === "darwin") {
-      const r = spawnSync("ioreg", ["-c", "IOHIDSystem"], { encoding: "utf8", timeout: 3000, maxBuffer: 16 * 1024 * 1024 });
+      const r = spawnSync("ioreg", ["-c", "IOHIDSystem"], { encoding: "utf8", timeout: 3000, maxBuffer: 16 * 1024 * 1024, windowsHide: true });
       return parseIoreg(r.stdout ?? "") ?? 0;
     }
     if (process.platform === "win32") {
-      const r = spawnSync("powershell", ["-NoProfile", "-Command", WIN_SCRIPT], { encoding: "utf8", timeout: 5000 });
+      const r = spawnSync("powershell", ["-NoProfile", "-Command", WIN_SCRIPT], { encoding: "utf8", timeout: 5000, windowsHide: true });
       const n = Number((r.stdout ?? "").trim());
       return Number.isFinite(n) && n >= 0 ? n : 0;
     }
