@@ -1,12 +1,70 @@
-# Tokling
+<p align="center">
+  <img src="docs/images/banner.png" alt="Tokling — the desk pet that watches your AI" width="100%">
+</p>
 
-English | [简体中文](README.zh-CN.md)
+<h1 align="center">Tokling</h1>
 
-**A desk pet for your AI coding subscriptions.** Put a spare phone on your desk in landscape: a pair of glowing eyes on one side, your Claude Code / Codex / Antigravity quota on the other, plus how much your subscriptions saved you at API prices. When the AI on your computer finishes or needs approval, your phone and Apple Watch tap you — and you can approve, or start a chat with Claude Code, Codex or Antigravity, right from the phone.
+<p align="center">
+  <b>Turn a spare phone into a desk pet that watches your AI coding agents.</b><br>
+  Claude Code · Codex · Antigravity · Grok · Cursor — quota, savings, alerts and remote approval on your iPhone, Apple Watch or Android.
+</p>
 
-- Website & downloads: https://chopper711.github.io/tokling/
-- Installers are also on [GitHub Releases](https://github.com/chopper711/tokling/releases)
-- License: MIT. Tokling is an independent tool, not affiliated with Anthropic, OpenAI, Google, DeepSeek or Moonshot.
+<p align="center">
+  <a href="https://apps.apple.com/app/id6840631719"><img src="https://img.shields.io/badge/App_Store-iPhone_%2B_Watch-0D96F6?logo=apple&logoColor=white" alt="App Store"></a>
+  <a href="https://github.com/chopper711/tokling/releases/latest"><img src="https://img.shields.io/github/v/release/chopper711/tokling?label=Desktop%20%26%20Android&color=2ee6f5" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/platforms-iOS%20%7C%20watchOS%20%7C%20Android%20%7C%20macOS%20%7C%20Windows-555" alt="Platforms">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT"></a>
+</p>
+
+<p align="center">
+  <a href="https://chopper711.github.io/tokling/">Website</a> ·
+  <a href="https://apps.apple.com/app/id6840631719">App Store</a> ·
+  <a href="https://github.com/chopper711/tokling/releases/latest">Downloads</a> ·
+  English | <a href="README.zh-CN.md">简体中文</a>
+</p>
+
+---
+
+You start Claude Code on a big task, go make coffee, and come back to find it has been waiting for your approval for 20 minutes. Or you hit the 5-hour limit right in the middle of something.
+
+**Tokling** puts a spare phone on your desk, in landscape and always on: a pair of glowing eyes on the left, your AI subscription quota on the right. When the agent on your computer finishes, gets stuck or needs approval, the pet reacts and your phone and Apple Watch tap you. Approve it from the phone, or start a new chat, without walking back to the keyboard.
+
+<p align="center">
+  <img src="docs/images/pet-poke.gif" alt="Poking the pet" width="49%">
+  <img src="docs/images/pet-styles.gif" alt="Eye styles" width="49%">
+</p>
+
+## Highlights
+
+- 👀 **A pet that reacts to your agents** — 27 expressions. It thinks while the AI thinks, sweats when your quota runs low, and falls asleep when nothing is going on.
+- 📊 **Every quota at a glance** — 5-hour and weekly limits for Claude Code, Codex, Antigravity, Grok and Cursor, reset countdowns, and a warning when you're burning too fast. DeepSeek and Kimi balances too.
+- 💸 **Is the subscription worth it?** — your token usage priced at public API rates, compared with what you actually pay. Make a share card to show it off.
+- 🔔 **Alerts on phone, watch and Dynamic Island** — done, stuck or waiting for approval.
+- ✅ **Approve and chat from your phone** — allow or deny tool calls, start a new chat or pick up a session from your computer. End-to-end encrypted.
+- 🌍 **Works away from your desk** — since 1.1, a relay lets the phone reach your computer over mobile data.
+- 🔓 **Free and open source** — no account, no ads, no analytics. MIT licensed.
+
+<p align="center">
+  <img src="docs/images/en-1-home-landscape.png" alt="Home screen: pet and quota panel" width="100%">
+</p>
+<p align="center">
+  <img src="docs/images/en-5-chat-approval.png" alt="Approve from phone" width="28%">
+  <img src="docs/images/en-3-share.png" alt="Savings share card" width="28%">
+  <img src="docs/images/en-7-watch-pet.png" alt="Apple Watch" width="34%">
+</p>
+
+## Get it
+
+| Device | Where |
+|---|---|
+| iPhone + Apple Watch | [App Store](https://apps.apple.com/app/id6840631719) (iOS 17+, free; not available in mainland China) |
+| Android | [APK on Releases](https://github.com/chopper711/tokling/releases/latest) (Android 8.0+) |
+| Mac helper | `Tokling-Helper-<version>.dmg` on [Releases](https://github.com/chopper711/tokling/releases/latest) — menu bar app, Apple silicon & Intel |
+| Windows helper | `Tokling-Windows-<version>.zip` on [Releases](https://github.com/chopper711/tokling/releases/latest) — tray app, Windows 10/11 x64 |
+
+Install the helper on the computer where your AI tools run, open the app on your phone, tap your computer under Settings → Connect a computer, then click Allow on the computer. Without a computer the app runs a demo so you can look around first.
+
+Tokling is an independent tool, not affiliated with Anthropic, OpenAI, Google, xAI, Anysphere, DeepSeek or Moonshot.
 
 ## Repository layout
 
@@ -103,12 +161,12 @@ cd android
 ./gradlew :app:assembleDebug     # → app/build/outputs/apk/debug/
 ```
 
-## Features
+## Features in detail
 
 - **Quota panel**: a ring per provider, reset countdowns and 30-day usage. The white tick on each ring marks where an even pace would be; if you're on track to run out before the reset, it tells you what time.
 - **Savings**: tokens used, priced at public API rates, compared with what you pay for subscriptions. An estimate, not a bill.
 - **Session alerts**: the helper tracks every AI session on your computer. Done, stuck or waiting for approval — your phone, watch and Dynamic Island light up together.
-- **Remote control**: approve or deny tool calls from the phone, start new chats or continue existing ones. End-to-end encrypted, local network only.
+- **Remote control**: approve or deny tool calls from the phone, start new chats or continue existing ones. End-to-end encrypted, on your local network or through the relay when you're away.
 - **The pet**: 27 expressions, 4 looks, 5 themes, and a haptic for every kind of touch. Leave it alone and it finds things to do, then dozes off.
 - **Apple Watch, widgets and Dynamic Island**: keep your quota in sight without opening the app.
 - **Share cards**: show off your savings, 30 days of tokens eaten, or your pet's level and achievements.
@@ -134,4 +192,10 @@ cd android
 
 ## Privacy
 
-Data only travels over your local network between your own computer and phone. Nothing goes through our servers, and there's no account to sign up for.
+No account, no analytics, no ads. Your computer and phone talk directly on the local network. When they're on different networks, traffic goes through our relay (on by default since 1.1; turn off "Reach this computer away from home" in the helper's panel to stay local-only):
+
+- Approvals and chats are end-to-end encrypted; the relay can't read or change them.
+- Quota numbers and session status are protected by HTTPS on both legs but pass through the relay unencrypted while being forwarded.
+- The relay stores no content, and its logs hold no IP addresses — only a shortened computer ID and connect/disconnect times.
+
+Full policy: https://chopper711.github.io/tokling/privacy.html
