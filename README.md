@@ -6,7 +6,8 @@
 
 <p align="center">
   <b>Turn a spare phone into a desk pet that watches your AI coding agents.</b><br>
-  Claude Code · Codex · Antigravity · Grok · Cursor — quota, savings, alerts and remote approval on your iPhone, Apple Watch or Android.
+  One chat box on your phone for Claude Code · Codex · Antigravity · Grok · Cursor — pick Claude, GPT, Gemini, Grok and more;<br>
+  plus quota, savings, alerts and one-tap approval on your iPhone, Apple Watch or Android.
 </p>
 
 <p align="center">
@@ -27,7 +28,13 @@
 
 You start Claude Code on a big task, go make coffee, and come back to find it has been waiting for your approval for 20 minutes. Or you hit the 5-hour limit right in the middle of something.
 
-**Tokling** puts a spare phone on your desk, in landscape and always on: a pair of glowing eyes on the left, your AI subscription quota on the right. When the agent on your computer finishes, gets stuck or needs approval, the pet reacts and your phone and Apple Watch tap you. Approve it from the phone, or start a new chat, without walking back to the keyboard.
+**Tokling** puts a spare phone on your desk, in landscape and always on: a pair of glowing eyes on the left, your AI subscription quota on the right. When the agent on your computer finishes, gets stuck or needs approval, the pet reacts and your phone and Apple Watch tap you. Approve it from the phone without walking back to the keyboard.
+
+Better still, **your phone becomes one chat box for all your coding agents**: pick a project, pick Claude Code, Codex, Antigravity, Grok or Cursor, choose a model and reasoning effort, and say what you want. The agent goes to work in that project on your computer, on the subscriptions you already pay for. No API keys.
+
+<p align="center">
+  <img src="docs/images/article/agents-en.png" alt="One chat box, five AI agents" width="100%">
+</p>
 
 <p align="center">
   <img src="docs/images/pet-poke.gif" alt="Poking the pet" width="49%">
@@ -40,7 +47,8 @@ You start Claude Code on a big task, go make coffee, and come back to find it ha
 - 📊 **Every quota at a glance** — 5-hour and weekly limits for Claude Code, Codex, Antigravity, Grok and Cursor, reset countdowns, and a warning when you're burning too fast. DeepSeek and Kimi balances too.
 - 💸 **Is the subscription worth it?** — your token usage priced at public API rates, compared with what you actually pay. Make a share card to show it off.
 - 🔔 **Alerts on phone, watch and Dynamic Island** — done, stuck or waiting for approval.
-- ✅ **Approve and chat from your phone** — allow or deny tool calls, start a new chat or pick up a session from your computer. End-to-end encrypted.
+- 💬 **Chat with five agents from one place** — talk to Claude Code, Codex, Antigravity, Grok and Cursor right from your phone. The model list comes live from the tools on your computer, so whatever your plan includes is there: Claude Opus / Sonnet, GPT, Gemini, Grok, Cursor Composer and more, with adjustable reasoning effort. Tap a recent session from your computer to keep going.
+- ✅ **One-tap approval** — when the agent wants to run a command or edit a file, a card pops up: allow, deny, or allow for the rest of the chat. End-to-end encrypted.
 - 🌍 **Works away from your desk** — since 1.1, a relay lets the phone reach your computer over mobile data.
 - 🔓 **Free and open source** — no account, no ads, no analytics. MIT licensed.
 
@@ -48,8 +56,8 @@ You start Claude Code on a big task, go make coffee, and come back to find it ha
   <img src="docs/images/en-1-home-landscape.png" alt="Home screen: pet and quota panel" width="100%">
 </p>
 <p align="center">
+  <img src="docs/images/en-4-newchat.png" alt="Start a chat: pick an agent and a model" width="28%">
   <img src="docs/images/en-5-chat-approval.png" alt="Approve from phone" width="28%">
-  <img src="docs/images/en-3-share.png" alt="Savings share card" width="28%">
   <img src="docs/images/en-7-watch-pet.png" alt="Apple Watch" width="34%">
 </p>
 
@@ -166,7 +174,8 @@ cd android
 - **Quota panel**: a ring per provider, reset countdowns and 30-day usage. The white tick on each ring marks where an even pace would be; if you're on track to run out before the reset, it tells you what time.
 - **Savings**: tokens used, priced at public API rates, compared with what you pay for subscriptions. An estimate, not a bill.
 - **Session alerts**: the helper tracks every AI session on your computer. Done, stuck or waiting for approval — your phone, watch and Dynamic Island light up together.
-- **Remote control**: approve or deny tool calls from the phone, start new chats or continue existing ones. End-to-end encrypted, on your local network or through the relay when you're away.
+- **Multi-model chat**: start a chat from the phone with Claude Code, Codex, Antigravity, Grok or Cursor, then pick the model and reasoning effort (read live from the tools on your computer), or continue a session already open on your computer.
+- **Remote approval**: approve or deny tool calls from the phone. End-to-end encrypted, on your local network or through the relay when you're away.
 - **The pet**: 27 expressions, 4 looks, 5 themes, and a haptic for every kind of touch. Leave it alone and it finds things to do, then dozes off.
 - **Apple Watch, widgets and Dynamic Island**: keep your quota in sight without opening the app.
 - **Share cards**: show off your savings, 30 days of tokens eaten, or your pet's level and achievements.

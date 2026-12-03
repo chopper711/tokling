@@ -6,7 +6,8 @@
 
 <p align="center">
   <b>把闲置手机变成一只盯着 AI 编程助手的桌宠。</b><br>
-  Claude Code · Codex · Antigravity · Grok · Cursor：额度、省钱、完成提醒、手机遥控批准，iPhone、Apple Watch、安卓都能用。
+  一个对话入口，直接在手机上和 Claude Code · Codex · Antigravity · Grok · Cursor 聊天，Claude、GPT、Gemini、Grok 等模型随便选；<br>
+  额度、省钱、完成提醒、一键批准，iPhone、Apple Watch、安卓都能用。
 </p>
 
 <p align="center">
@@ -27,7 +28,13 @@
 
 让 Claude Code 跑一个大任务，起身去倒杯水，回来发现它已经等你批准等了 20 分钟；或者正干到一半，5 小时额度用完了。
 
-**Tokling** 让一部闲置手机横放在桌上常亮：左边是一对会发光的眼睛，右边是 AI 订阅的额度面板。电脑上的 AI 干完活、卡住或者等你批准时，宠物会有反应，手机和 Apple Watch 一起提醒。不用走回键盘，在手机上就能批准，也能直接开新对话。
+**Tokling** 让一部闲置手机横放在桌上常亮：左边是一对会发光的眼睛，右边是 AI 订阅的额度面板。电脑上的 AI 干完活、卡住或者等你批准时，宠物会有反应，手机和 Apple Watch 一起提醒。不用走回键盘，在手机上就能批准。
+
+更方便的是，**手机上就是一个多模型对话入口**：选个项目，再选 Claude Code、Codex、Antigravity、Grok 或 Cursor，挑模型和思考强度，直接说要干什么，AI 就在你电脑上的项目里动手。用的是你已经买的订阅，不用另配 API Key。
+
+<p align="center">
+  <img src="docs/images/article/agents-zh.png" alt="一个入口，对话五家 AI" width="100%">
+</p>
 
 <p align="center">
   <img src="docs/images/pet-poke.gif" alt="戳一戳宠物" width="49%">
@@ -40,7 +47,8 @@
 - 📊 **额度一眼看清**：Claude Code、Codex、Antigravity、Grok、Cursor 的 5 小时和每周额度、重置倒计时，用得太快会提前提醒；DeepSeek、Kimi 余额也能看。
 - 💸 **订阅到底值不值**：按公开 API 标价折算用掉的 token，和你实际付的订阅费对比，还能生成卡片分享。
 - 🔔 **手机、手表、灵动岛一起提醒**：干完了、卡住了、等批准都会通知。
-- ✅ **手机上批准、对话**：批准或拒绝工具调用，开新对话，或者接着聊电脑上的会话。端到端加密。
+- 💬 **一个入口，对话五家 AI**：在手机上和 Claude Code、Codex、Antigravity、Grok、Cursor 直接对话。模型列表实时从电脑上的工具读出来，你的订阅里有什么就能选什么：Claude Opus / Sonnet、GPT、Gemini、Grok、Cursor Composer……思考强度也能调。电脑上最近的会话点一下就能接着聊。
+- ✅ **一键批准**：AI 要跑命令、改文件时手机弹卡片，同意、拒绝或这次对话都同意。端到端加密。
 - 🌍 **出门也能连**：1.1 起通过中转，用手机流量也能连回电脑。
 - 🔓 **免费、开源**：不用注册，没有广告和统计，MIT 协议。
 
@@ -48,8 +56,8 @@
   <img src="docs/images/zh-1-home-landscape.png" alt="主屏：宠物和额度面板" width="100%">
 </p>
 <p align="center">
+  <img src="docs/images/zh-4-newchat.png" alt="新对话：选 AI、选模型" width="28%">
   <img src="docs/images/zh-5-chat-approval.png" alt="在手机上批准" width="28%">
-  <img src="docs/images/en-3-share.png" alt="省钱分享卡片" width="28%">
   <img src="docs/images/en-7-watch-pet.png" alt="Apple Watch" width="34%">
 </p>
 
@@ -166,7 +174,8 @@ cd android
 - **额度面板**：各家额度环、重置倒计时、近 30 天用量。环上的白色刻度是“均匀用完”应该到的位置，照现在的速度撑不到重置时会提示几点用完。
 - **省钱**：按公开 API 价折算用掉的 token，和订阅费对比，算出回本倍数。只是估算，不是账单。
 - **会话提醒**：小助手追踪电脑上每个 AI 会话，干完了、卡住了、等批准时，手机、手表、灵动岛一起提醒。
-- **遥控**：在手机上批准或拒绝工具调用，也能开新对话、接着聊已有会话。通道端到端加密，在家走局域网，出门走中转。
+- **多模型对话**：在手机上开新对话，选 Claude Code、Codex、Antigravity、Grok 或 Cursor，再选模型和思考强度（列表实时从电脑上的工具读取），也能接着聊电脑上已有的会话。
+- **遥控批准**：在手机上批准或拒绝工具调用。通道端到端加密，在家走局域网，出门走中转。
 - **宠物**：27 种表情、4 种造型、5 套主题，每种触摸都有对应的震动。放着不管它会自己找事做，再久点就睡着。
 - **Apple Watch、小组件、灵动岛**：不用打开应用也能看额度。
 - **分享卡**：晒省下的钱、近 30 天吃掉的 token、宠物等级和成就。
