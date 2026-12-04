@@ -375,27 +375,26 @@ h1{font-size:15px;font-weight:700;letter-spacing:.1px;line-height:1.25}
 .plan{font-size:10.5px;font-weight:700;color:#fff;background:linear-gradient(90deg,#f08b50,#8a7ceb);border-radius:6px;padding:2px 7px;white-space:nowrap}
 .bal{margin-left:auto;font:800 24px/1 -apple-system,system-ui,sans-serif;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
 .bal small{font-size:12px;font-weight:600;color:var(--dim);margin-right:6px;letter-spacing:0}
-.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.tile{position:relative;height:132px;border-radius:16px;background:var(--tile);overflow:hidden}
-.tile:last-child:nth-child(odd){grid-column:1/-1}
-.ct{position:absolute;left:0;right:0;top:0;height:132px;padding:11px 12px;display:flex;flex-direction:column}
-.lb{font-size:12px;font-weight:650;color:var(--dim);display:flex;align-items:center;gap:6px;min-width:0}
-.lb span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lb i{width:8px;height:8px;border-radius:2.5px;background:var(--c);flex:none}
-.big{font:800 44px/1 -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-2px;margin-top:9px;font-variant-numeric:tabular-nums}
-.big small{font-size:18px;font-weight:700;letter-spacing:0;margin-left:3px;color:var(--dim)}
-.rs{margin-top:auto;font-size:11.5px;color:var(--dim);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rs b{display:block;font-size:13.5px;color:var(--text);font-weight:700}
-.fill{position:absolute;left:0;right:0;bottom:0;overflow:hidden;background:linear-gradient(var(--c),var(--c2));
--webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 10' preserveAspectRatio='none'%3E%3Cpath d='M0 5Q30 0 60 5T120 5V10H0Z'/%3E%3C/svg%3E") 0 0/120px 10px repeat-x,linear-gradient(#000,#000) 0 9px/100% 100% no-repeat;
-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 10' preserveAspectRatio='none'%3E%3Cpath d='M0 5Q30 0 60 5T120 5V10H0Z'/%3E%3C/svg%3E") 0 0/120px 10px repeat-x,linear-gradient(#000,#000) 0 9px/100% 100% no-repeat;
-animation:tide 7s linear infinite}
-@keyframes tide{to{-webkit-mask-position:120px 0,0 9px;mask-position:120px 0,0 9px}}
-.fill .ct{top:auto;bottom:0}
-.fill .lb,.fill .rs,.fill .big small{color:rgba(255,255,255,.86)}
-.fill .big,.fill .rs b{color:#fff}
-.fill .lb i{background:#fff}
-@media (prefers-reduced-motion:reduce){.fill{animation:none}}
+.qs{display:grid;grid-template-columns:minmax(0,max-content) minmax(80px,1fr) auto;column-gap:12px;row-gap:6px;align-items:center}
+.qs .ph{grid-column:1/-1;margin:6px 0 1px}
+.qs .ph:first-child{margin-top:0}
+.qs .ph .name{font-size:13.5px}
+.qs .bal{font-size:17px}
+.qs .err{grid-column:1/-1}
+.ql{font-size:12px;font-weight:600;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:116px}
+.bar{position:relative;height:16px;border-radius:8px;background:var(--tile);overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:8px 0 0 8px;background:linear-gradient(90deg,var(--c2),var(--c));
+-webkit-mask:linear-gradient(#000,#000) 0 0/calc(100% - 5px) 100% no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 16' preserveAspectRatio='none'%3E%3Cpath d='M0 0H3Q6 4 3 8T3 16H0Z'/%3E%3C/svg%3E") 100% 0/6px 16px repeat-y;
+mask:linear-gradient(#000,#000) 0 0/calc(100% - 5px) 100% no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 16' preserveAspectRatio='none'%3E%3Cpath d='M0 0H3Q6 4 3 8T3 16H0Z'/%3E%3C/svg%3E") 100% 0/6px 16px repeat-y;
+animation:tide 3.5s linear infinite}
+.bar i.full{border-radius:8px;-webkit-mask:none;mask:none;animation:none}
+@keyframes tide{to{-webkit-mask-position:0 0,100% 16px;mask-position:0 0,100% 16px}}
+.qv{text-align:right;min-width:62px}
+.qp{display:block;font:800 15px/1.05 -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+.qp small{font-size:10.5px;font-weight:700;color:var(--dim);margin-left:1px}
+.qp.low{color:var(--red)}
+.qr{display:block;font-size:10.5px;color:var(--faint);white-space:nowrap;font-variant-numeric:tabular-nums;margin-top:2px}
+@media (prefers-reduced-motion:reduce){.bar i{animation:none}}
 .err{color:var(--warn);font-size:12px}
 /* 一排大数字 */
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
@@ -627,25 +626,30 @@ const logText = (l) => { const a = ACTION[l.action] || [l.action, "local"]; retu
 
 // ---- 各块
 const R = {};
-// 一块额度：剩多少，液面就有多高。文字画两层，水下那层是白字，被液面裁出来，看着像字浸在水里
-const tile = (w, i) => {
-  const c = w.left <= 15 ? "red" : i % 2 ? "violet" : "orange";
-  const ct = '<div class="ct"><div class="lb"><i></i><span>' + esc(w.label) + '</span></div><div class="big">' + w.left + '<small>%</small></div>' + (w.resetsAt ? '<div class="rs"><b>' + left(w.resetsAt) + '</b>' + T("后重置 · ", "until reset · ") + resetAt(w.resetsAt) + '</div>' : '') + '</div>';
-  const hgt = w.left > 0 ? 'calc(' + w.left + '% + 5px)' : '0';
-  return '<div class="tile" style="--c:var(--' + c + ');--c2:var(--' + c + '2)">' + ct + '<div class="fill" style="height:' + hgt + '">' + ct + '</div></div>';
+// 一行额度：剩多少，横条里的液面就到哪，右边缘是一道慢慢流动的波浪；剩得少（≤15%）变红
+const quotaRow = (w, i) => {
+  // 5 小时窗口用橙色，每周用紫色；认不出来的按顺序交替
+  const weekly = /周|天|week|day/i.test(w.label) || (!/小时|hour/i.test(w.label) && i % 2 === 1);
+  const c = w.left <= 15 ? "red" : weekly ? "violet" : "orange";
+  const full = w.left >= 100;
+  const tip = w.resetsAt ? left(w.resetsAt) + T("后重置 · ", " until reset · ") + resetAt(w.resetsAt) : "";
+  return '<span class="ql" title="' + esc(w.label) + '">' + esc(w.label) + '</span>'
+    + '<div class="bar" style="--c:var(--' + c + ');--c2:var(--' + c + '2)"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + (w.left > 0 ? '<i class="' + (full ? "full" : "") + '" style="width:' + w.left + '%"></i>' : '') + '</div>'
+    + '<div class="qv"' + (tip ? ' title="' + esc(tip) + '"' : '') + '><span class="qp' + (w.left <= 15 ? " low" : "") + '">' + w.left + '<small>%</small></span>'
+    + (w.resetsAt ? '<span class="qr">' + left(w.resetsAt) + T("后", "") + '</span>' : '') + '</div>';
 };
+// 各家额度放进一张卡，每个时间窗一行，一屏就能看完
 R.quota = () => {
   if (!S.providers.length) return '<div class="card">' + head(T("额度", "Quota")) + '<div class="empty">' + T('还没读到额度。登录过 Claude Code 或 Codex 的电脑，刷新一下就有。', 'No quota yet. If Claude Code or Codex is signed in on this computer, refresh to see it.') + '</div></div>';
-  let h = "";
+  let h = '<div class="card"><div class="qs">';
   for (const p of S.providers) {
-    h += '<div class="card"><div class="ph"><span class="name ell">' + esc(p.name) + '</span>' + (p.plan ? '<span class="plan">' + esc(p.plan) + '</span>' : '');
+    h += '<div class="ph"><span class="name ell">' + esc(p.name) + '</span>' + (p.plan ? '<span class="plan">' + esc(p.plan) + '</span>' : '');
     if (p.balance) h += '<span class="bal"><small>' + T("余额", "Balance") + '</small>' + (p.balance.currency === "CNY" ? "¥" : "$") + p.balance.amount.toFixed(2) + '</span>';
     h += '</div>';
-    if (p.windows.length) h += '<div class="tiles">' + p.windows.map(tile).join("") + '</div>';
-    if (p.note) h += '<div class="err" style="margin-top:8px">' + esc(p.note) + '</div>';
-    h += '</div>';
+    h += p.windows.map(quotaRow).join("");
+    if (p.note) h += '<div class="err">' + esc(p.note) + '</div>';
   }
-  return h;
+  return h + '</div></div>';
 };
 // 分钟数写成大数字：不到一小时写分钟，再多写小时
 const workTime = (sec) => { const m = Math.round(sec / 60); return m < 60 ? m + '<small>' + T("分", "m") + '</small>' : (m / 60).toFixed(1) + '<small>' + T("小时", "h") + '</small>'; };
