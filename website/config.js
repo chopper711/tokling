@@ -7,8 +7,8 @@ window.TOKENPET_CONFIG = {
   downloads: {
     ios: "https://apps.apple.com/app/id6840631719",  // App Store 链接（不带地区，苹果按访问者所在区跳转）
     android: "https://github.com/chopper711/tokling/releases/download/v1.1.0/Tokling-Android-1.1.0.apk",  // 签名安装包直接下载；以后上 Google Play 换成商店链接
-    mac: "https://github.com/chopper711/tokling/releases/download/v1.1.0/Tokling-Helper-1.1.0.dmg",
-    windows: "https://github.com/chopper711/tokling/releases/download/v1.1.0/Tokling-Windows-1.1.0.zip",
+    mac: "https://github.com/chopper711/tokling/releases/download/v1.1.1/Tokling-Helper-1.1.1.dmg",
+    windows: "https://github.com/chopper711/tokling/releases/download/v1.1.1/Tokling-Windows-1.1.1.zip",
   },
   // true 时安卓按钮显示“从源码编译”（指向 GitHub）；现在有签名安装包，所以是 false
   androidSource: false,
