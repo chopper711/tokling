@@ -58,8 +58,37 @@
 <p align="center">
   <img src="docs/images/zh-4-newchat.png" alt="新对话：选 AI、选模型" width="28%">
   <img src="docs/images/zh-5-chat-approval.png" alt="在手机上批准" width="28%">
-  <img src="docs/images/en-7-watch-pet.png" alt="Apple Watch" width="34%">
+  <img src="docs/images/zh-watch-pet.png" alt="Apple Watch" width="34%">
 </p>
+
+## 截图
+
+### 手机
+
+<p align="center"><img src="docs/images/article/app-zh.png" alt="竖屏首页、新对话、批准、分享卡" width="100%"></p>
+<p align="center">
+  <img src="docs/images/zh-settings.png" alt="设置" width="30%">
+</p>
+
+### 表情
+
+<p align="center"><img src="docs/images/article/moods-zh.png" alt="27 种表情" width="100%"></p>
+
+### Apple Watch
+
+<p align="center"><img src="docs/images/article/watch-zh.png" alt="Apple Watch：等你批准、任务列表、额度、省了多少" width="100%"></p>
+
+### 电脑端（Mac 菜单栏 / Windows 托盘）
+
+<p align="center"><img src="docs/images/article/panel-zh.png" alt="电脑上的小助手" width="100%"></p>
+<p align="center">
+  <img src="docs/images/zh-desktop-home-light.png" alt="控制面板（浅色）" width="32%">
+  <img src="docs/images/zh-desktop-home-dark.png" alt="控制面板（深色）" width="32%">
+  <img src="docs/images/zh-desktop-manage-light.png" alt="管理页：手机、遥控、服务、设置" width="32%">
+</p>
+<p align="center"><sub>控制面板：各家额度、正在跑的 AI 会话、手机和遥控状态、服务开关。截图里是演示数据。</sub></p>
+
+<p align="center"><img src="docs/images/article/hero-zh.png" alt="电脑、手机、手表一起盯着 AI" width="100%"></p>
 
 ## 下载
 

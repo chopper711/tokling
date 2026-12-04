@@ -58,8 +58,37 @@ Better still, **your phone becomes one chat box for all your coding agents**: pi
 <p align="center">
   <img src="docs/images/en-4-newchat.png" alt="Start a chat: pick an agent and a model" width="28%">
   <img src="docs/images/en-5-chat-approval.png" alt="Approve from phone" width="28%">
-  <img src="docs/images/en-7-watch-pet.png" alt="Apple Watch" width="34%">
+  <img src="docs/images/en-watch-pet.png" alt="Apple Watch" width="34%">
 </p>
+
+## Screenshots
+
+### Phone
+
+<p align="center"><img src="docs/images/article/app-en.png" alt="Portrait home, new chat, approval, share card" width="100%"></p>
+<p align="center">
+  <img src="docs/images/en-settings.png" alt="Settings" width="30%">
+</p>
+
+### Expressions
+
+<p align="center"><img src="docs/images/article/moods-en.png" alt="27 expressions" width="100%"></p>
+
+### Apple Watch
+
+<p align="center"><img src="docs/images/article/watch-en.png" alt="Apple Watch: approvals, tasks, quota, savings" width="100%"></p>
+
+### Computer (Mac menu bar / Windows tray)
+
+<p align="center"><img src="docs/images/article/panel-en.png" alt="The helper on your computer" width="100%"></p>
+<p align="center">
+  <img src="docs/images/en-desktop-home-light.png" alt="Control panel (light)" width="32%">
+  <img src="docs/images/en-desktop-home-dark.png" alt="Control panel (dark)" width="32%">
+  <img src="docs/images/en-desktop-manage-light.png" alt="Manage: phones, Remote Control, services, settings" width="32%">
+</p>
+<p align="center"><sub>The control panel: quota per provider, running AI sessions, phone and Remote Control status, services. Screenshots use demo data.</sub></p>
+
+<p align="center"><img src="docs/images/article/hero-en.png" alt="Computer, phone and watch, all watching your AI" width="100%"></p>
 
 ## Get it
 
