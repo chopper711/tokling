@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tokling — AI 额度桌宠 · Desk pet for your AI quota</title>
+<meta name="description" content="Tokling turns a spare phone into a desk pet that watches your Claude Code, Codex and Antigravity quota, and lets you approve or chat with the AI on your computer from your phone. Tokling 把闲置手机变成 AI 额度桌宠：看 Claude Code、Codex、Antigravity 额度和订阅省了多少钱，手机上批准、遥控电脑里的 AI。免费、开源。">
+<meta property="og:title" content="Tokling — AI 额度桌宠 · Desk pet for your AI quota">
+<meta property="og:description" content="A desk pet for your AI coding subscriptions. 盯着 AI 额度的桌宠。">
+<meta name="theme-color" content="#04070d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2304070d'/%3E%3Crect x='14' y='20' width='13' height='24' rx='6' fill='%232ce8ff'/%3E%3Crect x='37' y='20' width='13' height='24' rx='6' fill='%232ce8ff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="bg" aria-hidden="true"><div class="bg-grid"></div><div class="bg-glow"></div><div class="bg-scan"></div></div>
+
+<header class="nav">
+  <a class="brand" href="#top"><span class="brand-eyes"><i></i><i></i></span>Tokling</a>
+  <nav class="nav-links">
+    <a href="#features" data-i18n="nav.features"></a>
+    <a href="#free" data-i18n="nav.free"></a>
+    <a href="#download" data-i18n="nav.download"></a>
+  </nav>
+  <div class="nav-right">
+    <label class="lang"><span class="lang-ico">⌘</span><select id="lang" aria-label="Language"></select></label>
+    <a class="gh" data-gh="" title="GitHub" aria-label="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <a class="btn sm" href="#download" data-i18n="nav.get"></a>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- 首屏 -->
+<section class="hero">
+  <div class="hero-copy">
+    <p class="kicker"><span class="dot"></span><span data-i18n="hero.tag"></span></p>
+    <h1><span data-i18n="hero.h1a"></span> <em data-i18n="hero.h1b"></em></h1>
+    <p class="lead" data-i18n="hero.sub"></p>
+    <div class="cta-row">
+      <a class="btn" href="#download"><span data-i18n="hero.cta"></span><span class="arr">↓</span></a>
+      <a class="btn ghost" href="#features" data-i18n="hero.cta2"></a>
+    </div>
+    <p class="free-line"><span data-i18n="hero.free"></span></p>
+    <ul class="plat"><li>iPhone</li><li>Android</li><li>Apple Watch</li><li>macOS</li><li>Windows</li></ul>
+  </div>
+
+  <div class="hero-stage">
+    <div class="phone">
+      <div class="screen">
+        <div class="p-island"></div>
+        <div class="p-left">
+          <div class="hud tl">TOKLING·OS v<span class="ver">0.2.0</span>&nbsp; LV.6<span class="caret"></span><br><span class="ok">● LINK DEV-MAC</span></div>
+          <div class="hud tr">MOOD:<b id="hudMood">IDLE</b><br>LOAD&nbsp; <span id="hudLoad">52</span>%</div>
+          <canvas id="heroPet" class="pet-canvas"></canvas>
+          <svg class="scope" viewBox="0 0 300 30" preserveAspectRatio="none"><path id="scopePath" d=""/></svg>
+          <div class="hud bl">TODAY <b>2.9M</b> TOKENS</div>
+          <div class="hud br">≈ $13.52</div>
+        </div>
+        <div class="p-right">
+          <div class="p-top">
+            <div>
+              <div class="p-label" data-i18n="demo.saved"></div>
+              <div class="p-saved">$<span id="heroSaved">1,284</span></div>
+            </div>
+            <div class="p-math">API $<span id="heroApi">1,404</span><br>− $120/mo</div>
+          </div>
+          <div class="p-card">
+            <div class="p-card-h"><b id="cardName">Codex</b><span class="tag" id="cardPlan">Plus</span><span class="r">30d API&nbsp;<b class="gold" id="cardCost">$25.14</b></span></div>
+            <div class="rings">
+              <div class="ring-box">
+                <svg viewBox="0 0 100 100" class="ring"><circle class="trk" cx="50" cy="50" r="40"/><circle class="val" id="ringA" cx="50" cy="50" r="40"/><line class="tick" id="tickA" x1="50" y1="5" x2="50" y2="15"/></svg>
+                <div class="ring-num"><b id="numA">68</b><span data-i18n="demo.left"></span></div>
+                <div class="ring-cap" data-i18n="demo.h5"></div>
+              </div>
+              <div class="ring-box">
+                <svg viewBox="0 0 100 100" class="ring"><circle class="trk" cx="50" cy="50" r="40"/><circle class="val" id="ringB" cx="50" cy="50" r="40"/><line class="tick" id="tickB" x1="50" y1="5" x2="50" y2="15"/></svg>
+                <div class="ring-num"><b id="numB">66</b><span data-i18n="demo.left"></span></div>
+                <div class="ring-cap" data-i18n="demo.week"></div>
+              </div>
+            </div>
+          </div>
+          <div class="p-bar"><span class="ok">●</span> <span data-i18n="demo.updated"></span><span class="dots"><i class="on"></i><i></i><i></i></span></div>
+        </div>
+      </div>
+    </div>
+    <p class="hint" data-i18n="hero.hint"></p>
+  </div>
+</section>
+
+<!-- 省钱 -->
+<section class="sec" id="features">
+  <div class="sec-head reveal">
+    <p class="kicker">// 01 · SAVINGS</p>
+    <h2 data-i18n="save.h"></h2>
+    <p class="lead" data-i18n="save.p"></p>
+  </div>
+  <div class="ledger reveal">
+    <div class="ledger-row"><span class="lab" data-i18n="save.api"></span><span class="leader"></span><span class="val">$<b id="lgApi">0</b></span></div>
+    <div class="ledger-row dim"><span class="lab" data-i18n="save.sub"></span><span class="leader"></span><span class="val">− $<b>120.00</b></span></div>
+    <div class="ledger-total">
+      <div><span class="lab" data-i18n="save.saved"></span><div class="big gold">$<b id="lgSaved">0</b></div></div>
+      <div class="mult"><span class="lab" data-i18n="save.x"></span><div class="big"><b id="lgX">0</b>×</div></div>
+    </div>
+    <div class="ledger-bars" id="lgBars"></div>
+    <div class="tiers"><span class="tiers-h" data-i18n="save.tiers"></span><ol id="lgTiers"></ol></div>
+    <p class="note" data-i18n="save.note"></p>
+  </div>
+</section>
+
+<!-- 会话提醒 -->
+<section class="sec">
+  <div class="sec-head reveal">
+    <p class="kicker">// 02 · SESSIONS</p>
+    <h2 data-i18n="sess.h"></h2>
+    <p class="lead" data-i18n="sess.p"></p>
+  </div>
+  <div class="sess-grid reveal">
+    <div class="term">
+      <div class="term-bar"><i></i><i></i><i></i><span>dev-mac — ai sessions</span></div>
+      <div class="term-body">
+        <div class="row" id="rowA"><span class="who">claude</span><span class="task">refactor auth middleware</span><span class="st"></span></div>
+        <div class="row" id="rowB"><span class="who">codex</span><span class="task">fix flaky e2e tests</span><span class="st"></span></div>
+        <div class="row" id="rowC"><span class="who">claude</span><span class="task">write db migration</span><span class="st"></span></div>
+        <div class="term-log" id="termLog"></div>
+      </div>
+    </div>
+    <div class="wire" aria-hidden="true"><span></span></div>
+    <div class="sess-devices">
+      <div class="mini-phone">
+        <div class="mini-island" id="sIsland"><span class="eyes"><i></i><i></i></span><span class="txt" id="sIslandTxt"></span></div>
+        <div class="lock-clock">09:41</div>
+        <div class="notif" id="sNotif"><span class="eyes"><i></i><i></i></span><div><b>Tokling</b><span id="sNotifTxt"></span></div></div>
+      </div>
+      <div class="watch">
+        <div class="watch-crown"></div>
+        <div class="watch-screen"><canvas id="watchPet" class="pet-canvas"></canvas><div class="watch-txt" id="sWatchTxt"></div></div>
+      </div>
+    </div>
+  </div>
+  <ul class="bullets reveal">
+    <li data-i18n="sess.b1"></li><li data-i18n="sess.b2"></li><li data-i18n="sess.b3"></li>
+  </ul>
+</section>
+
+<!-- 遥控 -->
+<section class="sec" id="remote">
+  <div class="sec-head reveal">
+    <p class="kicker">// 03 · REMOTE CONTROL</p>
+    <h2 data-i18n="rc.h"></h2>
+    <p class="lead" data-i18n="rc.p"></p>
+  </div>
+  <div class="bento rc reveal">
+    <article class="card">
+      <div class="art"><div class="a-approve">
+        <div class="ap-h"><span class="eyes"><i></i><i></i></span><b>Claude Code</b><small data-i18n="rc.need"></small></div>
+        <code>Bash(npm run migrate)</code>
+        <div class="ap-btns"><span class="no" data-i18n="rc.deny"></span><span class="yes" data-i18n="rc.allow"></span></div>
+      </div></div>
+      <h3 data-i18n="rc.1t"></h3><p data-i18n="rc.1d"></p>
+    </article>
+    <article class="card">
+      <div class="art"><div class="a-chat">
+        <div class="tools"><span class="on">Claude Code</span><span>Codex</span><span>Antigravity</span></div>
+        <div class="cfg"><span>▸ ~/code/shop-api</span><span>opus · high</span></div>
+        <div class="bub">add rate limiting to /login<span class="caret"></span></div>
+      </div></div>
+      <h3 data-i18n="rc.2t"></h3><p data-i18n="rc.2d"></p>
+    </article>
+    <article class="card">
+      <div class="art"><div class="a-resume">
+        <div class="rs"><i></i><span>fix flaky e2e tests</span><small>codex</small></div>
+        <div class="rs on"><i></i><span>refactor auth middleware</span><b data-i18n="rc.cont"></b></div>
+        <div class="rs"><i></i><span>write db migration</span><small>claude</small></div>
+      </div></div>
+      <h3 data-i18n="rc.3t"></h3><p data-i18n="rc.3d"></p>
+    </article>
+  </div>
+  <ul class="bullets reveal">
+    <li data-i18n="rc.b1"></li><li data-i18n="rc.b2"></li><li data-i18n="rc.b3"></li>
+  </ul>
+</section>
+
+<!-- 宠物 -->
+<section class="sec">
+  <div class="sec-head reveal">
+    <p class="kicker">// 04 · THE PET</p>
+    <h2 data-i18n="pet.h"></h2>
+    <p class="lead" data-i18n="pet.p"></p>
+  </div>
+  <div class="lab-grid reveal">
+    <div class="lab-stage">
+      <span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span>
+      <canvas id="labPet" class="pet-canvas"></canvas>
+      <div class="lab-read"><span id="labMood">IDLE</span><span id="labStyle">VISOR</span></div>
+    </div>
+    <div class="lab-ctl">
+      <div class="ctl"><h3 data-i18n="pet.style"></h3><div class="chips" id="styleChips"></div></div>
+      <div class="ctl"><h3 data-i18n="pet.theme"></h3><div class="chips" id="themeChips"></div></div>
+      <div class="ctl"><h3 data-i18n="pet.mood"></h3><div class="moods" id="moodWall"></div></div>
+    </div>
+  </div>
+  <div class="gestures reveal" id="gestures"></div>
+</section>
+
+<!-- 生态 -->
+<section class="sec">
+  <div class="sec-head reveal">
+    <p class="kicker">// 05 · EVERYWHERE</p>
+    <h2 data-i18n="eco.h"></h2>
+    <p class="lead" data-i18n="eco.p"></p>
+  </div>
+  <div class="bento reveal">
+    <article class="card">
+      <div class="art"><div class="a-watch"><div class="a-watch-s"><svg viewBox="0 0 100 100" class="ring"><circle class="trk" cx="50" cy="50" r="40"/><circle class="val" cx="50" cy="50" r="40" style="stroke-dashoffset:80"/></svg><b>68%</b></div></div></div>
+      <h3 data-i18n="eco.1t"></h3><p data-i18n="eco.1d"></p>
+    </article>
+    <article class="card">
+      <div class="art"><div class="a-island"><span class="eyes"><i></i><i></i></span><b>68%</b></div></div>
+      <h3 data-i18n="eco.2t"></h3><p data-i18n="eco.2d"></p>
+    </article>
+    <article class="card">
+      <div class="art"><div class="a-widgets"><div class="wd"><svg viewBox="0 0 100 100" class="ring"><circle class="trk" cx="50" cy="50" r="40"/><circle class="val" cx="50" cy="50" r="40" style="stroke-dashoffset:120"/></svg></div><div class="wd wide"><small>SAVED</small><b class="gold">$1,284</b><small>LV.6</small></div></div></div>
+      <h3 data-i18n="eco.3t"></h3><p data-i18n="eco.3d"></p>
+    </article>
+    <article class="card">
+      <div class="art"><div class="a-share"><span class="eyes"><i></i><i></i></span><b class="gold">$1,284</b><small>11.7× · 30d</small><div class="bars"><i style="width:80%"></i><i style="width:55%"></i><i style="width:30%"></i></div></div></div>
+      <h3 data-i18n="eco.4t"></h3><p data-i18n="eco.4d"></p>
+    </article>
+    <article class="card">
+      <div class="art"><div class="a-level"><div class="lv">LV.<b>6</b></div><div class="xp"><i></i></div><div class="acc"><span>◠</span><span>♛</span><span>◎</span><span class="lock">?</span></div></div></div>
+      <h3 data-i18n="eco.5t"></h3><p data-i18n="eco.5d"></p>
+    </article>
+    <article class="card">
+      <div class="art"><div class="a-pace"><svg viewBox="0 0 100 100" class="ring warn"><circle class="trk" cx="50" cy="50" r="40"/><circle class="val" cx="50" cy="50" r="40" style="stroke-dashoffset:195"/><line class="tick" x1="50" y1="5" x2="50" y2="15" transform="rotate(150 50 50)"/></svg><div class="pace-t"><b>22%</b><span>≈ 15:20</span></div></div></div>
+      <h3 data-i18n="eco.6t"></h3><p data-i18n="eco.6d"></p>
+    </article>
+  </div>
+</section>
+
+<!-- 隐私与服务 -->
+<section class="sec">
+  <div class="sec-head reveal">
+    <p class="kicker">// 06 · LOCAL FIRST</p>
+    <h2 data-i18n="prov.h"></h2>
+    <p class="lead" data-i18n="prov.p"></p>
+  </div>
+  <div class="prov reveal">
+    <div class="prov-chips"><span>Codex</span><span>Claude Code</span><span>Antigravity</span><span>DeepSeek</span><span>Kimi</span></div>
+    <div class="link-diagram" aria-hidden="true">
+      <div class="node"><span class="n-ico">▭</span>HELPER<small>:47615</small></div>
+      <div class="pipe"><i></i><i></i><i></i><span>LAN</span></div>
+      <div class="node"><span class="eyes"><i></i><i></i></span>TOKLING</div>
+    </div>
+    <div class="tri">
+      <div><h3 data-i18n="pv.1t"></h3><p data-i18n="pv.1d"></p></div>
+      <div><h3 data-i18n="pv.2t"></h3><p data-i18n="pv.2d"></p></div>
+      <div><h3 data-i18n="pv.3t"></h3><p data-i18n="pv.3d"></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 免费 -->
+<section class="sec" id="free">
+  <div class="sec-head reveal">
+    <p class="kicker">// 07 · FREE</p>
+    <h2 data-i18n="free.h"></h2>
+    <p class="lead" data-i18n="free.p"></p>
+  </div>
+  <div class="plans reveal">
+    <div class="plan">
+      <div class="plan-h"><h3>Tokling</h3><div class="price">$0</div><span class="plan-tag" data-i18n="free.tag"></span></div>
+      <ul><li data-i18n="free.f1"></li><li data-i18n="free.f2"></li><li data-i18n="free.f3"></li><li data-i18n="free.f4"></li><li data-i18n="free.f5"></li></ul>
+      <p class="plan-foot oss" data-i18n="free.oss"></p>
+    </div>
+    <div class="plan looks">
+      <div class="plan-h"><h3 data-i18n="looks.t"></h3><div class="price" id="looksPrice"></div><span class="plan-tag" data-i18n="looks.tag"></span></div>
+      <div class="swatches" id="looksSwatches" aria-hidden="true"></div>
+      <ul><li data-i18n="looks.f1"></li><li data-i18n="looks.f2"></li><li data-i18n="looks.f3"></li></ul>
+      <p class="plan-foot" data-i18n="looks.foot"></p>
+    </div>
+  </div>
+</section>
+
+<!-- 下载 -->
+<section class="sec" id="download">
+  <div class="sec-head reveal">
+    <p class="kicker">// 08 · DOWNLOAD</p>
+    <h2 data-i18n="dl.h"></h2>
+    <p class="lead" data-i18n="dl.p"></p>
+  </div>
+  <div class="dl-grid reveal">
+    <div class="dl"><div class="dl-ico"><svg viewBox="0 0 32 32"><rect x="9" y="3" width="14" height="26" rx="3.5"/><path d="M14 6.5h4"/></svg></div><h3>iPhone</h3><p data-i18n="dl.ios"></p><a class="btn dl-btn" data-dl="ios">App Store</a></div>
+    <div class="dl"><div class="dl-ico"><svg viewBox="0 0 32 32"><rect x="9" y="3" width="14" height="26" rx="2.5"/><circle cx="16" cy="6.8" r=".9"/><path d="M13.5 25.5h5"/></svg></div><h3>Android</h3><p data-i18n="dl.android"></p><a class="btn dl-btn" data-dl="android">.apk</a></div>
+    <div class="dl"><div class="dl-ico"><svg viewBox="0 0 32 32"><rect x="9" y="9" width="14" height="14" rx="4"/><path d="M12 9l1-5h6l1 5M12 23l1 5h6l1-5M23 14.5h1.5"/></svg></div><h3>Apple Watch</h3><p data-i18n="dl.watch"></p><span class="dl-auto" data-i18n="dl.watchAuto"></span></div>
+    <div class="dl"><div class="dl-ico"><svg viewBox="0 0 32 32"><rect x="5" y="6" width="22" height="15" rx="2"/><path d="M2.5 25.5h27M13 21v4.5M19 21v4.5"/></svg></div><h3>macOS</h3><p data-i18n="dl.mac"></p><a class="btn dl-btn" data-dl="mac">.dmg</a></div>
+    <div class="dl"><div class="dl-ico"><svg viewBox="0 0 32 32"><path d="M4 7.5l10-1.6v9.3H4zM16.5 5.5L28 3.7v11.5H16.5zM4 17.2h10v9.3L4 24.9zM16.5 17.2H28v11.5l-11.5-1.8z"/></svg></div><h3>Windows</h3><p data-i18n="dl.win"></p><a class="btn dl-btn" data-dl="windows">.zip</a></div>
+  </div>
+  <div class="dl-notes reveal">
+    <h3 data-i18n="dl.notes"></h3>
+    <p data-i18n="dl.macNote"></p>
+    <p data-i18n="dl.winNote"></p>
+  </div>
+  <div class="steps reveal">
+    <h3 data-i18n="dl.how"></h3>
+    <ol><li data-i18n="dl.s1"></li><li data-i18n="dl.s2"></li><li data-i18n="dl.s3"></li></ol>
+    <p class="note" data-i18n="dl.lang"></p>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="foot-top">
+    <a class="brand" href="./"><span class="brand-eyes"><i></i><i></i></span>Tokling</a>
+    <nav class="foot-links"><a href="support.html" data-i18n="ft.support"></a><a href="privacy.html" data-i18n="ft.privacy"></a><a data-gh="">GitHub</a></nav>
+  </div>
+  <p class="foot-oss"><span data-i18n="free.oss"></span> · <span data-i18n="ft.contact"></span></p>
+  <p data-i18n="ft.note"></p>
+  <p class="mono">© <span id="year"></span> Tokling · v<span class="ver">0.2.0</span></p>
+</footer>
+
+<script src="config.js"></script>
+<script src="i18n.js"></script>
+<script src="common.js"></script>
+<script src="pet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
