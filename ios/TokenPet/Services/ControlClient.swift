@@ -528,7 +528,7 @@ final class ControlClient: ObservableObject {
         return try await call("GET", "/v1/control/sessions", as: R.self).sessions
     }
 
-    /// tool：claude / codex；mode：ask / edits
+    /// tool：claude / codex；mode：ask / edits / bypass
     /// clientMsgId 不传就自己生成
     /// model / effort 不传 = 跟电脑上平时一样
     func startChat(tool: String, projectId: String, mode: String, text: String, clientMsgId: String? = nil,
@@ -541,11 +541,12 @@ final class ControlClient: ObservableObject {
         return try await call("POST", "/v1/control/sessions", body: body, as: R.self, timeout: 60).session
     }
 
-    func send(_ key: String, text: String, clientMsgId: String, model: String? = nil, effort: String? = nil) async throws {
+    func send(_ key: String, text: String, clientMsgId: String, model: String? = nil, effort: String? = nil, mode: String? = nil) async throws {
         if noRequests { throw ControlError.demo }
         var body: [String: Any] = ["text": text, "clientMsgId": clientMsgId]
         if let model { body["model"] = model }
         if let effort { body["effort"] = effort }
+        if let mode { body["mode"] = mode }
         _ = try await call("POST", Self.sessionPath(key, "/messages"), body: body, as: OK.self)
     }
 

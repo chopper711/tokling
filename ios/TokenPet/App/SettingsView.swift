@@ -84,10 +84,10 @@ struct SettingsView: View {
                 if Entitlements.storeEnabled { Section {
                     Button { openPaywall() } label: {
                         HStack(spacing: 8) {
-                            Image(systemName: "paintpalette.fill").foregroundStyle(Color.orange)
-                            Text("外观全解锁").foregroundStyle(Color.primary)
+                            Image(systemName: "theatermasks.fill").foregroundStyle(Color.orange)
+                            Text("AI 变装").foregroundStyle(Color.primary)
                             Spacer()
-                            Text(store.skins ? "已解锁" : "眼睛、主题、饰品直接全开")
+                            Text(store.cosplay ? "已开启" : "哪个 AI 在干活就变成谁")
                                 .foregroundStyle(Color.secondary).lineLimit(1)
                             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.secondary.opacity(0.6))
                         }
@@ -183,23 +183,12 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    // 每种造型都实时动起来，直接看效果再选
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 10) {
-                        ForEach(PetStyle.allCases) { st in
-                            let open = growth.isUnlocked(st)
-                            StylePreview(style: st, theme: Theme.byId(themeId), selected: st.rawValue == styleRaw,
-                                         locked: !open, kept: growth.isLegacy(st) && !growth.isUnlocked(.style(st))) {
-                                if open {
-                                    styleRaw = st.rawValue
-                                    lockedHint = nil
-                                } else {
-                                    lockedHint = growth.lockedHint(.style(st))
-                                    Haptics.shared.warning()
-                                }
-                            }
-                        }
-                    }
-                    .padding(.vertical, 4)
+                    // 横着滑选眼睛：中间那只实时动起来，点它才选中；下面一排能预览 AI 变装
+                    StyleCarousel(styleRaw: $styleRaw, theme: Theme.byId(themeId),
+                                  onLocked: { st in lockedHint = growth.lockedHint(.style(st)) },
+                                  onUnlockCosplay: { openPaywall() })
+                        .padding(.vertical, 4)
+                        .onChange(of: styleRaw) { _, _ in lockedHint = nil }
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 12) {
                             ForEach(Theme.all) { t in
@@ -248,14 +237,9 @@ struct SettingsView: View {
                         .padding(.vertical, 2)
                     }
                     .defaultScrollMargins() // 弹窗在宽屏里收窄时，这条横向滚动不跟着收
-                    if let lockedHint, !store.skins {
-                        HStack {
-                            Label(lockedHint, systemImage: "lock").font(.footnote).foregroundStyle(.secondary)
-                            Spacer()
-                            if Entitlements.storeEnabled {
-                                Button("直接全解锁") { openPaywall() }.font(.footnote.weight(.semibold)).buttonStyle(.borderless)
-                            }
-                        }
+                    if let lockedHint {
+                        // 成就奖励只能靠成就解锁，这里只说还差什么
+                        Label(lockedHint, systemImage: "lock").font(.footnote).foregroundStyle(.secondary)
                     }
                     NavigationLink {
                         GrowthView()
@@ -424,61 +408,6 @@ struct SettingsView: View {
             }
             #endif
         }
-    }
-}
-
-/// 设置页里的造型预览：一只真的会动的小宠物，点它会开心并震一下
-struct StylePreview: View {
-    let style: PetStyle
-    let theme: Theme
-    let selected: Bool
-    /// 要成就解锁、还没解锁：盖一层锁，点了只把事情交给 onSelect（由它提示还差什么）
-    var locked = false
-    /// 老用户升级前就在用、现在要成就解锁的：照常能用，标一下"已在用"
-    var kept = false
-    var onSelect: () -> Void = {}
-    @State private var brain = PetBrain()
-
-    var body: some View {
-        VStack(spacing: 6) {
-            ZStack {
-                LinearGradient(colors: [theme.bgTop, theme.bgBottom], startPoint: .top, endPoint: .bottom)
-                // 只让选中的那只动：7 只一起按 30 帧画，滚动设置页会明显卡（模拟器实测每秒 210 帧）
-                TimelineView(.animation(minimumInterval: 1 / 30, paused: !selected)) { tl in
-                    Canvas { ctx, size in
-                        let f = brain.step(to: tl.date.timeIntervalSinceReferenceDate)
-                        PetRenderer.draw(&ctx, size: size, f: f, theme: theme, style: style)
-                    }
-                }
-            }
-            .frame(height: 92)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay {
-                if locked {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.black.opacity(0.5))
-                    Image(systemName: "lock.fill").foregroundStyle(.white)
-                }
-            }
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(selected ? Color.accentColor : Color.secondary.opacity(0.25), lineWidth: selected ? 2.5 : 1))
-            Text(kept ? String(localized: "\(style.name) · 已在用", bundle: AppLang.bundle) : style.name)
-                .font(.caption.weight(selected ? .bold : .regular))
-                .foregroundStyle(selected ? Color.accentColor : locked ? .secondary : .primary)
-                .lineLimit(1).minimumScaleFactor(0.7)
-        }
-        .frame(maxWidth: .infinity)
-        .contentShape(Rectangle()) // 整块（预览 + 名字）都能点：选中，同时宠物开心一下
-        .onTapGesture {
-                onSelect()
-                guard !locked else { return }
-                Haptics.shared.detent()
-                brain.ambient = false
-                brain.touchDown(at: .zero)
-                brain.touchUp(isDrag: false, wasLongPress: false)
-                brain.touchDown(at: .zero)
-                brain.touchUp(isDrag: false, wasLongPress: false) // 连点两下 = 开心
-        }
-        .onAppear { brain.ambient = false }
     }
 }
 

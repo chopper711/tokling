@@ -57,6 +57,12 @@ enum DemoData {
                 QuotaWindow(id: "cw", label: String(localized: "Claude/GPT 本周", bundle: AppLang.bundle), usedPercent: 52, resetsAt: at(150), windowMinutes: 10080),
             ],
             balance: nil, usage: nil, updatedAt: at(0))
+        let grok = ProviderSnapshot(
+            id: "grok", name: "Grok", kind: "subscription", status: "ok", error: nil, plan: "SuperGrok", monthlyPriceUSD: 30,
+            windows: [
+                QuotaWindow(id: "grok-weekly", label: String(localized: "本周", bundle: AppLang.bundle), usedPercent: 38, resetsAt: at(108), windowMinutes: 10080),
+            ],
+            balance: nil, usage: nil, updatedAt: at(0))
         let ds = ProviderSnapshot(
             id: "deepseek", name: "DeepSeek", kind: "balance", status: "ok", error: nil, plan: nil, monthlyPriceUSD: nil, windows: [],
             balance: Balance(amount: 86.42, currency: "CNY", detail: String(localized: "充值 80.00 · 赠送 6.42", bundle: AppLang.bundle)), usage: nil, updatedAt: at(0))
@@ -67,10 +73,10 @@ enum DemoData {
         let cost = codex.usage!.last30d.costUSD + claude.usage!.last30d.costUSD
         return Snapshot(
             version: 1, generatedAt: at(0), host: HostInfo(id: "demo", name: String(localized: "演示数据", bundle: AppLang.bundle)),
-            providers: [codex, claude, ag, ds, kimi],
+            providers: [codex, claude, ag, grok, ds, kimi],
             serviceStatus: serviceStatus(now: now),
             topProjectsToday: insights(days: 1, now: now).projects.prefix(3).map { TopProject(name: $0.name, tokens: $0.tokens, costUSD: $0.costUSD) },
-            totals: Totals(last30dCostUSD: cost, subscriptionUSD: 120, savedUSD: cost - 120, todayTokens: 7.76e7, todayCostUSD: 58.77))
+            totals: Totals(last30dCostUSD: cost, subscriptionUSD: 150, savedUSD: cost - 150, todayTokens: 7.76e7, todayCostUSD: 58.77))
     }
 
     static func insights(days: Int, now: Date = Date()) -> Insights {

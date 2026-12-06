@@ -93,6 +93,7 @@ final class PetLiveActivity {
         st.running = session.state == nil && session.running == 0 ? nil : session.running
         st.waiting = session.state == nil && session.waiting == 0 ? nil : session.waiting
         if let m = MiniEyes.mood(sessionState: session.state) { st.mood = m }
+        st.cosplay = Entitlements.cosplay ? true : nil // 买了 AI 变装：小眼睛按主角会话那家变
         return st
     }
 

@@ -274,6 +274,12 @@ export class Models {
     return (this.deps.now ?? Date.now)();
   }
 
+  /** 缓存里有没过期且成功的清单就直接同步返回，否则 undefined（不触发子进程） */
+  cached(tool: Tool): ModelList | undefined {
+    const c = this.cache.get(tool);
+    return c && c.ok && this.now() - c.at < (this.deps.ttlMs ?? MODELS_TTL_MS) ? c.list : undefined;
+  }
+
   /** 缓存里有没过期的直接给；同一时间只问一次；失败回 { models: [], default: null, error } */
   async get(tool: Tool): Promise<ModelList> {
     const c = this.cache.get(tool);

@@ -280,4 +280,26 @@ final class ControlFeedTests: XCTestCase {
         s.applySnapshot(approvals: nil, chats: [chat("claude:old", updated: "1")], now: t0.addingTimeInterval(31))
         XCTAssertEqual(s.chats.map(\.key), ["claude:old"], "过了 30 秒以全量为准")
     }
+
+    func testChatStateUpdatesModeAndActiveModelIncrementally() {
+        var s = ControlStore()
+        s.beginSnapshot()
+        s.applySnapshot(approvals: [], chats: [chat("claude:x", updated: "1", running: false)])
+        s.apply(ev(1, .chatState(key: "claude:x", running: true, title: nil, mode: "bypass", activeModel: nil, activeModelName: nil)))
+        XCTAssertEqual(s.chats.first?.mode, "bypass")
+        XCTAssertNil(s.chats.first?.activeModel)
+        // 只推 activeModel 时保留已改的 mode
+        s.apply(ev(2, .chatState(key: "claude:x", running: true, title: nil, mode: nil, activeModel: "claude-opus-5-5", activeModelName: "Opus 5.5")))
+        XCTAssertEqual(s.chats.first?.mode, "bypass")
+        XCTAssertEqual(s.chats.first?.activeModel, "claude-opus-5-5")
+        XCTAssertEqual(s.chats.first?.activeModelName, "Opus 5.5")
+        // 带 modelMismatch 时写入，不带时保留，明确传 clearModelMismatch 时清掉
+        let mm = ModelMismatch(pcModel: "claude-opus-5-5", pcModelName: "Opus 5.5", pickId: "opus")
+        s.apply(ev(3, .chatState(key: "claude:x", running: true, title: nil, modelMismatch: mm)))
+        XCTAssertEqual(s.chats.first?.modelMismatch, mm)
+        s.apply(ev(4, .chatState(key: "claude:x", running: false, title: nil)))
+        XCTAssertEqual(s.chats.first?.modelMismatch, mm)
+        s.apply(ev(5, .chatState(key: "claude:x", running: false, title: nil, clearModelMismatch: true)))
+        XCTAssertNil(s.chats.first?.modelMismatch)
+    }
 }

@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// 空白的新对话页：上面是待批准和"电脑上最近的对话"（点了接着聊），下面是输入框，
-/// 输入框上方一排小胶囊选工具、项目、模型、强度，都记着上次选的。写一句话发出去就开聊，成功后由 onOpen 进对话页。
-/// 权限不让选，固定每一步都问（要批准的都弹到手机上）。逻辑在 ChatComposer（ChatPicker.swift）
+/// 输入框上方一排小胶囊选工具、项目、权限模式、模型、强度，都记着上次选的。写一句话发出去就开聊，成功后由 onOpen 进对话页。
+/// 逻辑在 ChatComposer / ChatModes（ChatPicker.swift）
 struct ChatComposeView: View {
     @AppStorage(Privacy.key, store: SharedStore.defaults) private var recordingMode = false
     @AppStorage("theme") private var themeId = Theme.neon.id
@@ -19,6 +19,7 @@ struct ChatComposeView: View {
     @State private var loadErrors: [String: String] = [:]
     @State private var loading = false
     @State private var choice: ModelChoice = .pc
+    @State private var mode: ChatMode = .ask
     @State private var text = ""
     @State private var starting = false
     @State private var startError: String?
@@ -34,6 +35,8 @@ struct ChatComposeView: View {
     private var projects: [ControlProject]? { feed.cachedProjects(tool: tool) }
     private var models: ControlModelList? { feed.modelLists[tool] }
     private var picker: Bool { control.has(ChatCaps.picker) }
+    private var canBypass: Bool { control.has(ChatCaps.bypassMode) }
+    private var effectiveMode: ChatMode { ChatModes.resolve(mode.rawValue, canBypass: canBypass) }
     private var selectedProject: ControlProject? { projects?.first { $0.id == projectId } }
     private var canSend: Bool {
         ChatComposer.canSend(text: text, starting: starting, remoteOff: feed.remoteOff, toolOK: tools.contains(tool),
@@ -77,6 +80,7 @@ struct ChatComposeView: View {
             ChatComposer.saveProject(id, tool: tool)
         }
         .onChange(of: choice) { _, c in ChatModels.save(c, tool: tool) }
+        .onChange(of: canBypass) { _, _ in mode = ChatModes.saved(tool: tool, canBypass: canBypass) }
         .onChange(of: models) { _, l in
             if let l { choice = ChatModels.resolve(choice, in: l) }
         }
@@ -187,6 +191,10 @@ struct ChatComposeView: View {
                     HStack(spacing: 6) {
                         toolChip(p)
                         projectChip(p)
+                        ModeCapsule(mode: effectiveMode, canBypass: canBypass, p: p, raised: true) { m in
+                            mode = m
+                            ChatModes.save(m, tool: tool)
+                        }
                         if picker {
                             modelChip(p)
                             if !ChatComposer.efforts(choice, in: models).isEmpty { effortChip(p) }
@@ -318,12 +326,13 @@ struct ChatComposeView: View {
 
     // MARK: 状态和操作
 
-    /// 换了工具：项目、模型先按缓存里这个工具的清单校验一遍，拉到新的后再校验
+    /// 换了工具：项目、模型、权限模式先按缓存里这个工具的清单校验一遍，拉到新的后再校验
     private func apply(_ t: String) {
         let r = ChatComposer.reconcile(projects: feed.cachedProjects(tool: t), lastProject: ChatComposer.lastProject(tool: t),
                                        saved: ChatModels.saved(tool: t), models: feed.modelLists[t])
         projectId = r.project
         choice = r.choice
+        mode = ChatModes.saved(tool: t, canBypass: canBypass)
     }
 
     private func reload() async {
@@ -363,8 +372,9 @@ struct ChatComposeView: View {
         starting = true
         startError = nil
         focused = false
+        let sendMode = effectiveMode.rawValue
         Task {
-            let r = await feed.startChat(tool: tool, projectId: projectId, mode: ChatComposer.mode, text: first,
+            let r = await feed.startChat(tool: tool, projectId: projectId, mode: sendMode, text: first,
                                          clientMsgId: msgId, choice: picker ? choice : .pc)
             starting = false
             switch r {

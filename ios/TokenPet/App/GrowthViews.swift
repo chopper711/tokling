@@ -56,7 +56,6 @@ struct GrowthView: View {
     @AppStorage("theme") private var themeId = Theme.neon.id
     @AppStorage("petStyle") private var styleRaw = PetStyle.visor.rawValue
     @State private var hint: String?
-    @State private var showPaywall = false
 
     var body: some View {
         let s = growth.stats
@@ -112,14 +111,9 @@ struct GrowthView: View {
                     .padding(.vertical, 4)
                 }
                 .defaultScrollMargins() // 弹窗在宽屏里收窄时，这条横向滚动不跟着收
-                if let hint, !Entitlements.skins {
-                    HStack {
-                        Label(hint, systemImage: "lock").font(.footnote).foregroundStyle(.secondary)
-                        Spacer()
-                        if Entitlements.storeEnabled {
-                            Button("直接全解锁") { showPaywall = true }.font(.footnote.weight(.semibold)).buttonStyle(.borderless)
-                        }
-                    }
+                if let hint {
+                    // 成就奖励只能靠成就解锁，这里只说还差什么
+                    Label(hint, systemImage: "lock").font(.footnote).foregroundStyle(.secondary)
                 }
             }
 
@@ -157,7 +151,6 @@ struct GrowthView: View {
             }
         }
         .navigationTitle("成长和图鉴")
-        .paywall(isPresented: $showPaywall)
     }
 
     private func inUse(_ r: Reward) -> Bool {

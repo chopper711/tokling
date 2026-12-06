@@ -3,9 +3,10 @@ import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { AgentDriver, AgentEvent, AgentHandle } from "../src/control/agent";
+import type { AgentDriver, AgentEvent, AgentHandle, AgentModel } from "../src/control/agent";
 import { Approvals } from "../src/control/approvals";
-import { activityText, ChatError, Chats, IDLE_CLOSE_MS, MAX_RUNNING } from "../src/control/chats";
+import { activityText, ChatError, Chats, findPickId, IDLE_CLOSE_MS, MAX_RUNNING, normalizeModelId } from "../src/control/chats";
+import { Models, type ModelList } from "../src/control/models";
 import type { Project } from "../src/control/projects";
 import type { ApprovalOutcome, ChatItem, Tool } from "../src/types";
 
@@ -14,9 +15,13 @@ type AskInput = Parameters<OpenOpts["ask"]>[0];
 
 class FakeHandle implements AgentHandle {
   sent: string[] = [];
+  configured: AgentModel[] = [];
   closed = false;
   interrupts = 0;
   constructor(public opts: OpenOpts) {}
+  configure(m: AgentModel) {
+    this.configured.push({ ...m });
+  }
   send(text: string) {
     this.sent.push(text);
   }
@@ -61,7 +66,15 @@ afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
 });
 
-function setup(opts: { dir?: string; drivers?: Partial<Record<Tool, AgentDriver>> } = {}) {
+function setup(
+  opts: {
+    dir?: string;
+    drivers?: Partial<Record<Tool, AgentDriver>>;
+    models?: Models;
+    oldBin?: (tool: Tool) => { version: string; newer: string } | undefined;
+    recentPcModel?: (tool: Tool) => string | undefined;
+  } = {},
+) {
   const dir = opts.dir ?? mkdtempSync(join(tmpdir(), "tp-chats-"));
   if (!opts.dir) dirs.push(dir);
   const claude = new FakeDriver("claude");
@@ -75,6 +88,9 @@ function setup(opts: { dir?: string; drivers?: Partial<Record<Tool, AgentDriver>
     dir,
     now: () => clock,
     emit: (e) => events.push(structuredClone(e)),
+    ...(opts.models ? { models: opts.models } : {}),
+    ...(opts.oldBin ? { oldBin: opts.oldBin } : {}),
+    ...(opts.recentPcModel ? { recentPcModel: opts.recentPcModel } : {}),
     setTimer: ((fn: () => void, ms: number) => {
       const t: FakeTimer = { fn, ms, cleared: false };
       timers.push(t);
@@ -929,5 +945,186 @@ describe("最终修复波", () => {
     expect(env.chats.startDuplicate("c-dup")).toBe(true);
     env.chats.remove("claude:d1");
     expect(env.chats.startDuplicate("c-dup")).toBe(false);
+  });
+
+  test("bypass 持久化重启后照常读回；中途换模式调 configure 并推 chatState", async () => {
+    const env = setup();
+    const p = env.chats.start({ tool: "claude", project: PROJECT, mode: "ask", text: "第一句", clientMsgId: "m1", deviceId: "d" });
+    const h = env.claude.last;
+    h.ev({ k: "model", model: "claude-opus-5-5" });
+    h.ev({ k: "session", id: "s-mode" });
+    const s = await p;
+    expect(s.mode).toBe("ask");
+    expect(s.activeModel).toBe("claude-opus-5-5");
+    expect(s.activeModelName).toBe("Opus 5.5");
+    h.ev({ k: "turnEnd", outcome: "done" });
+
+    // 中途切到 bypass
+    env.chats.send(s.key, "第二句", "m2", { mode: "bypass" });
+    expect(h.configured).toEqual([{ mode: "bypass" }]);
+    expect(env.chats.find(s.key)?.mode).toBe("bypass");
+    expect(env.events.filter((e) => e.type === "chatState").at(-1)).toMatchObject({
+      type: "chatState",
+      key: s.key,
+      mode: "bypass",
+      activeModel: "claude-opus-5-5",
+      activeModelName: "Opus 5.5",
+    });
+
+    // 重启后读回来仍是 bypass 且保留 activeModel
+    env.chats.stop();
+    const env2 = setup({ dir: env.dir });
+    const restored = env2.chats.find(s.key);
+    expect(restored?.mode).toBe("bypass");
+    expect(restored?.activeModel).toBe("claude-opus-5-5");
+    expect(restored?.activeModelName).toBe("Opus 5.5");
+  });
+});
+
+describe("模型不一致提醒（modelMismatch）", () => {
+  const claudeModels: ModelList = {
+    models: [
+      { id: "default", name: "Default (recommended)", description: "", efforts: ["low", "medium", "high"], isDefault: true },
+      { id: "opus", name: "Opus 5.5", description: "最强", efforts: ["low", "medium", "high", "max"], defaultEffort: "high" },
+      { id: "sonnet", name: "Sonnet 5", description: "均衡", efforts: ["low", "medium", "high"] },
+    ],
+    default: { model: "default" },
+  };
+
+  test("normalizeModelId 和 findPickId 正确规范化并匹配清单 id", () => {
+    expect(normalizeModelId("claude-opus-5-5")).toBe("opus-5-5");
+    expect(normalizeModelId("claude-opus-5-5[1m]")).toBe("opus-5-5");
+    expect(normalizeModelId("claude-sonnet-4-5-20250929")).toBe("sonnet-4-5");
+    expect(normalizeModelId("claude-sonnet-4-5-20250929[1m]")).toBe("sonnet-4-5");
+    expect(normalizeModelId("claude-opus-5")).not.toBe(normalizeModelId("claude-opus-5-5"));
+
+    expect(findPickId(claudeModels.models, "claude-opus-5-5", "Opus 5.5")).toBe("opus");
+    expect(findPickId(claudeModels.models, "claude-opus-5-5[1m]", "Opus 5.5 (1M)")).toBe("opus");
+    expect(findPickId(claudeModels.models, "claude-haiku-5", "Haiku 5")).toBeUndefined();
+    expect(findPickId([{ id: "claude-opus-5-5", name: "Custom", description: "", efforts: [] }], "claude-opus-5-5", "Opus 5.5")).toBe("claude-opus-5-5");
+  });
+
+  test("接着聊时模型不一致带上 modelMismatch（含 pickId、oldBin）并持久化；手机选模型后清掉", async () => {
+    const models = new Models({ fetch: { claude: async () => claudeModels } });
+    await models.get("claude"); // 预热缓存
+    const env = setup({ models, oldBin: () => ({ version: "2.1.236", newer: "2.1.332" }) });
+
+    const p = env.chats.start({
+      tool: "claude",
+      project: PROJECT,
+      mode: "ask",
+      text: "接着聊",
+      clientMsgId: "mm-1",
+      deviceId: "d",
+      adopt: { id: "orig1", fork: false, preface: [], pcModel: "claude-opus-5-5" },
+    });
+    const h = env.claude.last;
+    h.ev({ k: "model", model: "claude-opus-5" });
+    h.ev({ k: "session", id: "orig1" });
+    const s = await p;
+
+    expect(s.activeModel).toBe("claude-opus-5");
+    expect(s.activeModelName).toBe("Opus 5");
+    expect(s.modelMismatch).toEqual({
+      pcModel: "claude-opus-5-5",
+      pcModelName: "Opus 5.5",
+      pickId: "opus",
+      oldBin: { version: "2.1.236", newer: "2.1.332" },
+    });
+    expect(env.events.filter((e) => e.type === "chatState").at(-1)).toMatchObject({
+      key: s.key,
+      activeModel: "claude-opus-5",
+      modelMismatch: { pcModel: "claude-opus-5-5", pcModelName: "Opus 5.5", pickId: "opus", oldBin: { version: "2.1.236", newer: "2.1.332" } },
+    });
+
+    // 重启后从 control-sessions.json 读回来仍保留 modelMismatch
+    env.chats.stop();
+    const env2 = setup({ dir: env.dir, models });
+    expect(env2.chats.find(s.key)?.modelMismatch).toEqual(s.modelMismatch);
+
+    // 手机选了模型发消息：清掉 modelMismatch 并通过 chatState 通知手机
+    env2.chats.send(s.key, "改用 opus", "mm-2", { model: "opus" });
+    expect(env2.chats.find(s.key)?.modelMismatch).toBeUndefined();
+    expect(env2.events.filter((e) => e.type === "chatState").at(-1)).toMatchObject({
+      key: s.key,
+      modelMismatch: null,
+    });
+
+    // 选完模型后驱动再报旧模型也不再触发提醒
+    env2.claude.last.ev({ k: "model", model: "claude-opus-5" });
+    expect(env2.chats.find(s.key)?.modelMismatch).toBeUndefined();
+
+    // 再重启仍是清空的
+    env2.chats.stop();
+    const env3 = setup({ dir: env.dir });
+    expect(env3.chats.find(s.key)?.modelMismatch).toBeUndefined();
+  });
+
+  test("模型规范化后一致不带 modelMismatch；实际模型切回一致也会清掉", async () => {
+    const env = setup();
+    const p = env.chats.start({
+      tool: "claude",
+      project: PROJECT,
+      mode: "ask",
+      text: "接着聊",
+      clientMsgId: "eq-1",
+      deviceId: "d",
+      adopt: { id: "eq1", fork: true, preface: [], pcModel: "claude-opus-5-5-20260115[1m]" },
+    });
+    const h = env.claude.last;
+    h.ev({ k: "model", model: "claude-opus-5-5" });
+    h.ev({ k: "session", id: "eq1-fork" });
+    const s = await p;
+    expect(s.modelMismatch).toBeUndefined();
+
+    // 之后模型变成不一致 → 出现提醒；再变回一致 → 清掉并发 chatState
+    h.ev({ k: "model", model: "claude-opus-5" });
+    expect(env.chats.find(s.key)?.modelMismatch?.pcModel).toBe("claude-opus-5-5-20260115[1m]");
+    h.ev({ k: "model", model: "claude-opus-5-5[1m]" });
+    expect(env.chats.find(s.key)?.modelMismatch).toBeUndefined();
+    expect(env.events.filter((e) => e.type === "chatState").at(-1)).toMatchObject({
+      key: s.key,
+      modelMismatch: null,
+    });
+  });
+
+  test("手机自己选了模型开始时不提醒；新对话按 pcModel 比较且异步补全 pickId", async () => {
+    const models = new Models({ fetch: { claude: async () => claudeModels } });
+    const env = setup({ models, recentPcModel: () => "claude-opus-5-5" });
+
+    // 手机自己指定了模型：不提醒
+    const p1 = env.chats.start({
+      tool: "claude",
+      project: PROJECT,
+      mode: "ask",
+      text: "用 sonnet",
+      clientMsgId: "pick-1",
+      deviceId: "d",
+      model: "sonnet",
+    });
+    env.claude.last.ev({ k: "model", model: "claude-sonnet-5" });
+    env.claude.last.ev({ k: "session", id: "pick1" });
+    expect((await p1).modelMismatch).toBeUndefined();
+
+    // 手机没选模型（跟电脑上一样）：缓存冷的时候先发无 pickId 的提醒，清单拉到后补上 pickId
+    const p2 = env.chats.start({
+      tool: "claude",
+      project: PROJECT,
+      mode: "ask",
+      text: "新对话",
+      clientMsgId: "new-1",
+      deviceId: "d",
+    });
+    env.claude.last.ev({ k: "model", model: "claude-opus-5" });
+    env.claude.last.ev({ k: "session", id: "new1" });
+    const s2 = await p2;
+    expect(s2.modelMismatch?.pcModel).toBe("claude-opus-5-5");
+    // 等微任务跑完异步拉清单
+    await new Promise((r) => setTimeout(r, 10));
+    expect(env.chats.find(s2.key)?.modelMismatch?.pickId).toBe("opus");
+    expect(env.events.filter((e) => e.type === "chatState").at(-1)).toMatchObject({
+      key: s2.key,
+      modelMismatch: { pcModel: "claude-opus-5-5", pcModelName: "Opus 5.5", pickId: "opus" },
+    });
   });
 });

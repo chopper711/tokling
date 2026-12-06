@@ -53,9 +53,17 @@ final class PhoneSync: NSObject {
     #endif
 
     /// applicationContext 每次都是整份替换，所以快照和会话各留一份，谁更新都一起发
-    private var context: [String: Any] = [:]
+    /// 变装从一开始就带着：App 重启后第一次推快照也会告诉手表“现在没变装”，手表不会停在上次的装扮
+    private var context: [String: Any] = ["cosplay": CosplayPair.none.payload]
     private var lastSessions: Data?
     private let lock = NSLock()
+
+    /// 下一次要发给手表的整份内容（测试用）
+    var pendingContext: [String: Any] {
+        lock.lock()
+        defer { lock.unlock() }
+        return context
+    }
 
     func start() {
         #if canImport(WatchConnectivity) && os(iOS)
@@ -69,6 +77,11 @@ final class PhoneSync: NSObject {
         guard let data = try? JSONEncoder().encode(snap) else { return }
         send(["snapshot": data, "theme": themeId, "style": style, "lang": AppLang.resolved,
               "showUsed": DisplayPrefs.showUsed, "resetClock": DisplayPrefs.resetClock]) // 显示偏好、语言手表也跟着
+    }
+
+    /// AI 变装：手机算好左右眼各变哪家（没买、演示模式都发 .none），手表只管画
+    func pushCosplay(_ pair: CosplayPair) {
+        send(["cosplay": pair.payload])
     }
 
     /// 电脑下发的工具名单（名字、颜色）：手表列表和卫星点按它上色。老小助手发空名单，手表用写死的

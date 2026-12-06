@@ -77,7 +77,7 @@ test("Antigravity 的配置", () => {
   expect(cfg.tool).toBe("antigravity");
   expect(cfg.bin()).toBe("/x/agy");
   expect(cfg.args).toEqual(["acp"]);
-  expect(cfg.modes).toEqual({ ask: "default", edits: "accept-edits" });
+  expect(cfg.modes).toEqual({ ask: "default", edits: "accept-edits", bypass: "auto" });
   expect(cfg.env.AGY_ACP_FORCE_FILE_STORAGE).toBe("1");
   expect(cfg.env.AGY_CLI_DISABLE_AUTO_UPDATE).toBe("1");
   expect(cfg.env.PATH).toBe("/bin");

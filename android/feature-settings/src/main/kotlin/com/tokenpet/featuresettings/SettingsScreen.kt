@@ -239,28 +239,16 @@ private fun SettingsRoot(client: HelperClient, feed: SessionFeed, covered: Boole
             footer = localized(R.string.settings_screen_the_last_three_eye_styles_and_locked),
         ) {
             val theme = Theme.byId(themeId)
-            // 每种造型都实时动起来，直接看效果再选
-            Column(Modifier.padding(horizontal = 12.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                for (row in PetStyle.entries.chunked(4)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        for (st in row) {
-                            // 读 skins 这个状态，买了外观包以后这里马上开锁
-                            val opened = skins || Growth.isUnlockedStyle(st, stats.unlocked, false)
-                            val kept = !opened && GrowthStore.isLegacyStyle(st, styleRaw)
-                            StylePreview(st, theme, selected = st.raw == styleRaw, live = !covered, locked = !opened && !kept, kept = kept,
-                                modifier = Modifier.weight(1f)) {
-                                if (opened || kept) {
-                                    styleRaw = st.raw
-                                    lockedHint = null
-                                } else {
-                                    lockedHint = GrowthStore.lockedHint(Reward.Style(st))
-                                    Haptics.warning()
-                                }
-                            }
-                        }
-                        repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
-                    }
-                }
+            // 横着滑选眼睛：中间那只实时动起来，点它才选中
+            Column(Modifier.padding(vertical = 12.dp)) {
+                StyleCarousel(
+                    styleRaw, theme, live = !covered,
+                    // 读 skins 这个状态，买了外观包以后这里马上开锁
+                    isOpen = { st -> skins || Growth.isUnlockedStyle(st, stats.unlocked, false) },
+                    isKept = { st -> !(skins || Growth.isUnlockedStyle(st, stats.unlocked, false)) && GrowthStore.isLegacyStyle(st, styleRaw) },
+                    onPick = { st -> styleRaw = st.raw; lockedHint = null },
+                    onLocked = { st -> lockedHint = GrowthStore.lockedHint(Reward.Style(st)) },
+                )
             }
             RowDivider()
             Row(
@@ -409,57 +397,6 @@ private fun SettingsRoot(client: HelperClient, feed: SessionFeed, covered: Boole
 }
 
 /** 设置页里的造型预览：一只真的会动的小宠物，点它会开心并震一下 */
-@Composable
-internal fun StylePreview(
-    style: PetStyle, theme: Theme, selected: Boolean, live: Boolean, modifier: Modifier = Modifier,
-    /** 要成就解锁、还没解锁：盖一层锁，点了只交给 onSelect（由它提示还差什么） */
-    locked: Boolean = false,
-    /** 老用户升级前就在用、现在要成就解锁的：照常能用，标一下“已在用” */
-    kept: Boolean = false,
-    onSelect: () -> Unit,
-) {
-    val brain = remember { PetBrain().apply { ambient = false } }
-    val shape = RoundedCornerShape(14.dp)
-    val tap = tap@{
-        onSelect()
-        if (locked) return@tap
-        Haptics.detent()
-        brain.ambient = false
-        brain.touchDown(Vec.Zero)
-        brain.touchUp(isDrag = false, wasLongPress = false)
-        brain.touchDown(Vec.Zero)
-        brain.touchUp(isDrag = false, wasLongPress = false) // 连点两下 = 开心
-    }
-    Column(
-        // 整块（预览 + 名字）都能点：选中，同时宠物开心一下
-        modifier.clip(shape).clickable(onClick = tap),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Box(
-            Modifier.fillMaxWidth().height(92.dp).clip(shape)
-                .background(Brush.verticalGradient(listOf(theme.bgTop, theme.bgBottom)))
-                .border(if (selected) 2.5.dp else 1.dp, if (selected) Sheet.accent else Sheet.dim.copy(alpha = 0.25f), shape),
-        ) {
-            // 被子页面盖住时不画，省得在看不见的地方白跑动画
-            // 只让选中的那只动：7 只一起按 30 帧画，滚动设置页会卡
-            if (live) PetView(brain, theme, style, modifier = Modifier.fillMaxSize(), fps = 30.0, paused = !selected, motion = false)
-            if (locked) {
-                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.Lock, null, tint = Color.White, modifier = Modifier.size(18.dp))
-                }
-            }
-            // 盖一层接住点击：点预览是“选这个造型”，不是逗里面那只
-            Box(Modifier.fillMaxSize().clickable(interactionSource = null, indication = null, onClick = tap))
-        }
-        Text(
-            if (kept) localized(R.string.settings_screen_in_use, style.title) else style.title,
-            color = if (selected) Sheet.accent else if (locked) Sheet.dim else Sheet.text, fontSize = 12.sp, maxLines = 1,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-        )
-    }
-}
-
 @Composable
 internal fun ThemeChip(theme: Theme, selected: Boolean, locked: Boolean = false, kept: Boolean = false, onClick: () -> Unit) {
     val shape = RoundedCornerShape(12.dp)

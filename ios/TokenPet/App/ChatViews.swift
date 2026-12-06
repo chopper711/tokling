@@ -159,7 +159,11 @@ struct ChatView: View {
     @State private var groupOverride: [Int: Bool] = [:]
     /// 这页里改过的模型 / 强度：从下一条消息起生效；nil = 没改过，用小助手报的当前值
     @State private var nextChoice: ModelChoice?
+    /// 这页里改过的权限模式：从下一条消息起生效；nil = 没改过，用会话当前的 mode
+    @State private var nextMode: ChatMode?
     @State private var showModels = false
+    /// 本页里点过 × 关掉的模型不一致提醒 key（和 UserDefaults 同步，触发即时重画）
+    @State private var dismissedMismatch: Set<String> = []
     @FocusState private var focused: Bool
     /// 对话上面「之前聊的」（电脑上的会话记录，只读）：从哪拉、拉到的、在不在拉、拉失败没有
     @State private var earlierSource: ChatEarlier.Source?
@@ -192,6 +196,7 @@ struct ChatView: View {
     /// 小助手能给完整输出（第二版）；演示也算
     private var stream: Bool { control.isDemo || control.helperClient.caps.contains("chatStream") }
     private var picker: Bool { control.has(ChatCaps.picker) }
+    private var canBypass: Bool { control.has(ChatCaps.bypassMode) }
 
     /// 列表尾巴变了就该考虑滚到底
     private struct Tail: Equatable {
@@ -236,6 +241,20 @@ struct ChatView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, 20)
                 .padding(.bottom, 4)
+            }
+            if let mismatch = activeMismatch(c) {
+                ModelMismatchBanner(
+                    activeModel: ChatModels.activeModelLabel(for: c) ?? "",
+                    mismatch: mismatch,
+                    p: p,
+                    onSwitch: mismatch.pickId.map { id in { switchToModel(id, chat: c) } },
+                    onDismiss: { dismissMismatch(c, mismatch) }
+                )
+                .frame(maxWidth: SheetLayout.maxContentWidth)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 6)
+                .transition(.opacity.combined(with: .move(edge: .top)))
             }
             ScrollView {
                 // 不用 LazyVStack：懒加载时底部哨兵的位置不准，scrollTo 滚不到真正的底
@@ -380,6 +399,9 @@ struct ChatView: View {
             #endif
         }
         .onDisappear { feed.close(initial.key) }
+        .onChange(of: chat.mode) { _, m in
+            if nextMode?.rawValue == m { nextMode = nil }
+        }
         .task(id: initial.tool) { if picker { await feed.loadModels(tool: initial.tool) } }
         .sheet(isPresented: $showModels) {
             ModelPickerSheet(tool: c.tool, theme: p.theme, choice: Binding(
@@ -397,6 +419,31 @@ struct ChatView: View {
         if Privacy.on { return nil }
         if c.fromPC, c.forked == true { return String(localized: "复制自电脑上的对话，电脑上原来那个不受影响", bundle: AppLang.bundle) }
         return AdoptFlow.resumeHint(c)
+    }
+
+    private func activeMismatch(_ c: ManagedChat) -> ModelMismatch? {
+        guard let m = ModelMismatchFlow.visible(for: c, nextChoice: nextChoice) else { return nil }
+        let k = ModelMismatchFlow.dismissKey(sessionKey: c.key, pcModel: m.pcModel)
+        return dismissedMismatch.contains(k) ? nil : m
+    }
+
+    /// 点「改用 {pcModelName}」：和模型胶囊选模型同一套逻辑，设置 nextChoice，提示条立即消失
+    private func switchToModel(_ pickId: String, chat c: ManagedChat) {
+        Haptics.shared.button()
+        let picked = ModelMismatchFlow.choice(for: pickId, in: feed.modelLists[c.tool])
+        withAnimation(.easeOut(duration: 0.18)) {
+            nextChoice = picked
+        }
+        ChatModels.save(picked, tool: c.tool)
+    }
+
+    private func dismissMismatch(_ c: ManagedChat, _ m: ModelMismatch) {
+        Haptics.shared.tick()
+        let k = ModelMismatchFlow.dismissKey(sessionKey: c.key, pcModel: m.pcModel)
+        ModelMismatchFlow.dismiss(sessionKey: c.key, pcModel: m.pcModel)
+        withAnimation(.easeOut(duration: 0.18)) {
+            _ = dismissedMismatch.insert(k)
+        }
     }
 
     // MARK: 之前聊的
@@ -575,16 +622,25 @@ struct ChatView: View {
         let empty = draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let off = feed.remoteOff
         return VStack(alignment: .leading, spacing: 8) {
-            if picker && !off {
-                HStack(spacing: 8) {
-                    ModelCapsule(choice: ChatModels.current(next: nextChoice, chat: c), list: feed.modelLists[c.tool], p: p,
-                                 compact: true) { showModels = true }
-                    if nextChoice != nil {
-                        Text("下一条起生效").font(.system(size: 10.5)).foregroundStyle(p.dim)
+            if (picker || canBypass) && !off {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        if picker {
+                            ModelCapsule(choice: ChatModels.current(next: nextChoice, chat: c), list: feed.modelLists[c.tool],
+                                         activeModel: ChatModels.activeModelLabel(for: c), p: p, compact: true) { showModels = true }
+                        }
+                        if canBypass {
+                            ModeCapsule(mode: ChatModes.current(next: nextMode, chat: c), canBypass: true, p: p, compact: true) { m in
+                                nextMode = m.rawValue == c.mode ? nil : m
+                            }
+                        }
+                        if nextChoice != nil || nextMode != nil {
+                            Text("下一条起生效").font(.system(size: 10.5)).foregroundStyle(p.dim)
+                        }
                     }
-                    Spacer(minLength: 0)
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 1)
                 }
-                .padding(.leading, 4)
             }
             if off {
                 Label("电脑上关掉了遥控。到「设置 → 遥控」点「开始设置」，电脑上点「允许」就能接着聊。", systemImage: "pause.circle")
@@ -684,12 +740,15 @@ struct ChatView: View {
         draft = ""
         sendError = nil
         sending = true
+        let sentMode = canBypass ? nextMode : nil
         Task {
-            if let e = await feed.send(initial.key, text, choice: picker ? nextChoice : nil) {
+            if let e = await feed.send(initial.key, text, choice: picker ? nextChoice : nil, mode: sentMode?.rawValue) {
                 sendError = e
                 // 把刚才打的字放回去；这段时间又打了新字就接在后面
                 draft = draft.isEmpty ? text : text + "\n" + draft
                 Haptics.shared.warning()
+            } else if sentMode != nil, nextMode == sentMode {
+                nextMode = nil
             }
             sending = false
         }
@@ -762,6 +821,72 @@ private extension View {
 }
 
 // MARK: - 一条消息
+
+/// 实际模型和电脑上不一致时的顶部黄色提示条
+private struct ModelMismatchBanner: View {
+    let activeModel: String
+    let mismatch: ModelMismatch
+    let p: ChatPalette
+    let onSwitch: (() -> Void)?
+    let onDismiss: () -> Void
+
+    var body: some View {
+        let pcName = mismatch.displayName
+        let curName = activeModel.isEmpty ? "—" : activeModel
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .top, spacing: 7) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(p.gold)
+                    .padding(.top, 1)
+                Text(String(localized: "这次用的是 \(curName)，电脑上用的是 \(pcName)", bundle: AppLang.bundle))
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(p.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 4)
+                Button(action: onDismiss) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 10.5, weight: .bold))
+                        .foregroundStyle(p.dim)
+                        .frame(width: 24, height: 24)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("关闭")
+            }
+            if let old = mismatch.oldBin {
+                Text(String(localized: "电脑上的小助手用的是旧版 Claude Code \(old.version)，本机还有 \(old.newer)。在电脑终端运行 claude update，或删掉旧版后重启 Tokling 小助手", bundle: AppLang.bundle))
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(p.dim)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.leading, 20)
+            }
+            if let onSwitch {
+                Button(action: onSwitch) {
+                    Text(String(localized: "改用 \(pcName)", bundle: AppLang.bundle))
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(p.theme.isLight ? .white : p.theme.bgTop)
+                        .padding(.horizontal, 12)
+                        .frame(height: 26)
+                        .background(Capsule().fill(p.gold))
+                }
+                .buttonStyle(.plain)
+                .padding(.leading, 20)
+                .padding(.top, 1)
+            } else if mismatch.oldBin == nil {
+                Text(String(localized: "点下方模型胶囊选 \(pcName)，或在电脑终端运行 claude update 后重启小助手", bundle: AppLang.bundle))
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(p.dim)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.leading, 20)
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(p.gold.opacity(p.theme.isLight ? 0.14 : 0.12)))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(p.gold.opacity(p.theme.isLight ? 0.45 : 0.35), lineWidth: 1))
+    }
+}
 
 /// 自己发的：右边的气泡
 struct UserBubble: View {

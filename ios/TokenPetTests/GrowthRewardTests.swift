@@ -25,18 +25,29 @@ final class GrowthRewardTests: XCTestCase {
         XCTAssertEqual(Growth.lockedStyles, [.cat, .crt, .mecha])
         XCTAssertEqual(Set(Growth.lockedThemes), ["magenta", "aurora", "mono", "holo", "matrix", "lava", "gold"])
         // 一直能用的
-        for st in [PetStyle.visor, .core, .pixel, .ring] { XCTAssertTrue(Growth.isOpen(.style(st), unlocked: [], skins: false)) }
-        for t in ["neon", "amber"] { XCTAssertTrue(Growth.isOpen(.theme(t), unlocked: [], skins: false)) }
-        XCTAssertTrue(Growth.isOpen(.accessory(.none), unlocked: [], skins: false))
+        for st in [PetStyle.visor, .pixel, .ring] { XCTAssertTrue(Growth.isOpen(.style(st), unlocked: [])) }
+        for t in ["neon", "amber"] { XCTAssertTrue(Growth.isOpen(.theme(t), unlocked: [])) }
+        XCTAssertTrue(Growth.isOpen(.accessory(.none), unlocked: []))
     }
 
-    func testUnlockByBadgeOrSkins() {
-        XCTAssertFalse(Growth.isOpen(.style(.cat), unlocked: [], skins: false))
-        XCTAssertTrue(Growth.isOpen(.style(.cat), unlocked: ["streak7"], skins: false))
-        XCTAssertFalse(Growth.isOpen(.style(.mecha), unlocked: ["streak7", "streak30"], skins: false))
-        XCTAssertTrue(Growth.isOpen(.theme("magenta"), unlocked: ["link"], skins: false))
-        for st in PetStyle.allCases { XCTAssertTrue(Growth.isOpen(.style(st), unlocked: [], skins: true)) }
-        for t in Theme.all { XCTAssertTrue(Growth.isOpen(.theme(t.id), unlocked: [], skins: true)) }
+    func testCoreMigratesToVisor() {
+        let d = UserDefaults(suiteName: "migrate-test")!
+        d.removePersistentDomain(forName: "migrate-test")
+        d.set("core", forKey: "petStyle")
+        PetStyle.migrateStored(d)
+        XCTAssertEqual(d.string(forKey: "petStyle"), "visor")
+        d.set("cat", forKey: "petStyle")
+        PetStyle.migrateStored(d)
+        XCTAssertEqual(d.string(forKey: "petStyle"), "cat")
+        XCTAssertNil(PetStyle(rawValue: "core"))
+        XCTAssertEqual(PetStyle.allCases.count, 6)
+    }
+
+    func testUnlockOnlyByBadge() {
+        XCTAssertFalse(Growth.isOpen(.style(.cat), unlocked: []))
+        XCTAssertTrue(Growth.isOpen(.style(.cat), unlocked: ["streak7"]))
+        XCTAssertFalse(Growth.isOpen(.style(.mecha), unlocked: ["streak7", "streak30"]))
+        XCTAssertTrue(Growth.isOpen(.theme("magenta"), unlocked: ["link"]))
     }
 
     func testLockedHint() {

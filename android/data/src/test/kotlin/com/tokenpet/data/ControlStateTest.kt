@@ -120,4 +120,72 @@ class ControlStateTest {
         assertTrue(store.event(event("""{"type":"resync","seq":10}""")))
         assertEquals(10L, store.seq)
     }
+
+    @Test fun chatModeOptionsAndFallbackRespectBypassCapability() {
+        assertEquals(listOf("ask", "edits"), ChatMode.options(emptySet()))
+        assertEquals(listOf("ask", "edits", "bypass"), ChatMode.options(setOf("bypassMode")))
+        assertEquals("ask", ChatMode.valid("bypass", emptySet()))
+        assertEquals("bypass", ChatMode.valid("bypass", setOf("bypassMode")))
+        assertEquals("edits", ChatMode.valid("edits", emptySet()))
+        assertEquals("ask", ChatMode.valid("other", setOf("bypassMode")))
+        assertEquals("ask", ChatMode.valid(null, setOf("bypassMode")))
+    }
+
+    @Test fun chatSelectionPersistsModePerToolAndClampsWithoutBypassCap() {
+        val prefs = mutableMapOf<String, String?>()
+        ChatSelection("claude", "p", "opus", "high", ChatMode.BYPASS).save(prefs::set)
+        ChatSelection("codex", "q", mode = ChatMode.EDITS).save(prefs::set)
+        val claude = ChatSelection.saved("claude", prefs::get)
+        val codex = ChatSelection.saved("codex", prefs::get)
+        val fresh = ChatSelection.saved("antigravity", prefs::get)
+        assertEquals(ChatMode.BYPASS, claude.mode)
+        assertEquals(ChatMode.EDITS, codex.mode)
+        assertEquals(ChatMode.ASK, fresh.mode)
+
+        val projects = listOf(ControlProject("p", "项目", "1"))
+        assertEquals(ChatMode.ASK, claude.resolve(projects, emptyList(), emptySet()).mode)
+        assertEquals(ChatMode.BYPASS, claude.resolve(projects, emptyList(), setOf("bypassMode")).mode)
+        assertEquals(ChatMode.EDITS, codex.resolve(projects, emptyList(), emptySet()).mode)
+
+        val body = startBody(claude, "开始", "m1", null, false)
+        assertEquals("bypass", body["mode"]!!.jsonPrimitive.content)
+        val adopt = startBody(codex, "继续", "m2", "codex:1", false)
+        assertEquals("edits", adopt["mode"]!!.jsonPrimitive.content)
+    }
+
+    @Test fun chatStateUpdatesModeAndActiveModelWithoutClobberingOmittedFields() {
+        val store = Store()
+        val key = "claude:1"
+        store.putChat(ManagedChat(key, "claude", "my-app", "旧标题", "ask", true, "1"))
+        store.event(event("""{"seq":2,"type":"chatState","key":"claude:1","running":true,"mode":"bypass","activeModel":"claude-opus-5-5","activeModelName":"Opus 5.5"}"""))
+        val updated = store.chats.single()
+        assertEquals("bypass", updated.mode)
+        assertEquals("claude-opus-5-5", updated.activeModel)
+        assertEquals("Opus 5.5", updated.activeModelName)
+
+        // 后续只带 running 的 chatState 不应把 mode 和 activeModel 冲掉
+        store.event(event("""{"seq":3,"type":"chatState","key":"claude:1","running":false}"""))
+        val kept = store.chats.single()
+        assertFalse(kept.running)
+        assertEquals("bypass", kept.mode)
+        assertEquals("claude-opus-5-5", kept.activeModel)
+        assertEquals("Opus 5.5", kept.activeModelName)
+    }
+
+    @Test fun chatStateSetsPreservesAndClearsModelMismatch() {
+        val store = Store()
+        val key = "claude:1"
+        store.putChat(ManagedChat(key, "claude", "my-app", "旧标题", "ask", true, "1"))
+        store.event(event("""{"seq":2,"type":"chatState","key":"claude:1","running":true,"activeModel":"claude-opus-5","activeModelName":"Opus 5","modelMismatch":{"pcModel":"claude-opus-5-5","pcModelName":"Opus 5.5","pickId":"opus","oldBin":{"version":"2.1.236","newer":"2.1.332"}}}"""))
+        val expected = ModelMismatch("claude-opus-5-5", "Opus 5.5", "opus", ModelMismatch.OldBin("2.1.236", "2.1.332"))
+        assertEquals(expected, store.chats.single().modelMismatch)
+
+        // 不带 modelMismatch 字段时保留
+        store.event(event("""{"seq":3,"type":"chatState","key":"claude:1","running":false}"""))
+        assertEquals(expected, store.chats.single().modelMismatch)
+
+        // 明确带 modelMismatch: null 时清掉
+        store.event(event("""{"seq":4,"type":"chatState","key":"claude:1","running":false,"modelMismatch":null}"""))
+        assertNull(store.chats.single().modelMismatch)
+    }
 }

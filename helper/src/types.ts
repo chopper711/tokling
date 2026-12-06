@@ -282,7 +282,8 @@ export type ControlEvent =
   | { seq: number; type: "control"; enabled: boolean; granted: boolean }
   // 下面两种只发给授权范围是 full 的设备
   | { seq: number; type: "chat"; key: string; item: ChatItem }
-  | { seq: number; type: "chatState"; key: string; running: boolean; title?: string };
+  // mode、activeModel、activeModelName、modelMismatch 是 1.1.2 加的，可选，旧手机忽略；modelMismatch 为 null 表示清掉
+  | { seq: number; type: "chatState"; key: string; running: boolean; title?: string; mode?: ChatMode; activeModel?: string; activeModelName?: string; modelMismatch?: ModelMismatch | null };
 
 // ───────── 手机发起的对话（设计文档 2026-11-26-remote-control-design.md 第 16 节）─────────
 
@@ -292,7 +293,9 @@ export type ControlScope = "approve" | "full";
 import { TOOL_IDS, TOOL_NAMES } from "./control/registry";
 import type { ActionKind } from "./sessions/events";
 export type { ActionKind };
-export type ChatMode = "ask" | "edits"; // 每一步都问我 / 改文件不用问
+/** 每一步都问我 / 改文件不用问 / 全部放行（1.1.2 起，等同 Claude Code 的 Bypass Permissions，手机看 caps 里的 bypassMode 才显示） */
+export type ChatMode = "ask" | "edits" | "bypass";
+export const CHAT_MODES: readonly ChatMode[] = ["ask", "edits", "bypass"];
 
 /** 托管会话的一条聊天记录 */
 export interface ChatItem {
@@ -360,6 +363,18 @@ export interface ControlStatus {
   toolList: ToolListItem[];
 }
 
+/** 实际模型和电脑上不一致时的提醒信息（1.1.2，老手机忽略） */
+export interface ModelMismatch {
+  /** 电脑上用的原样模型 id，如 claude-opus-5-5 */
+  pcModel: string;
+  /** 给人看的电脑端模型名，如 Opus 5.5 */
+  pcModelName?: string;
+  /** 模型清单里对应的 id（如 "opus"）；找不到就不带 */
+  pickId?: string;
+  /** 小助手用的命令行不是本机最新那个版本时 */
+  oldBin?: { version: string; newer: string };
+}
+
 /** 托管会话列表里的一项（GET /v1/control/sessions） */
 export interface ManagedSession {
   key: string;
@@ -379,4 +394,9 @@ export interface ManagedSession {
   clientName?: string; // 给人看的名字，比如"终端里的 Claude Code"
   // ── 1.1：接过来的会话，接手前电脑上聊的在哪（原会话 key、n 小于 before 的那些），手机用 /v1/control/history/{key}/items 拉 ──
   earlier?: { key: string; before: number };
+  // ── 1.1.2：AI 实际在用的模型（目前只有 Claude 报：SDK 的 system/init 里的 model），手机在“跟电脑上一样”后面括号里显示 ──
+  activeModel?: string; // 原样的模型 id，比如 claude-opus-5-5
+  activeModelName?: string; // 给人看的名字，比如 Opus 5.5
+  // ── 1.1.2：跟电脑上一样时，实际模型和电脑上不一致的提醒（老手机忽略） ──
+  modelMismatch?: ModelMismatch;
 }

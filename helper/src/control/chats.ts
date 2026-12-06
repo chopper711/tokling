@@ -5,10 +5,11 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
 import { redact, scrubPaths } from "../sessions/privacy";
-import { TOOLS, TOOL_NAME, type ActionKind, type ApprovalOutcome, type ChatItem, type ChatMode, type ManagedSession, type PcClient, type Tool } from "../types";
+import { CHAT_MODES, TOOLS, TOOL_NAME, type ActionKind, type ApprovalOutcome, type ChatItem, type ChatMode, type ManagedSession, type ModelMismatch, type PcClient, type Tool } from "../types";
 import type { AgentDriver, AgentEvent, AgentHandle, AgentModel, ToolDetail } from "./agent";
 import type { Approvals } from "./approvals";
 import { clipDetail, DETAIL_MAX, finishDetail, relPaths } from "./detail";
+import type { ModelEntry, Models } from "./models";
 import { clientName, openOnPc, type PcLog } from "./pc-log";
 import type { Project } from "./projects";
 import { currentLang, tr, withLang, type Lang } from "../i18n";
@@ -63,7 +64,7 @@ type AskInput = Parameters<Parameters<AgentDriver["open"]>[0]["ask"]>[0];
 type Timer = ReturnType<typeof setTimeout>;
 export type ChatEmit =
   | { type: "chat"; key: string; item: ChatItem }
-  | { type: "chatState"; key: string; running: boolean; title?: string };
+  | { type: "chatState"; key: string; running: boolean; title?: string; mode?: ChatMode; activeModel?: string; activeModelName?: string; modelMismatch?: ModelMismatch | null };
 
 /** 会话表里的一条（control-sessions.json） */
 interface Rec {
@@ -96,6 +97,12 @@ interface Rec {
   earlier?: { key: string; before: number };
   /** 原会话文件里我们最后看到的那条记录（第四版对账用）；没有就是还不知道 */
   anchor?: string;
+  /** AI 实际在用的模型（1.1.2，驱动报上来的）；没报过就不带 */
+  activeModel?: string;
+  /** 电脑上用的模型（1.1.2：接管时读原会话最后一条 assistant 的 model，新对话取最近 7 天电脑会话的模型） */
+  pcModel?: string;
+  /** 跟电脑上一样时，实际模型和 pcModel 不一致的提醒信息；一致或手机自己选了模型就清掉 */
+  modelMismatch?: ModelMismatch;
 }
 
 /** 发起对话 / 接着聊电脑上的会话共用的参数 */
@@ -108,6 +115,8 @@ export interface StartOpts {
   deviceId: string;
   model?: string;
   effort?: string;
+  /** 手机新开对话时电脑上最近用的模型（由路由从会话追踪器取） */
+  pcModel?: string;
   /** 接着聊电脑上的会话：原会话 id、要不要分一份、放在开头的上文 */
   adopt?: {
     id: string;
@@ -118,6 +127,8 @@ export interface StartOpts {
     client?: PcClient;
     /** 接手时电脑上这个会话已经有多少条（读会话记录时的 total + 1）：n 小于它的是接手前聊的，手机对话页上面拉出来 */
     earlierBefore?: number;
+    /** 原会话里电脑上最后用的模型（没传时由 pcLog.lastModel 补读） */
+    pcModel?: string;
   };
 }
 
@@ -146,7 +157,7 @@ interface Conv {
   /** 刚跑完一轮（或进程半路没了），锚点要等记录写完再记；为真时不对账 */
   anchorStale?: boolean;
   anchorTimer?: Timer;
-  /** 当前进程用的模型和强度（开进程时传的，或之后 configure 过的） */
+  /** 当前进程用的模型、强度和批准模式（开进程时传的，或之后 configure 过的） */
   applied?: AgentModel;
   /** 驱动的工具调用 id → 聊天记录里的 n */
   actN: Map<string, number>;
@@ -188,6 +199,9 @@ export class Chats {
   private readonly pushes = new Map<string, { last: number; timer?: Timer }>();
   private readonly home: string;
   private readonly pcLog?: PcLog;
+  private readonly models?: Pick<Models, "get" | "cached">;
+  private readonly oldBin?: (tool: Tool) => { version: string; newer: string } | undefined;
+  private readonly recentPcModel?: (tool: Tool) => string | undefined;
   /** 设备 id → 它的语言；对话里后来补的说明按发起对话的手机的语言写。没有就用当前语言 */
   private readonly langOf?: (deviceId: string) => Lang;
   private genSeq = 0;
@@ -204,6 +218,12 @@ export class Chats {
     home?: string;
     /** 读电脑上的原会话文件（第四版：认客户端、发消息前对账）；没有就不对账 */
     pcLog?: PcLog;
+    /** 模型清单（用来反查 modelMismatch.pickId）；没有就不带 pickId */
+    models?: Pick<Models, "get" | "cached">;
+    /** 检查小助手当前用的工具是不是旧版（本机还有更高版本） */
+    oldBin?: (tool: Tool) => { version: string; newer: string } | undefined;
+    /** 手机新开对话时查最近 7 天电脑会话的模型；路由没传 pcModel 时兜底 */
+    recentPcModel?: (tool: Tool) => string | undefined;
     /** 设备 id → 语言（server.ts 从配置里查）；测试可以不给 */
     langOf?: (deviceId: string) => Lang;
   }) {
@@ -218,6 +238,9 @@ export class Chats {
     this.clearTimer = deps.clearTimer ?? clearTimeout;
     this.home = deps.home ?? homedir();
     if (deps.pcLog) this.pcLog = deps.pcLog;
+    if (deps.models) this.models = deps.models;
+    if (deps.oldBin) this.oldBin = deps.oldBin;
+    if (deps.recentPcModel) this.recentPcModel = deps.recentPcModel;
     if (deps.langOf) this.langOf = deps.langOf;
     this.load();
   }
@@ -268,14 +291,20 @@ export class Chats {
 
   /**
    * 进程不在就用 resumeId 重新起；有一轮在跑时先排队。
-   * pick 里带了模型 / 强度就从这一条起换掉（调用方已按白名单校验）；不带的保持会话当前的
+   * pick 里带了模型 / 强度 / 批准模式就从这一条起换掉（调用方已按白名单校验）；不带的保持会话当前的
    */
   send(key: string, text: string, clientMsgId: string, pick: AgentModel = {}): void {
     const c = this.get(key);
     if (!text.trim()) throw new ChatError("badRequest", tr("消息不能是空的", "Message can’t be empty"));
     if (clientMsgId && c.recentIds.includes(clientMsgId)) return;
-    if (pick.model) c.rec.model = pick.model;
+    const modeChanged = !!(pick.mode && pick.mode !== c.rec.mode);
+    const clearedMismatch = !!(pick.model && c.rec.modelMismatch);
+    if (pick.model) {
+      c.rec.model = pick.model;
+      delete c.rec.modelMismatch;
+    }
     if (pick.effort) c.rec.effort = pick.effort;
+    if (modeChanged) c.rec.mode = pick.mode!;
     // 接原会话的：先看电脑上后来又聊了没有（有的话插进来，进程关掉重开让 AI 也看到）
     if (!this.isRunning(c)) this.reconcile(c);
     if (!c.handle) {
@@ -288,7 +317,8 @@ export class Chats {
     c.queue.push({ text, clientMsgId, model: modelOf(c.rec), n: it.n });
     this.touch(c);
     this.pump(c);
-    this.syncState(c);
+    const emitted = this.syncState(c);
+    if ((modeChanged || clearedMismatch) && !emitted) this.emitState(c);
     this.saveTable();
   }
 
@@ -365,6 +395,17 @@ export class Chats {
     }
   }
 
+  /** 电脑上原会话最后一条 assistant 消息用的模型（跳过 <synthetic>）；读不出来返回 undefined */
+  lastModelOf(tool: Tool, id: string, cwd: string): string | undefined {
+    if (!this.pcLog?.lastModel) return undefined;
+    try {
+      return this.pcLog.lastModel(tool, id, cwd);
+    } catch (e) {
+      console.error("读电脑上会话的模型出错：", errText(e));
+      return undefined;
+    }
+  }
+
   /**
    * 电脑上关掉遥控：每个有进程或在跑的会话都收尾——记一句 reason、丢掉队列、撤待批准、
    * running 的工具调用改成 error、关进程、发 running:false。正在 start 的以 failed 结束。
@@ -408,6 +449,12 @@ export class Chats {
     const fixedKey = adopt && !adopt.fork ? `${opts.tool}:${adopt.id}` : undefined;
     if (fixedKey && this.has(fixedKey)) throw new ChatError("failed", tr("这个会话已经在手机上接着聊了", "This session is already continued on your phone"));
     const pick: AgentModel = { ...(opts.model ? { model: opts.model } : {}), ...(opts.effort ? { effort: opts.effort } : {}) };
+    // 电脑上用的模型：接管（含 fork）从原会话文件读，新对话取最近 7 天电脑会话的模型；只在手机没指定模型时拿来比较
+    const pcModel = adopt
+      ? adopt.pcModel ?? this.lastModelOf(opts.tool, adopt.id, opts.project.path)
+      : opts.pcModel ?? this.recentPcModel?.(opts.tool);
+    // 进程开的时候就用的模式，和模型一起记在 applied 里，之后换模式时按它比
+    const applied: AgentModel = { ...pick, mode: opts.mode };
     if (!driver) throw new ChatError("badRequest", notInstalled(opts.tool));
     if (!opts.text.trim()) throw new ChatError("badRequest", tr("消息不能是空的", "Message can’t be empty"));
     this.makeRoom();
@@ -465,6 +512,7 @@ export class Chats {
             ...(adopt?.fork ? { forked: true } : {}),
             ...(adopt && !adopt.fork && adopt.client ? { client: adopt.client } : {}),
             ...(adopt?.earlierBefore ? { earlier: { key: `${opts.tool}:${adopt.id}`, before: adopt.earlierBefore } } : {}),
+            ...(pcModel ? { pcModel } : {}),
           },
           items: [],
           nextN: 1,
@@ -478,7 +526,7 @@ export class Chats {
           outBuf: new Map(),
           actStart: new Map(),
           activeAt: t,
-          applied: { ...pick },
+          applied: { ...applied },
         };
         conv = c;
         gen0 = c.gen;
@@ -494,7 +542,7 @@ export class Chats {
           this.addItem(c, { role: "system", text: pcDivider() });
         }
         const first = this.addItem(c, { role: "user", text: opts.text, ...(opts.clientMsgId ? { clientMsgId: opts.clientMsgId } : {}) });
-        c.current = { text: opts.text, clientMsgId: opts.clientMsgId, model: { ...pick }, n: first.n };
+        c.current = { text: opts.text, clientMsgId: opts.clientMsgId, model: { ...applied }, n: first.n };
         this.remember(c, opts.clientMsgId);
         this.syncState(c);
         this.saveTable();
@@ -555,7 +603,7 @@ export class Chats {
   }
 
   private view(c: Conv): ManagedSession {
-    const { key, tool, project, title, mode, updatedAt, model, effort, origin, forked, client, earlier } = c.rec;
+    const { key, tool, project, title, mode, updatedAt, model, effort, origin, forked, client, earlier, activeModel, modelMismatch } = c.rec;
     return {
       key,
       tool,
@@ -571,6 +619,8 @@ export class Chats {
       // 接原会话的才带：手机对话页顶部按它说怎么在电脑上重新打开
       ...(origin === "pc" && !forked && client ? { client, clientName: clientName(tool, client) } : {}),
       ...(earlier ? { earlier: { ...earlier } } : {}),
+      ...activeModelOf(activeModel),
+      ...(modelMismatch ? { modelMismatch: cloneMismatch(modelMismatch) } : {}),
     };
   }
 
@@ -592,14 +642,15 @@ export class Chats {
     c.gen = gen;
     c.actN.clear();
     c.textN.clear();
-    // 重新起进程：接着用会话现在的 id（分出来的会话已经是新 id，不再分）和当前选的模型
+    // 重新起进程：接着用会话现在的 id（分出来的会话已经是新 id，不再分）和当前选的模型、模式
     const m = modelOf(c.rec);
     // 进程里的回调继承这个语言（驱动自己生成的报错按发起对话的手机的语言）
     const h = this.inLang(c.rec.deviceId, () => driver.open({
       cwd: c.rec.cwd,
       mode: c.rec.mode,
       resumeId: c.rec.resumeId,
-      ...m,
+      ...(m.model ? { model: m.model } : {}),
+      ...(m.effort ? { effort: m.effort } : {}),
       onEvent: (e) => this.inLang(c.rec.deviceId, () => this.onEvent(c, gen, e)),
       ask: (a) => this.inLang(c.rec.deviceId, () => this.ask(c, gen, a)),
     }));
@@ -619,11 +670,12 @@ export class Chats {
     c.inFlight = true;
     c.current = m;
     try {
-      // 这一条选的模型 / 强度和进程现在用的不一样：先换
+      // 这一条选的模型 / 强度 / 批准模式和进程现在用的不一样：先换
       const diff: AgentModel = {};
       if (m.model.model && m.model.model !== c.applied?.model) diff.model = m.model.model;
       if (m.model.effort && m.model.effort !== c.applied?.effort) diff.effort = m.model.effort;
-      if (diff.model || diff.effort) {
+      if (m.model.mode && m.model.mode !== c.applied?.mode) diff.mode = m.model.mode;
+      if (diff.model || diff.effort || diff.mode) {
         c.handle.configure?.(diff);
         c.applied = { ...c.applied, ...diff };
       }
@@ -780,6 +832,17 @@ export class Chats {
           this.saveTable();
         }
         return;
+      case "model": {
+        if (!e.model) return;
+        const modelChanged = e.model !== c.rec.activeModel;
+        if (modelChanged) c.rec.activeModel = e.model;
+        const mismatchChanged = this.reconcileModelMismatch(c, gen);
+        if (modelChanged || mismatchChanged) {
+          this.saveTable();
+          this.emitState(c);
+        }
+        return;
+      }
       case "textDelta": {
         if (typeof e.text !== "string" || !e.text) return;
         const n = c.textN.get(e.id);
@@ -1005,14 +1068,77 @@ export class Chats {
     if (c.recentIds.length > RECENT_IDS) c.recentIds.splice(0, c.recentIds.length - RECENT_IDS);
   }
 
-  /** "在跑"变了就落盘并发 chatState */
-  private syncState(c: Conv): void {
+  /** "在跑"变了就落盘并发 chatState；返回有没有发事件 */
+  private syncState(c: Conv): boolean {
     c.rec.queued = c.queue.length;
     const r = this.isRunning(c);
-    if (r === c.rec.running) return;
+    if (r === c.rec.running) return false;
     c.rec.running = r;
     this.saveTable();
-    this.emit({ type: "chatState", key: c.rec.key, running: r, title: c.rec.title });
+    this.emitState(c);
+    return true;
+  }
+
+  /** 把会话的当前状态（在跑、标题、模式、实际模型、模型不一致提醒）发给手机 */
+  private emitState(c: Conv): void {
+    this.emit({
+      type: "chatState",
+      key: c.rec.key,
+      running: this.isRunning(c),
+      title: c.rec.title,
+      mode: c.rec.mode,
+      ...activeModelOf(c.rec.activeModel),
+      modelMismatch: c.rec.modelMismatch ? cloneMismatch(c.rec.modelMismatch) : null,
+    });
+  }
+
+  /**
+   * 比较实际模型和电脑端模型：只在手机没指定模型（跟电脑上一样）时判断。
+   * 规范化后不相等就写 modelMismatch，一致或手机选过模型就清掉；返回有没有变化
+   */
+  private reconcileModelMismatch(c: Conv, gen: number): boolean {
+    const { model, activeModel, pcModel, tool } = c.rec;
+    if (model || !activeModel || !pcModel || normalizeModelId(activeModel) === normalizeModelId(pcModel)) {
+      if (!c.rec.modelMismatch) return false;
+      delete c.rec.modelMismatch;
+      return true;
+    }
+    const pcModelName = modelLabel(pcModel);
+    const cached = this.models?.cached(tool);
+    const pickId = cached ? findPickId(cached.models, pcModel, pcModelName) : undefined;
+    let oldBin: { version: string; newer: string } | undefined;
+    try {
+      oldBin = this.oldBin?.(tool);
+    } catch {
+      oldBin = undefined;
+    }
+    const next: ModelMismatch = {
+      pcModel,
+      ...(pcModelName ? { pcModelName } : {}),
+      ...(pickId ? { pickId } : {}),
+      ...(oldBin ? { oldBin: { ...oldBin } } : {}),
+    };
+    const changed = JSON.stringify(c.rec.modelMismatch) !== JSON.stringify(next);
+    if (changed) c.rec.modelMismatch = next;
+    // 缓存冷的时候后台拉一次模型清单，拉到对应 pickId 就补发 chatState
+    if (!pickId && !cached && this.models?.get) {
+      void this.fillPickId(c, gen, pcModel, pcModelName);
+    }
+    return changed;
+  }
+
+  private async fillPickId(c: Conv, gen: number, pcModel: string, pcModelName?: string): Promise<void> {
+    try {
+      const list = await this.models!.get(c.rec.tool);
+      if (!this.live(c, gen) || c.rec.model || c.rec.modelMismatch?.pcModel !== pcModel || c.rec.modelMismatch.pickId) return;
+      const pickId = findPickId(list.models, pcModel, pcModelName);
+      if (!pickId) return;
+      c.rec.modelMismatch.pickId = pickId;
+      this.saveTable();
+      this.emitState(c);
+    } catch {
+      // 拿不到清单就保持无 pickId，不影响现有提醒
+    }
   }
 
   private emit(e: ChatEmit): void {
@@ -1209,7 +1335,7 @@ export class Chats {
     const r = raw as Record<string, unknown>;
     const { key, tool, cwd, mode } = r;
     if (typeof key !== "string" || (!(TOOLS as readonly unknown[]).includes(tool))) return null;
-    if (typeof cwd !== "string" || !cwd || (mode !== "ask" && mode !== "edits")) return null;
+    if (typeof cwd !== "string" || !cwd || !(CHAT_MODES as readonly unknown[]).includes(mode)) return null;
     const prefix = `${tool}:`;
     if (!key.startsWith(prefix) || key.length === prefix.length) return null;
     const str = (v: unknown, d: string) => (typeof v === "string" ? v : d);
@@ -1224,7 +1350,7 @@ export class Chats {
       ids: [...ids],
       cwd,
       project: str(r.project, "") || basename(cwd),
-      mode,
+      mode: mode as ChatMode,
       deviceId: str(r.deviceId, ""),
       title: str(r.title, ""),
       createdAt: str(r.createdAt, iso),
@@ -1238,6 +1364,9 @@ export class Chats {
       ...(r.forked === true ? { forked: true } : {}),
       ...(r.client === "terminal" || r.client === "desktop" || r.client === "ide" || r.client === "unknown" ? { client: r.client } : {}),
       ...(typeof r.anchor === "string" && r.anchor ? { anchor: r.anchor } : {}),
+      ...(typeof r.activeModel === "string" && r.activeModel ? { activeModel: r.activeModel } : {}),
+      ...(typeof r.pcModel === "string" && r.pcModel ? { pcModel: r.pcModel } : {}),
+      ...(normalizeModelMismatch(r.modelMismatch) ? { modelMismatch: normalizeModelMismatch(r.modelMismatch) } : {}),
       ...(r.earlier && typeof r.earlier.key === "string" && Number.isInteger(r.earlier.before) && r.earlier.before > 0 ? { earlier: { key: r.earlier.key, before: r.earlier.before } } : {}),
     };
   }
@@ -1282,9 +1411,81 @@ function atomicWrite(path: string, body: string): void {
   renameSync(tmp, path);
 }
 
-/** 会话当前选的模型和强度 */
+/** 会话当前选的模型、强度和批准模式 */
 function modelOf(r: Rec): AgentModel {
-  return { ...(r.model ? { model: r.model } : {}), ...(r.effort ? { effort: r.effort } : {}) };
+  return { ...(r.model ? { model: r.model } : {}), ...(r.effort ? { effort: r.effort } : {}), mode: r.mode };
+}
+
+/** 实际模型的两个字段（原样 id + 给人看的名字）；没有就是空对象 */
+function activeModelOf(id: string | undefined): { activeModel?: string; activeModelName?: string } {
+  if (!id) return {};
+  const name = modelLabel(id);
+  return { activeModel: id, ...(name ? { activeModelName: name } : {}) };
+}
+
+/**
+ * 模型 id → 给人看的名字：claude-opus-5-5 → Opus 5.5、claude-sonnet-4-5-20250929 → Sonnet 4.5、
+ * claude-opus-5-5[1m] → Opus 5.5 (1M)。认不出来就是 undefined（手机显示原样 id）
+ */
+export function modelLabel(id: string): string | undefined {
+  const m = id.trim().match(/^(?:claude-)?([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?(\[1m\])?$/i);
+  if (!m) return undefined;
+  const family = m[1]!.charAt(0).toUpperCase() + m[1]!.slice(1).toLowerCase();
+  return `${family} ${m[2]}${m[3] ? `.${m[3]}` : ""}${m[4] ? " (1M)" : ""}`;
+}
+
+/** 比较实际模型和电脑端模型时规范化：去掉 claude- 前缀、日期后缀 -20250929、[1m] 后缀 */
+export function normalizeModelId(id: string): string {
+  return id
+    .trim()
+    .toLowerCase()
+    .replace(/^claude-/, "")
+    .replace(/\[1m\]$/i, "")
+    .replace(/-\d{8}$/, "");
+}
+
+/** 在模型清单里按 id 或 displayName（等于 pcModelName）找可切换的 id；找不到返回 undefined */
+export function findPickId(models: readonly ModelEntry[], pcModel: string, pcModelName?: string): string | undefined {
+  const exact = models.find((m) => m.id === pcModel);
+  if (exact) return exact.id;
+  if (pcModelName) {
+    const want = pcModelName.trim().toLowerCase();
+    const byName = models.find((m) => m.id !== "default" && m.name.trim().toLowerCase() === want);
+    if (byName) return byName.id;
+    const bare = want.replace(/\s*\(1m\)$/, "");
+    if (bare !== want) {
+      const byBare = models.find((m) => m.id !== "default" && m.name.trim().toLowerCase() === bare);
+      if (byBare) return byBare.id;
+    }
+  }
+  const norm = normalizeModelId(pcModel);
+  const byNorm = models.find((m) => m.id !== "default" && normalizeModelId(m.id) === norm);
+  return byNorm?.id;
+}
+
+function cloneMismatch(m: ModelMismatch): ModelMismatch {
+  return {
+    pcModel: m.pcModel,
+    ...(m.pcModelName ? { pcModelName: m.pcModelName } : {}),
+    ...(m.pickId ? { pickId: m.pickId } : {}),
+    ...(m.oldBin ? { oldBin: { version: m.oldBin.version, newer: m.oldBin.newer } } : {}),
+  };
+}
+
+function normalizeModelMismatch(raw: unknown): ModelMismatch | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const m = raw as Record<string, unknown>;
+  if (typeof m.pcModel !== "string" || !m.pcModel) return undefined;
+  const out: ModelMismatch = { pcModel: m.pcModel };
+  if (typeof m.pcModelName === "string" && m.pcModelName) out.pcModelName = m.pcModelName;
+  if (typeof m.pickId === "string" && m.pickId) out.pickId = m.pickId;
+  if (m.oldBin && typeof m.oldBin === "object") {
+    const ob = m.oldBin as Record<string, unknown>;
+    if (typeof ob.version === "string" && ob.version && typeof ob.newer === "string" && ob.newer) {
+      out.oldBin = { version: ob.version, newer: ob.newer };
+    }
+  }
+  return out;
 }
 
 function titleOf(text: string): string {

@@ -314,6 +314,17 @@ export function claudePreface(messages: ClaudeMsg[]): PrefaceItem[] {
   return claudeItems(messages).map(prefaceOf);
 }
 
+/** Claude 会话消息里最后一条主链 assistant 的 message.model（跳过 <synthetic>）；没有就是 undefined */
+export function claudeLastModel(messages: (ClaudeMsg & { isSidechain?: unknown })[]): string | undefined {
+  for (let i = (messages?.length ?? 0) - 1; i >= 0; i--) {
+    const m = messages[i];
+    if (!m || m.type !== "assistant" || m.parent_tool_use_id || m.isSidechain === true) continue;
+    const model = (m.message as { model?: unknown } | undefined)?.model;
+    if (typeof model === "string" && model && model !== "<synthetic>") return model;
+  }
+  return undefined;
+}
+
 /** Claude Code 塞进用户消息里的命令回显、系统提示这些不是人说的话 */
 const NOT_HUMAN = /^\s*(<(command-|local-command-|system-reminder|bash-|user-prompt-submit-hook|task-notification)|Caveat: )/;
 

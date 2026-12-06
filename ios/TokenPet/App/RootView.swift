@@ -29,6 +29,9 @@ struct RootView: View {
     @State private var exitHideTask: Task<Void, Never>?
     @AppStorage("accessory") private var accessoryRaw = Accessory.none.rawValue
     @ObservedObject private var growth = GrowthStore.shared
+    @ObservedObject private var store = Store.shared
+    /// AI 变装：谁在干活、停下后多留几秒
+    @StateObject private var cosplay = CosplayHold()
 
     @State private var brain = PetBrain()
     @State private var motion = MotionSensor()
@@ -57,6 +60,8 @@ struct RootView: View {
     private var petFps: Double { lowPower || systemLowPower || (nightDim && isNight) ? 24 : 30 }
     /// 有弹窗盖住主屏：宠物、HUD、扫描线都停下，不再在看不见的地方重画
     private var covered: Bool { showSettings || showSessions || showHub || showShare || guide != nil }
+    /// 只有横屏挂机（宽窗口）才全屏沉浸：藏状态栏、藏 Home 条、延后边缘手势；竖屏/分屏保持正常系统栏和一次下拉
+    private var immersive: Bool { homeLayout == .wide }
 
     private var theme: Theme { Theme.byId(themeId) }
     private var style: PetStyle { PetStyle(rawValue: styleRaw) ?? .visor }
@@ -122,6 +127,11 @@ struct RootView: View {
         .onChange(of: feed.state) { _, _ in updateActivity() }
         .onChange(of: recordingMode) { _, _ in updateActivity() } // 灵动岛和手表上的项目名也马上换
         .onChange(of: feed.supported) { _, _ in updateActivity() }
+        .onChange(of: controlFeed.chats) { _, _ in refreshCosplay() }
+        .onChange(of: activeCosplay) { _, new in
+            brain.flashGlitch() // 换装时故障闪一下，像在变身
+            PhoneSync.shared.pushCosplay(feed.isDemo ? .none : new) // 演示剧本不往手表推
+        }
         .onChange(of: client.paired) { _, _ in feed.restart(); restAnchor = Date() }
     }
 
@@ -148,7 +158,7 @@ struct RootView: View {
                             // 宠物和 HUD 每秒刷新几十次，放进独立宿主，只重算这一块，不连带右边的面板（见 IsolatedHost）
                             IsolatedHost {
                                 ZStack {
-                                    PetView(brain: brain, theme: theme, style: style, fps: petFps, paused: covered, accessory: accessory, onTwoFingerTap: toggleMute)
+                                    PetView(brain: brain, theme: theme, style: style, fps: petFps, paused: covered, accessory: accessory, cosplay: activeCosplay, onTwoFingerTap: toggleMute)
                                     PetHUD(brain: brain, theme: theme, snapshot: client.snapshot, linkText: linkText, online: online,
                                            level: Growth.level(growth.stats).lv, showToday: !feed.supported, paused: covered)
                                 }
@@ -186,11 +196,12 @@ struct RootView: View {
                 }
                 .transition(.opacity)
             }
-            if ambient && minimal && !pure { IsolatedHost { ScanSweep(theme: theme, paused: covered) }.allowsHitTesting(false).ignoresSafeArea() }
+            if ambient && minimal && !pure { IsolatedHost { ScanSweep(theme: theme, paused: covered) }.allowsHitTesting(false).ignoresSafeArea(immersive ? .all : []) }
             if let b = toast {
                 UnlockToast(badge: b, theme: theme, onApply: applyAction(for: b))
                     .frame(maxHeight: .infinity, alignment: .top)
                     .padding(.top, 10)
+                    .padding(.horizontal, 12)
                     .transition(.move(edge: .top).combined(with: .opacity))
                     .onTapGesture {
                         lastToastAt = .distantPast
@@ -202,6 +213,7 @@ struct RootView: View {
                 RefreshNoteView(text: note, theme: theme)
                     .frame(maxHeight: .infinity, alignment: .top)
                     .padding(.top, 10)
+                    .padding(.horizontal, 12)
                     .transition(.move(edge: .top).combined(with: .opacity))
                     .onTapGesture { client.refreshNote = nil }
                     .task(id: note) {
@@ -217,13 +229,20 @@ struct RootView: View {
         }
         .animation(.spring(response: 0.45, dampingFraction: 0.8), value: toast?.id)
         .animation(.spring(response: 0.45, dampingFraction: 0.8), value: client.refreshNote)
-        // 背景光晕和极简模式按窗口宽高换排法（只量尺寸，不看设备方向）
-        .onGeometryChange(for: HomeLayout.self) { HomeLayout.of($0.size) } action: { homeLayout = $0 }
-        .preferredColorScheme(theme.isLight ? .light : .dark)
+        // 背景光晕、极简模式和沉浸状态按完整窗口宽高换排法（含安全区，只量尺寸、不看设备方向，也避免状态栏显隐引起临界尺寸抖动）
+        .onGeometryChange(for: HomeLayout.self) { g in
+            HomeLayout.of(CGSize(
+                width: g.size.width + g.safeAreaInsets.leading + g.safeAreaInsets.trailing,
+                height: g.size.height + g.safeAreaInsets.top + g.safeAreaInsets.bottom
+            ))
+        } action: { homeLayout = $0 }
+        // 纯净版固定 OLED 纯黑底，浅色主题下也要用深色外观，免得状态栏黑字融进黑底里
+        .preferredColorScheme(theme.isLight && !(minimal && pure) ? .light : .dark)
         #if os(iOS)
-        .statusBarHidden(true)
-        .persistentSystemOverlays(.hidden)
-        .defersSystemGestures(on: .all) // 挂机屏常被手碰到：边缘手势要划第二次才生效
+        .statusBarHidden(immersive)
+        .animation(.easeInOut(duration: 0.25), value: immersive)
+        .persistentSystemOverlays(immersive ? .hidden : .automatic)
+        .defersSystemGestures(on: immersive ? .all : []) // 只有横屏挂机屏延后边缘手势；竖屏一次就能拉出通知/控制中心
         #endif
         .sheet(isPresented: $showSettings) {
             SettingsView(client: client, onStartChat: openNewChat)
@@ -273,11 +292,11 @@ struct RootView: View {
     private var minimalLayer: some View {
         ZStack(alignment: .bottomTrailing) { // 按钮放右下角：顶边是系统下拉手势区，点了会被系统先拦住
             IsolatedHost {
-                PetView(brain: brain, theme: theme, style: style, fps: petFps, paused: covered, minimal: true, pure: pure,
+                PetView(brain: brain, theme: theme, style: style, fps: petFps, paused: covered, minimal: true, pure: pure, cosplay: activeCosplay,
                         onTouch: pure ? revealExit : nil, onTwoFingerTap: toggleMute)
             }
                 .offset(drift)
-                .ignoresSafeArea() // 点阵铺满整块屏幕；眼睛居中，碰不到灵动岛
+                .ignoresSafeArea(immersive ? .all : []) // 横屏挂机点阵铺满全屏；竖屏让出状态栏、灵动岛和底部手势区
             // 状态条居中靠下；纯净版只在要你处理时才露出来
             SessionBar(feed: feed, theme: theme, brain: brain, compact: true, urgentOnly: pure, dismissToken: pureTouches)
                 .onTapGesture { showSessions = true }
@@ -426,7 +445,23 @@ struct RootView: View {
     // MARK: 电脑上的 AI 会话
 
     /// 会话全貌变了：重算眼睛的常驻状态和卫星
+    /// 变装：买了才变；没配对的演示剧本免费演给人看（假数据，也方便审核和截图）
+    private var activeCosplay: CosplayPair {
+        store.cosplay || feed.isDemo ? cosplay.pair : .none
+    }
+
+    /// 按电脑上的会话和手机发起的遥控对话重算变装；都停下后过几秒再算一次，让它变回去
+    private func refreshCosplay() {
+        let sessions = feed.supported ? feed.sessions.filter { !SessionAlerts.isHidden($0) } : []
+        let actors = CosplayPicker.actors(sessions: sessions, chats: controlFeed.chats)
+        cosplay.update(actors, now: Date())
+        if actors.isEmpty && !cosplay.pair.isEmpty {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4.1) { refreshCosplay() }
+        }
+    }
+
     private func updateActivity() {
+        refreshCosplay()
         guard feed.supported, feed.state != nil else {
             brain.activity = .unknown
             brain.satellites = []

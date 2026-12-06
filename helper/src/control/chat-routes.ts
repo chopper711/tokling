@@ -4,7 +4,7 @@
 // 手机只能传项目 id，换不出路径就是 404；回给手机的东西里不能有路径
 import { toolDef } from "./registry";
 import type { PairedDevice } from "../config";
-import { TOOL_NAME, TOOLS, type ChatMode, type ControlErrorCode, type Tool } from "../types";
+import { CHAT_MODES, TOOL_NAME, TOOLS, type ChatMode, type ControlErrorCode, type Tool } from "../types";
 import type { Audit } from "./audit";
 import { ChatError, type Chats } from "./chats";
 import { ITEMS_PAGE, ITEMS_PAGE_MAX, type History } from "./history";
@@ -26,9 +26,11 @@ const HISTORY_MAX = 20;
 const HISTORY_TITLE_MAX = 40;
 /** 列某个项目的历史时，第一次还没扫完最多等这么久 */
 const HISTORY_WAIT_MS = 3_000;
+/** 手机新开对话对比电脑上平时用的模型时，回看最近几天内电脑上的会话 */
+const RECENT_PC_MODEL_MS = 7 * 24 * 3600e3;
 /** 会话 id 只认这些字符：UUID、Codex 的线程 id 都在里面 */
 const SESSION_ID = /^[A-Za-z0-9._-]{1,128}$/;
-const MODES: ChatMode[] = ["ask", "edits"];
+const MODES: readonly ChatMode[] = CHAT_MODES;
 
 const SESSION_PATH = /^\/v1\/control\/sessions\/([^/]+)(?:\/(messages|interrupt))?$/;
 const ADOPT_PATH = "/v1/control/sessions/adopt";
@@ -54,8 +56,13 @@ export interface ChatRouteDeps {
   models?: Models;
   /** 两家的历史会话（第三版）；没有就不能接着聊电脑上的会话 */
   history?: History;
-  /** 会话追踪器那边：这个会话的工作目录、窗口还开着没有（open 只给历史列表显示一句提示，不再拿来拦） */
-  tracker?: { cwdOf(key: string): string | undefined; isOpen(key: string): boolean };
+  /** 会话追踪器那边：这个会话的工作目录、窗口还开着没有、会话模型（只读） */
+  tracker?: {
+    cwdOf(key: string): string | undefined;
+    isOpen(key: string): boolean;
+    modelOf?(key: string): string | undefined;
+    recentModel?(tool: Tool, withinMs: number): string | undefined;
+  };
 }
 
 const ok = (body: unknown = { ok: true }): RouteResult => ({ status: 200, body });
@@ -76,7 +83,7 @@ const HIDDEN = () => tr("这个项目在电脑上被隐藏了，不能再接着�
 /** “a、b 或 c” / “a, b or c” */
 const orList = (xs: readonly string[], sep: string, or: string) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(sep)}${or}${xs.at(-1)}`);
 const TOOL_ONLY = () => tr(`tool 只能是 ${orList(TOOLS, "、", " 或 ")}`, `tool must be ${orList(TOOLS, ", ", " or ")}`);
-const MODE_ONLY = () => tr("mode 只能是 ask 或 edits", "mode must be ask or edits");
+const MODE_ONLY = () => tr(`mode 只能是 ${orList(MODES, "、", " 或 ")}`, `mode must be ${orList(MODES, ", ", " or ")}`);
 const BAD_TEXT = () => tr(`消息不能是空的，也不能超过 ${TEXT_MAX} 字`, `Message can’t be empty or longer than ${TEXT_MAX} characters`);
 const BAD_MSG_ID = () => tr("clientMsgId 不对", "Invalid clientMsgId");
 const BAD_KEY = () => tr("会话 key 不对", "Invalid session key");
@@ -238,11 +245,19 @@ export class ChatRoutes {
     // 重发的（手机没收到回复又发了一次）：不占额度、不重复记日志，send 本身也不会重发
     if (chats.seen(key, clientMsgId)) return null;
     const cur = chats.find(key);
+    let mode: ChatMode | undefined;
+    if (body.mode !== undefined) {
+      if (!MODES.includes(body.mode)) return bad(MODE_ONLY());
+      mode = body.mode;
+    }
     const pick = await this.pickModel(key.split(":")[0] as Tool, body, cur?.model);
     if (typeof pick === "string") return bad(pick);
     if (!this.hit("message", dev.id, MESSAGE_LIMIT)) return err("rateLimited", tr("消息发得太快了，过一会儿再发", "Sending too fast. Wait a moment and try again."), 429);
-    chats.send(key, text, clientMsgId, pick);
-    this.deps.audit.write({ action: "message", device: dev.id, deviceName: dev.name, session: key, tool: key.split(":")[0] });
+    const opts = { ...pick, ...(mode ? { mode } : {}) };
+    chats.send(key, text, clientMsgId, opts);
+    const tool = key.split(":")[0];
+    if (mode && cur && mode !== cur.mode) this.deps.audit.write({ action: "mode", device: dev.id, deviceName: dev.name, session: key, tool });
+    this.deps.audit.write({ action: "message", device: dev.id, deviceName: dev.name, session: key, tool });
     return null;
   }
 
@@ -261,9 +276,36 @@ export class ChatRoutes {
     // 重发同一个 clientMsgId（手机没收到回复又发了一次）拿的是同一个会话，不占额度、不重复记日志
     const dup = this.deps.chats.startDuplicate(clientMsgId);
     if (!dup && !this.hit("start", dev.id, START_LIMIT)) return err("rateLimited", START_TOO_FAST(), 429);
-    const session = await this.deps.chats.start({ tool: body.tool, project, mode: body.mode, text, clientMsgId, deviceId: dev.id, ...pick });
+    // 手机没指定模型时，查最近 7 天同工具电脑上（非手机托管）最新会话用的模型；拿不到就不提醒
+    const pcModel = dup || pick.model ? undefined : this.recentPcModel(body.tool);
+    const session = await this.deps.chats.start({
+      tool: body.tool,
+      project,
+      mode: body.mode,
+      text,
+      clientMsgId,
+      deviceId: dev.id,
+      ...pick,
+      ...(pcModel ? { pcModel } : {}),
+    });
     if (!dup) this.deps.audit.write({ action: "start", device: dev.id, deviceName: dev.name, session: session.key, tool: body.tool });
     return ok({ session });
+  }
+
+  /** 同一个工具最近 7 天里电脑上（不是手机托管的）最新那个会话用的模型 */
+  private recentPcModel(tool: Tool): string | undefined {
+    try {
+      const fromTracker = this.deps.tracker?.recentModel?.(tool, RECENT_PC_MODEL_MS);
+      if (fromTracker) return fromTracker;
+    } catch {}
+    const h = this.deps.history;
+    if (!h) return undefined;
+    const cutoff = this.deps.now() - RECENT_PC_MODEL_MS;
+    const latest = h
+      .sessions(tool)
+      .filter((s) => s.updatedAt >= cutoff && !this.deps.chats.has(`${s.tool}:${s.id}`))
+      .sort((a, b) => b.updatedAt - a.updatedAt)[0];
+    return latest ? this.deps.chats.lastModelOf(latest.tool, latest.id, latest.cwd) : undefined;
   }
 
   /**
@@ -444,6 +486,8 @@ export class ChatRoutes {
     const title = found?.title ?? h.find(tool, id)?.title;
     // 接原会话才要知道是用什么开的（手机对话页顶部、撞锁时的提示用）
     const client = fork ? undefined : chats.clientOf(tool, id, cwd!);
+    // 接管（含 fork）时读一次原会话最后一条 assistant 用过的模型
+    const pcModel = dup ? undefined : (chats.lastModelOf(tool, id, cwd!) ?? this.deps.tracker?.modelOf?.(key));
     let session;
     try {
       session = await chats.start({
@@ -454,7 +498,7 @@ export class ChatRoutes {
         clientMsgId,
         deviceId: dev.id,
         ...pick,
-        adopt: { id, fork, preface, ...(title ? { title } : {}), ...(client ? { client } : {}), ...(earlierBefore ? { earlierBefore } : {}) },
+        adopt: { id, fork, preface, ...(title ? { title } : {}), ...(client ? { client } : {}), ...(earlierBefore ? { earlierBefore } : {}), ...(pcModel ? { pcModel } : {}) },
       });
     } catch (e) {
       // 电脑上正开着（Codex 的写锁）：不建会话、不写聊天记录、不记审计，手机那句话由手机留着

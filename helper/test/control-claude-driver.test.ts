@@ -19,6 +19,7 @@ function fakeQuery() {
     promptDone: false,
     interrupted: 0,
     closed: 0,
+    permissionModes: [] as string[],
   };
   const poke = () => {
     const w = wake;
@@ -44,6 +45,9 @@ function fakeQuery() {
       }
     })();
     return Object.assign(gen, {
+      setPermissionMode: async (mode: string) => {
+        st.permissionModes.push(mode);
+      },
       interrupt: async () => {
         st.interrupted++;
       },
@@ -477,5 +481,56 @@ describe("审阅后的修复", () => {
       ["tu_1", "denied"],
     ]);
     expect(s.asked).toEqual([]);
+  });
+});
+
+describe("全部放行（bypass）、中途换模式和实际模型", () => {
+  test("bypass 传 permissionMode: bypassPermissions 且 allowDangerouslySkipPermissions: true", () => {
+    const s = setup({ mode: "bypass" });
+    expect(s.f.st.options.permissionMode).toBe("bypassPermissions");
+    expect(s.f.st.options.allowDangerouslySkipPermissions).toBe(true);
+  });
+
+  test("bypass 下 canUseTool 直接放行普通工具、不问手机，提问工具照旧拒绝", async () => {
+    const s = setup({ mode: "bypass" });
+    const allow = await canUse(s, "Bash", { command: "rm -rf /tmp/x" });
+    expect(allow).toEqual({ behavior: "allow", updatedInput: { command: "rm -rf /tmp/x" } });
+    expect(s.asked).toEqual([]);
+
+    const deny = await canUse(s, "AskUserQuestion", { questions: [] });
+    expect(deny.behavior).toBe("deny");
+    expect(s.asked).toEqual([]);
+  });
+
+  test("中途 configure({ mode }) 调 setPermissionMode 并同步 canUseTool 行为", async () => {
+    const s = setup({ mode: "ask" });
+    expect(s.f.st.options.allowDangerouslySkipPermissions).toBe(true);
+    s.h.configure?.({ mode: "bypass" });
+    expect(s.f.st.permissionModes).toEqual(["bypassPermissions"]);
+    // 切到 bypass 后不再问手机
+    expect(await canUse(s, "Bash", { command: "ls" })).toEqual({ behavior: "allow", updatedInput: { command: "ls" } });
+    expect(s.asked).toEqual([]);
+
+    // 切回 ask 后恢复问手机
+    s.h.configure?.({ mode: "ask" });
+    expect(s.f.st.permissionModes).toEqual(["bypassPermissions", "default"]);
+    await canUse(s, "Bash", { command: "ls" });
+    expect(s.asked.length).toBe(1);
+  });
+
+  test("system/init 带 model 时在 session 之前发出 model 事件", async () => {
+    const s = setup({ mode: "ask" });
+    const orig = console.log;
+    console.log = () => {};
+    try {
+      s.f.push({ type: "system", subtype: "init", session_id: "sess-1", model: "claude-opus-5-5" });
+      await tick();
+      expect(s.events).toEqual([
+        { k: "model", model: "claude-opus-5-5" },
+        { k: "session", id: "sess-1" },
+      ]);
+    } finally {
+      console.log = orig;
+    }
   });
 });

@@ -109,6 +109,11 @@ export function systemLang(): Lang {
   return sys;
 }
 
+/** 操作系统当前的显示语言，不看面板上选的、也不缓存：面板“跟随系统”每次打开时现查，改了系统语言不用重启小助手 */
+export function osLang(): Lang {
+  return parseLang(process.env.TOKENPET_LANG) ?? (sys = detectSystemLang());
+}
+
 function detectSystemLang(): Lang {
   // Mac：从菜单栏应用启动时没有 LANG，读系统的首选语言
   if (process.platform === "darwin") {
@@ -116,6 +121,14 @@ function detectSystemLang(): Lang {
       const r = Bun.spawnSync(["defaults", "read", "-g", "AppleLanguages"], { stdout: "pipe", stderr: "ignore", windowsHide: true });
       const m = r.stdout.toString().match(/"?([A-Za-z]{2,3}[-_A-Za-z]*)"?/);
       if (m) return m[1]!.toLowerCase().startsWith("zh") ? "zh" : "en";
+    } catch {}
+  }
+  // Windows：没有 LANG，Intl 给的是“区域格式”（英文界面配中国区域会误判成中文），要读显示语言
+  if (process.platform === "win32") {
+    try {
+      const r = Bun.spawnSync(["powershell", "-NoProfile", "-NonInteractive", "-Command", "[Globalization.CultureInfo]::CurrentUICulture.Name"], { stdout: "pipe", stderr: "ignore", windowsHide: true });
+      const name = r.stdout.toString().trim();
+      if (name) return name.toLowerCase().startsWith("zh") ? "zh" : "en";
     } catch {}
   }
   for (const v of [process.env.LC_ALL, process.env.LC_MESSAGES, process.env.LANG]) {

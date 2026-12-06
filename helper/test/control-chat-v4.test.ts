@@ -71,10 +71,14 @@ class FakePc implements PcLog {
   anchorNow = "a1";
   pending: PcSince | null = { items: [], anchor: "a1" };
   clientIs: PcClient = "terminal";
+  lastModelIs?: string;
   throwOnSince = false;
   calls: string[] = [];
   client(): PcClient {
     return this.clientIs;
+  }
+  lastModel(): string | undefined {
+    return this.lastModelIs;
   }
   anchor(tool: Tool, id: string): string | null {
     this.calls.push(`anchor ${tool}:${id}`);
@@ -392,7 +396,7 @@ function device(id: string): PairedDevice {
   };
 }
 
-function makeControl(opts: { hist: HistSession[]; hidden?: string[]; pc?: FakePc; codexLocked?: boolean }) {
+function makeControl(opts: { hist: HistSession[]; hidden?: string[]; pc?: FakePc; codexLocked?: boolean; recentModel?: string }) {
   const projA = join(dir, "proj-a");
   mkdirSync(projA, { recursive: true });
   const projects: Project[] = [{ id: projectId(projA), name: "proj-a", path: projA, tools: ["claude", "codex"] }];
@@ -436,7 +440,7 @@ function makeControl(opts: { hist: HistSession[]; hidden?: string[]; pc?: FakePc
     projects: () => projects.filter((p) => !(opts.hidden ?? []).includes(p.path)),
     bins: () => ({ installed: true }),
     history,
-    tracker: { cwdOf: () => undefined, isOpen: () => true },
+    tracker: { cwdOf: () => undefined, isOpen: () => true, recentModel: () => opts.recentModel },
   });
   stops.push(() => c.stop());
   const req = async (method: string, path: string, body?: unknown): Promise<{ status: number; body: any }> => {
@@ -485,6 +489,31 @@ describe("接口", () => {
     expect(r.body.session).toMatchObject({ key: `claude:${SID}`, client: "terminal", clientName: "终端里的 Claude Code" });
     // 接手前电脑上聊的 3 条：手机对话页上面拉 n < 4 的
     expect(r.body.session.earlier).toEqual({ key: `claude:${SID}`, before: 4 });
+  });
+
+  test("Claude adopt（含 fork）与新对话：原会话模型 / 追踪器近期模型和实际模型不一致时带 modelMismatch", async () => {
+    const projA = join(dir, "proj-a");
+    const pc = new FakePc();
+    pc.lastModelIs = "claude-opus-5-5";
+    const h = makeControl({ hist: [hist(projA)], pc, recentModel: "claude-opus-5-5" });
+
+    // fork adopt 也读取原会话模型并比较
+    const pFork = h.req("POST", "/v1/control/sessions/adopt", { key: `claude:${SID}`, mode: "ask", text: "分叉聊", clientMsgId: "mf1", fork: true });
+    await sleep(5);
+    h.claude.last.ev({ k: "model", model: "claude-opus-5" });
+    h.claude.last.ev({ k: "session", id: `${SID}-fork` });
+    const rFork = await pFork;
+    expect(rFork.status).toBe(200);
+    expect(rFork.body.session.modelMismatch).toEqual({ pcModel: "claude-opus-5-5", pcModelName: "Opus 5.5" });
+
+    // 手机新开对话走 tracker.recentModel
+    const pNew = h.req("POST", "/v1/control/sessions", { tool: "claude", projectId: projectId(projA), mode: "ask", text: "新开一个", clientMsgId: "mn1" });
+    await sleep(5);
+    h.claude.last.ev({ k: "model", model: "claude-opus-5" });
+    h.claude.last.ev({ k: "session", id: "new-sid" });
+    const rNew = await pNew;
+    expect(rNew.status).toBe(200);
+    expect(rNew.body.session.modelMismatch).toEqual({ pcModel: "claude-opus-5-5", pcModelName: "Opus 5.5" });
   });
 
   test("Codex adopt 撞上写锁 → 409 sessionOpen（带客户端名字）；不建会话、不写聊天记录、不记审计；重试成功", async () => {
@@ -607,6 +636,25 @@ describe("pc-log", () => {
     const off = makePcLog({ claudeDir, enabled: () => false });
     expect(off.client("claude", "c1", cwd)).toBe("unknown");
     expect(off.anchor("claude", "c1", cwd)).toBeNull();
+  });
+
+  test("makePcLog.lastModel 读 Claude 原会话最后一条非 synthetic 主链 assistant 的模型", () => {
+    const claudeDir = join(dir, "claude-model");
+    const cwd = "/Users/me/work/demo";
+    const d = join(claudeDir, "projects", claudeDirName(cwd));
+    mkdirSync(d, { recursive: true });
+    const f = join(d, "m1.jsonl");
+    const line = (o: any) => JSON.stringify(o) + "\n";
+    writeFileSync(
+      f,
+      line({ type: "assistant", message: { model: "claude-sonnet-4-5", content: [] } }) +
+        line({ type: "assistant", message: { model: "claude-opus-5-5", content: [] } }) +
+        line({ type: "assistant", isSidechain: true, message: { model: "claude-haiku-5-5", content: [] } }) +
+        line({ type: "assistant", message: { model: "<synthetic>", content: [] } }),
+    );
+    const pc = makePcLog({ claudeDir, codexHome: join(dir, "codex-home") });
+    expect(pc.lastModel?.("claude", "m1", cwd)).toBe("claude-opus-5-5");
+    expect(pc.lastModel?.("claude", "missing", cwd)).toBeUndefined();
   });
 
   test("makePcLog 读 Codex 会话文件：sessions 下按 id 找，originator 认客户端，ordinal 做锚点", () => {

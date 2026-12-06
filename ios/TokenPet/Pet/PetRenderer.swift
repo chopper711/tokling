@@ -22,10 +22,11 @@ enum PetRenderer {
     }
 
     /// pure：纯净版，只画两只眼睛本身——不画点阵底板、粒子、掉线噪点
-    static func draw(_ ctx: inout GraphicsContext, size: CGSize, f: PetFrame, theme: Theme, style: PetStyle, minimal: Bool = false, accessory: Accessory = .none, pure: Bool = false) {
+    static func draw(_ ctx: inout GraphicsContext, size: CGSize, f: PetFrame, theme: Theme, style: PetStyle, minimal: Bool = false, accessory: Accessory = .none, pure: Bool = false, cosplay: CosplayPair = .none) {
         let unit = petUnit(size, minimal: minimal) // 宠物半宽
         // 表情过渡：旧表情先合上，再睁成新表情，中间不硬切
-        var f = f
+        // AI 变装的神态（Grok 半眯、Claude 略眯这些），只动变装的那一边
+        var f = CosplayRenderer.adjust(f, pair: cosplay)
         if f.blend < 1, let pm = f.prevMood {
             let k = f.blend
             let s = k < 0.5 ? 1 - k * 2 : k * 2 - 1
@@ -49,18 +50,34 @@ enum PetRenderer {
         g.rotate(by: .radians(f.tiltAngle))
         g.scaleBy(x: f.squash.width, y: f.squash.height)
 
-        // 纯净版没有边框，要你处理时让眼睛自己在主色和警示色之间呼吸
-        let th = pure && f.alert > 0 ? theme.withEye(f.alert > 0.5 ? theme.warn : theme.eye) : theme
-        switch style {
-        case .visor, .pixel, .cat, .crt, .mecha: drawVisor(&g, unit: unit, f: f, theme: th, style: style, minimal: minimal, area: canvasRect, pure: pure)
-        case .ring: drawRing(&g, unit: unit, f: f, theme: th, minimal: minimal, pure: pure)
-        case .core: drawCore(&g, unit: unit, f: f, theme: th, pure: pure)
+        // AI 变装：每只眼换成那家的颜色。纯净版没有边框，要你处理时让眼睛自己在主色和警示色之间呼吸（盖过变装色）
+        func eyeTheme(_ tool: String?) -> Theme {
+            let t = tool.flatMap(CosplayTool.color).map { theme.withEye($0) } ?? theme
+            return pure && f.alert > 0 ? t.withEye(f.alert > 0.5 ? t.warn : t.eye) : t
         }
+        func drawStyle(_ g: inout GraphicsContext, _ th: Theme) {
+            switch style {
+            case .visor, .pixel, .cat, .crt, .mecha: drawVisor(&g, unit: unit, f: f, theme: th, style: style, minimal: minimal, area: canvasRect, pure: pure)
+            case .ring: drawRing(&g, unit: unit, f: f, theme: th, minimal: minimal, pure: pure)
+            }
+        }
+        if cosplay.left == cosplay.right {
+            drawStyle(&g, eyeTheme(cosplay.left))
+        } else {
+            // 左右眼各一家：整套画两遍，各裁一半（只在两家同时干活时才这样）
+            let big = max(size.width, size.height) * 4
+            for (tool, x) in [(cosplay.left, -big), (cosplay.right, 0)] {
+                var half = g
+                half.clip(to: Path(CGRect(x: x, y: -big, width: big, height: big * 2)))
+                drawStyle(&half, eyeTheme(tool))
+            }
+        }
+        CosplayRenderer.drawProps(&g, pair: cosplay, eyes: eyePaths(unit: unit, f: f, form: style.form), unit: unit, f: f, theme: theme, minimal: minimal)
         // 简洁模式只剩眼睛，不戴饰品
         if !minimal { drawAccessory(&g, accessory, unit: unit, style: style, f: f, theme: theme) }
 
         // 故障闪烁：红青两色错位重影
-        if f.glitch > 0 && style != .core && !pure {
+        if f.glitch > 0 && !pure {
             let eyes = eyePaths(unit: unit, f: f, form: style.form)
             for (dx, c) in [(unit * 0.05 * f.glitch, Color(hex: 0xFF2D55)), (-unit * 0.05 * f.glitch, Color(hex: 0x00E5FF))] {
                 var gg = g
@@ -466,91 +483,6 @@ enum PetRenderer {
                 pupilCtx.clip(to: e)
                 pupilCtx.fill(Path(ellipseIn: CGRect(x: p.x - d / 2, y: p.y - d / 2, width: d, height: d)), with: .color(theme.accent))
             }
-        }
-    }
-
-    // MARK: - 单眼核心
-
-    private static func drawCore(_ g: inout GraphicsContext, unit: CGFloat, f: PetFrame, theme: Theme, pure: Bool = false) {
-        let R = unit * 0.86
-        let body = Path(ellipseIn: CGRect(x: -R, y: -R, width: R * 2, height: R * 2))
-        if pure {
-            // 纯净版：不画外壳、刻度和转圈的弧，只剩眼睛本体
-            let eyeR = R * 0.62
-            let gx = f.gaze.x * R * 0.22, gy = f.gaze.y * R * 0.18
-            let eye = eyeShape(rect: CGRect(x: gx - eyeR, y: gy - eyeR, width: eyeR * 2, height: eyeR * 2), mood: f.mood, open: f.open, side: 0, time: f.time, spin: f.spin, round: true).squeezed(about: CGPoint(x: gx, y: gy), f.squeeze)
-            g.drawLayer { l in
-                l.addFilter(.blur(radius: unit * 0.12))
-                l.fill(eye, with: .color(theme.eye.opacity(0.8 * f.glow)))
-            }
-            fillEye(g, eye, unit: unit, f: f, theme: theme, fallback: .color(theme.eye))
-            return
-        }
-        g.drawLayer { l in
-            l.addFilter(.blur(radius: unit * 0.14))
-            l.stroke(body, with: .color(theme.eye.opacity(0.4 * f.glow)), lineWidth: unit * 0.06)
-        }
-        g.fill(body, with: .radialGradient(Gradient(colors: [theme.plate.opacity(0.85), theme.plate]), center: .zero, startRadius: 0, endRadius: R))
-        g.stroke(body, with: .color(theme.eye.opacity(0.6)), lineWidth: unit * 0.02)
-
-        drawAtmosphere(g, mask: body, unit: unit, f: f, theme: theme)
-
-        // 外圈 HUD 刻度，慢慢转
-        var hud = g
-        hud.rotate(by: .radians(f.time * 0.25 + f.spin))
-        for i in 0..<48 {
-            let a = CGFloat(i) / 48 * 2 * .pi
-            let long = i % 4 == 0
-            let r0: CGFloat = R * 1.06, r1: CGFloat = R * (long ? 1.15 : 1.1)
-            var p = Path()
-            p.move(to: CGPoint(x: cos(a) * r0, y: sin(a) * r0))
-            p.addLine(to: CGPoint(x: cos(a) * r1, y: sin(a) * r1))
-            hud.stroke(p, with: .color(theme.eye.opacity(long ? 0.7 : 0.3)), lineWidth: unit * 0.012)
-        }
-        var arc = Path()
-        arc.addArc(center: .zero, radius: R * 1.22, startAngle: .radians(0), endAngle: .radians(1.4), clockwise: false)
-        var hud2 = g
-        hud2.rotate(by: .radians(-f.time * 0.6))
-        hud2.stroke(arc, with: .color(theme.accent.opacity(0.8)), style: StrokeStyle(lineWidth: unit * 0.025, lineCap: .round))
-
-        // 眼睛本体：一只大眼，形状复用 eyeShape
-        let eyeR = R * 0.62
-        let gx = f.gaze.x * R * 0.22, gy = f.gaze.y * R * 0.18
-        let rect = CGRect(x: gx - eyeR, y: gy - eyeR, width: eyeR * 2, height: eyeR * 2)
-        let eye = eyeShape(rect: rect, mood: f.mood, open: f.open, side: 0, time: f.time, spin: f.spin, round: true).squeezed(about: CGPoint(x: gx, y: gy), f.squeeze)
-        var inner = g
-        inner.clip(to: body)
-        inner.drawLayer { l in
-            l.addFilter(.blur(radius: unit * 0.12))
-            l.fill(eye, with: .color(theme.eye.opacity(0.8 * f.glow)))
-        }
-        fillEye(inner, eye, unit: unit, f: f, theme: theme, fallback: .radialGradient(Gradient(colors: [theme.eye.opacity(0.75), theme.eye]), center: CGPoint(x: gx, y: gy), startRadius: 0, endRadius: eyeR))
-        if [.idle, .surprised, .thinking, .worried, .smug, .angry, .sleepy, .annoyed, .bored, .sad, .cry, .excited, .focused, .suspicious, .confused].contains(f.mood) && f.open > 0.3 {
-            // 虹膜环 + 瞳孔
-            var irisCtx = inner
-            irisCtx.clip(to: eye)
-            let ir = eyeR * 0.62 * f.pupil
-            let ic = CGPoint(x: gx + f.gaze.x * R * 0.08, y: gy + f.gaze.y * R * 0.08)
-            var ring = Path()
-            ring.addEllipse(in: CGRect(x: ic.x - ir, y: ic.y - ir, width: ir * 2, height: ir * 2))
-            irisCtx.stroke(ring, with: .color(theme.plate.opacity(0.55)), lineWidth: unit * 0.03)
-            var spokes = irisCtx
-            spokes.translateBy(x: ic.x, y: ic.y)
-            spokes.rotate(by: .radians(f.time * 0.8))
-            for i in 0..<6 {
-                let a = Double(i) / 6 * 2 * .pi
-                var s = Path()
-                s.move(to: CGPoint(x: cos(a) * ir * 0.55, y: sin(a) * ir * 0.55))
-                s.addLine(to: CGPoint(x: cos(a) * ir * 0.9, y: sin(a) * ir * 0.9))
-                spokes.stroke(s, with: .color(theme.plate.opacity(0.4)), lineWidth: unit * 0.02)
-            }
-            let pr = ir * 0.42
-            irisCtx.fill(Path(ellipseIn: CGRect(x: ic.x - pr, y: ic.y - pr, width: pr * 2, height: pr * 2)), with: .color(theme.plate))
-            irisCtx.fill(Path(ellipseIn: CGRect(x: ic.x - pr * 0.9, y: ic.y - pr * 1.1, width: pr * 0.6, height: pr * 0.6)), with: .color(.white.opacity(0.8)))
-        }
-        if f.mood == .thinking {
-            let y = -R + 2 * R * f.scan
-            inner.fill(Path(CGRect(x: -R, y: y - unit * 0.015, width: R * 2, height: unit * 0.03)), with: .color(theme.accent.opacity(0.75)))
         }
     }
 

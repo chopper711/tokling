@@ -200,10 +200,19 @@ class GrowthTest {
     }
 
     @Test
+    fun 单眼核心下线后换成面罩双眼() {
+        assertEquals(6, PetStyle.entries.size)
+        assertEquals(PetStyle.Visor, PetStyle.byRaw("core"))
+        assertEquals("visor", PetStyle.migrateRaw("core"))
+        assertEquals(null, PetStyle.migrateRaw("cat"))
+        assertEquals(null, PetStyle.migrateRaw(null))
+    }
+
+    @Test
     fun 眼睛的锁() {
         assertEquals(listOf(PetStyle.Cat, PetStyle.Crt, PetStyle.Mecha), Growth.lockedStyles)
         assertEquals(listOf("magenta", "aurora", "mono", "holo", "matrix", "lava", "gold"), Growth.lockedThemes)
-        for (st in listOf(PetStyle.Visor, PetStyle.Core, PetStyle.Pixel, PetStyle.Ring)) {
+        for (st in listOf(PetStyle.Visor, PetStyle.Pixel, PetStyle.Ring)) {
             assertTrue(Growth.isUnlockedStyle(st, emptyList(), skins = false))
         }
         assertFalse(Growth.isUnlockedStyle(PetStyle.Cat, emptyList(), skins = false))

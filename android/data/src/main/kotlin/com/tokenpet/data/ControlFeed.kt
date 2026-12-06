@@ -258,8 +258,10 @@ class ControlFeed(val control: ControlClient) : ControlStore() {
         approvals.filter { it.sessionKey == key }.forEach { removeApproval(it.id) }
     }
 
-    suspend fun send(key: String, text: String, clientMsgId: String, choice: ChatSelection? = null) {
+    /** mode 不为空时随这条消息切换模式（小助手要有 bypassMode），成功后和模型一样写回本地会话。 */
+    suspend fun send(key: String, text: String, clientMsgId: String, choice: ChatSelection? = null, mode: String? = null) {
         require(text.isNotBlank())
+        val safeMode = mode?.takeIf { "bypassMode" in control.capabilities && it in ChatMode.options(control.capabilities) }
         if (isDemo) {
             val chat = chats.find { it.key == key } ?: error(localized(R.string.control_feed_couldn_t_find_this_session_on_your))
             if (chat.origin == "pc" && !chat.forked && demoReconciled.add(key)) {
@@ -274,7 +276,7 @@ class ControlFeed(val control: ControlClient) : ControlStore() {
                 append(key, "assistant", localized(R.string.control_feed_lightened_it_background_from_e5e7eb_to_f1f3f5))
             }
             append(key, "user", text, clientMsgId)
-            if (choice?.model != null) putChat(chat.copy(model = choice.model, effort = choice.effort))
+            applySent(key, choice, safeMode)
             reply(key)
             return
         }
@@ -284,32 +286,42 @@ class ControlFeed(val control: ControlClient) : ControlStore() {
                 put("text", text)
                 put("clientMsgId", clientMsgId)
                 putChoice(choice)
+                safeMode?.let { put("mode", it) }
             })
-            if (choice?.model != null) chats.find { it.key == key }?.let { putChat(it.copy(model = choice.model, effort = choice.effort)) }
+            applySent(key, choice, safeMode)
         } catch (e: Exception) {
             items[key]?.let { list -> items = items + (key to list.filterNot { it.n < 0 && it.clientMsgId == clientMsgId }) }
             throw e
         }
     }
 
+    private fun applySent(key: String, choice: ChatSelection?, mode: String?) {
+        val chat = chats.find { it.key == key } ?: return
+        var next = chat
+        if (choice?.model != null) next = next.copy(model = choice.model, effort = choice.effort, modelMismatch = null)
+        if (mode != null) next = next.copy(mode = mode)
+        if (next != chat) putChat(next)
+    }
+
     suspend fun startChat(choice: ChatSelection, text: String, clientMsgId: String, adoptKey: String? = null, fork: Boolean = false): String {
         require(text.isNotBlank())
         require(!(choice.tool == "antigravity" && fork)) { localized(R.string.control_feed_antigravity_can_continue_in_the_same_chat) }
+        val safeChoice = choice.copy(mode = ChatMode.valid(choice.mode, control.capabilities))
         if (isDemo) {
-            if (adoptKey != null && choice.tool == "codex" && !fork && demoLocked.add(adoptKey)) {
+            if (adoptKey != null && safeChoice.tool == "codex" && !fork && demoLocked.add(adoptKey)) {
                 throw ControlException("sessionOpen", localized(R.string.control_feed_this_chat_is_open_in_codex_on_7055c4))
             }
             val info = adoptKey?.let { adoptInfo(it) }
-            val key = if (adoptKey != null && !fork) adoptKey else "${choice.tool}:demo-${UUID.randomUUID()}"
-            val title = history(choice.tool, choice.projectId).find { it.key == adoptKey }?.title ?: text.take(40)
-            val project = projects(choice.tool).firstOrNull { it.id == choice.projectId }?.name
+            val key = if (adoptKey != null && !fork) adoptKey else "${safeChoice.tool}:demo-${UUID.randomUUID()}"
+            val title = history(safeChoice.tool, safeChoice.projectId).find { it.key == adoptKey }?.title ?: text.take(40)
+            val project = projects(safeChoice.tool).firstOrNull { it.id == safeChoice.projectId }?.name
                 ?: if (adoptKey != null) "my-app" else error(localized(R.string.control_feed_choose_a_project))
-            putChat(ManagedChat(key, choice.tool, project, title,
-                "ask", true, now(), choice.model, choice.effort, if (adoptKey == null) "phone" else "pc", fork, info?.client, info?.clientName))
+            putChat(ManagedChat(key, safeChoice.tool, project, title,
+                safeChoice.mode, true, now(), safeChoice.model, safeChoice.effort, if (adoptKey == null) "phone" else "pc", fork, info?.client, info?.clientName))
             items = items + (key to items[key].orEmpty())
             if (adoptKey != null) {
                 append(key, "user", localized(R.string.control_feed_run_the_related_tests_when_you_re, title))
-                val codex = choice.tool == "codex"
+                val codex = safeChoice.tool == "codex"
                 val file = if (codex) "src/render/subtitle.ts" else "src/pages/Home.tsx"
                 putItem(key, append(key, "activity", file).copy(kind = "edit", status = "ok"))
                 putItem(key, append(key, "activity", if (codex) "npm test -- subtitle" else "npm test -- Home").copy(kind = "shell", status = "ok"))
@@ -321,7 +333,7 @@ class ControlFeed(val control: ControlClient) : ControlStore() {
             return key
         }
         val path = if (adoptKey == null) "$BASE/sessions" else "$BASE/sessions/adopt"
-        val response = control.request("POST", path, startBody(choice, text, clientMsgId, adoptKey, fork))
+        val response = control.request("POST", path, startBody(safeChoice, text, clientMsgId, adoptKey, fork))
         return response.value<ManagedChat>("session").also {
             removedChats.remove(it.key)
             freshChats[it.key] = System.currentTimeMillis() + 30_000
@@ -424,7 +436,10 @@ class ControlFeed(val control: ControlClient) : ControlStore() {
 
     private fun seedDemo() {
         val key = ChatDemo.chatKey
-        putChat(ManagedChat(key, "claude", "my-app", localized(R.string.control_feed_login_button_does_nothing), "edits", false, now(), "opus", "high", "phone"))
+        putChat(ManagedChat(key, "claude", "my-app", localized(R.string.control_feed_login_button_does_nothing), "edits", false, now(),
+            model = null, effort = null, origin = "phone",
+            activeModel = "claude-opus-5", activeModelName = "Opus 5",
+            modelMismatch = ModelMismatch("claude-opus-5-5", "Opus 5.5", "opus")))
         items = mapOf(key to emptyList())
         append(key, "user", localized(R.string.control_feed_the_log_in_button_on_the_login))
         fun step(kind: String, text: String, detailKind: String, detail: String) {

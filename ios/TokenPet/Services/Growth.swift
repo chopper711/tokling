@@ -134,15 +134,15 @@ enum Growth {
     static var lockedAccessories: [Accessory] { Accessory.allCases.filter { badge(for: .accessory($0)) != nil } }
 
     /// 这样东西现在能不能用：没有成就奖励它、买了外观全解锁、或者对应成就已达成
-    static func isOpen(_ r: Reward, unlocked: [String], skins: Bool) -> Bool {
-        guard !skins, let b = badge(for: r) else { return true }
+    static func isOpen(_ r: Reward, unlocked: [String]) -> Bool {
+        guard let b = badge(for: r) else { return true }
         return unlocked.contains(b.id)
     }
 
     /// 老用户升级到"眼睛、主题跟成就绑定"这版时：正在用、但现在要成就才能用的眼睛和主题，记下来照常保留
     static func legacyKeep(theme: String?, style: String?, unlocked: [String]) -> (theme: String?, style: String?) {
-        let t = theme.flatMap { isOpen(.theme($0), unlocked: unlocked, skins: false) ? nil : $0 }
-        let st = style.flatMap(PetStyle.init(rawValue:)).flatMap { isOpen(.style($0), unlocked: unlocked, skins: false) ? nil : $0.rawValue }
+        let t = theme.flatMap { isOpen(.theme($0), unlocked: unlocked) ? nil : $0 }
+        let st = style.flatMap(PetStyle.init(rawValue:)).flatMap { isOpen(.style($0), unlocked: unlocked) ? nil : $0.rawValue }
         return (t, st)
     }
 
@@ -213,7 +213,7 @@ final class GrowthStore: ObservableObject {
         return d.string(forKey: Self.legacyStyleKey) == s.rawValue && d.string(forKey: "petStyle") == s.rawValue
     }
 
-    func isUnlocked(_ r: Reward) -> Bool { Growth.isOpen(r, unlocked: stats.unlocked, skins: Entitlements.skins) }
+    func isUnlocked(_ r: Reward) -> Bool { Growth.isOpen(r, unlocked: stats.unlocked) }
     func isUnlocked(theme id: String) -> Bool { isUnlocked(.theme(id)) || isLegacy(theme: id) }
     func isUnlocked(_ s: PetStyle) -> Bool { isUnlocked(.style(s)) || isLegacy(s) }
     func isUnlocked(_ a: Accessory) -> Bool { isUnlocked(.accessory(a)) }

@@ -3,7 +3,7 @@
 // 也是 iOS 端的参考实现：信封怎么封、核对码怎么来、事件流怎么读，都照这里写。
 // 用法：bun run scripts/fake-phone.ts [--port 47615] [--host 127.0.0.1] [--auto allow|deny]
 //                                     [--code 配对码] [--state 路径] [--name 设备名]
-//       bun run scripts/fake-phone.ts chat [--tool claude|codex|antigravity|grok|cursor] [--project 名字的一部分] [--mode ask|edits]
+//       bun run scripts/fake-phone.ts chat [--tool claude|codex|antigravity|grok|cursor] [--project 名字的一部分] [--mode ask|edits|bypass]
 //                                          [--model 模型 id] [--effort 强度] [--resume] [其余选项同上]
 //       bun run scripts/fake-phone.ts chat --adopt claude:<会话 id>|codex:<线程 id>|antigravity|grok|cursor:<会话 id> [--fork] [其余选项同上]
 //       bun run scripts/fake-phone.ts models [--tool claude|codex|antigravity|grok|cursor]      列电脑上能选的模型
@@ -21,7 +21,7 @@ import { TOOL_NAME } from "../src/types";
 
 const USAGE = [
   "用法：bun run scripts/fake-phone.ts [--port 47615] [--host 127.0.0.1] [--auto allow|deny] [--code 配对码] [--state 路径] [--name 设备名] [--relay]",
-  "      bun run scripts/fake-phone.ts chat [--tool claude|codex|antigravity|grok|cursor] [--project 名字的一部分] [--mode ask|edits] [--model 模型] [--effort 强度] [--resume] [其余选项同上]",
+  "      bun run scripts/fake-phone.ts chat [--tool claude|codex|antigravity|grok|cursor] [--project 名字的一部分] [--mode ask|edits|bypass] [--model 模型] [--effort 强度] [--resume] [其余选项同上]",
   "      bun run scripts/fake-phone.ts chat --adopt claude:<会话 id>|codex:<线程 id>|antigravity|grok|cursor:<会话 id> [--fork] [其余选项同上]   接着聊电脑上的会话（--fork 另开一份，原会话不动）",
   "      bun run scripts/fake-phone.ts models|history [--tool claude|codex|antigravity|grok|cursor] [--project 名字的一部分]",
   "      chat 里每输入一行就发一条消息；/stop 停当前这一轮，/quit 退出（会话留在电脑上，下次 --resume 接着聊）",
@@ -102,7 +102,7 @@ let base = `http://${host}:${port}`;
 const chatTool = (opt.tool ?? "claude") as Tool;
 if (!isTool(chatTool)) die(`--tool 只能是 ${TOOLS.join("、")}`);
 const chatModeOpt = (opt.mode ?? "ask") as ChatMode;
-if (chatModeOpt !== "ask" && chatModeOpt !== "edits") die("--mode 只能是 ask 或 edits");
+if (chatModeOpt !== "ask" && chatModeOpt !== "edits" && chatModeOpt !== "bypass") die("--mode 只能是 ask、edits 或 bypass");
 /** 选的模型、强度（第三版）；不带就跟电脑上一样 */
 const pickOpt = { ...(opt.model ? { model: opt.model } : {}), ...(opt.effort ? { effort: opt.effort } : {}) };
 /** 申请遥控时要的授权范围：不带子命令只要批准；chat 要能发起对话 */

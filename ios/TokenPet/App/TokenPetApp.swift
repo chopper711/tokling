@@ -33,6 +33,7 @@ struct TokenPetApp: App {
 
     init() {
         AppLang.install() // 最先做：之后查到的文字都按设置里选的语言
+        PetStyle.migrateStored(.standard) // 单眼核心下线：在任何 @AppStorage("petStyle") 读之前改掉
         let c = HelperClient()
         _client = StateObject(wrappedValue: c)
         let ctl = ControlClient(helper: c)

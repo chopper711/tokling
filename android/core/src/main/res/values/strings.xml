@@ -84,7 +84,6 @@
     <string name="theme_amber_terminal">"Amber Terminal"</string>
     <string name="theme_mono_white">"Mono White"</string>
     <string name="theme_visor">"Visor"</string>
-    <string name="theme_core_eye">"Core Eye"</string>
     <string name="theme_pixel_led">"Pixel LED"</string>
     <string name="fmt_tokens_yi">"%1$sM"</string>
     <string name="fmt_tokens_wan">"%1$sK"</string>

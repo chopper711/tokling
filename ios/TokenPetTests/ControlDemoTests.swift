@@ -156,11 +156,12 @@ final class ControlDemoTests: XCTestCase {
         feed.demoRemoveApproval("demo-1")
         XCTAssertTrue(feed.approvals.isEmpty)
 
-        // 发消息：马上出现自己的一条，半秒后演示回复逐字长出来，两秒多吐完
+        // 发消息：马上出现自己的一条，半秒后演示回复逐字长出来，两秒多吐完；顺带测试中途切模式
         let key = feed.chats[0].key
         let before = feed.items[key]?.count ?? 0
-        let sendErr = await feed.send(key, "再补一条测试")
+        let sendErr = await feed.send(key, "再补一条测试", mode: "bypass")
         XCTAssertNil(sendErr)
+        XCTAssertEqual(feed.chats.first { $0.key == key }?.mode, "bypass", "演示里中途切模式也要更新本地会话")
         XCTAssertEqual(feed.items[key]?.count, before + 1)
         XCTAssertEqual(feed.items[key]?.last?.role, "user")
         try await Task.sleep(nanoseconds: 1_000_000_000)
@@ -173,11 +174,12 @@ final class ControlDemoTests: XCTestCase {
         XCTAssertEqual(feed.items[key]?.last?.text, ControlDemo.reply)
         XCTAssertEqual(feed.chats.first { $0.key == key }?.running, false)
 
-        // 新对话：本地造一个，带上第一句话
-        let r = await feed.startChat(tool: "codex", projectId: "demo-blog", mode: "ask", text: "把文章列表按日期倒序")
+        // 新对话：本地造一个，带上第一句话和所选模式
+        let r = await feed.startChat(tool: "codex", projectId: "demo-blog", mode: "bypass", text: "把文章列表按日期倒序")
         guard case let .success(c) = r else { return XCTFail("演示里新对话应该成功") }
         XCTAssertEqual(c.project, "blog")
         XCTAssertEqual(c.tool, "codex")
+        XCTAssertEqual(c.mode, "bypass")
         XCTAssertTrue(feed.chats.contains { $0.key == c.key })
         XCTAssertEqual(feed.items[c.key]?.first?.text, "把文章列表按日期倒序")
     }

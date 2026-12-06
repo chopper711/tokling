@@ -21,6 +21,8 @@ struct PetActivityAttributes: ActivityAttributes {
         var turnStart: Date? // 本轮开始时间，卡片上自己走的计时
         var running: Int? // 正在跑的会话数
         var waiting: Int? // 等你处理的会话数
+        // 1.2：买了 AI 变装。旧版本存下的状态没有这个字段，按没买处理
+        var cosplay: Bool?
     }
 
     var style: String
@@ -40,6 +42,12 @@ extension PetActivityAttributes.ContentState {
     }
 
     var hasSession: Bool { sessionState != nil }
+
+    /// 小眼睛要变成哪家：买了、主角会话在干活或等你时才变，出错不变
+    var costume: String? {
+        guard cosplay == true, let t = sessionTool, ["working", "needsAction", "stalled"].contains(sessionState ?? "") else { return nil }
+        return t
+    }
 
     var sessionToolName: String {
         switch sessionTool {

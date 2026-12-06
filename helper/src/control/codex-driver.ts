@@ -1,7 +1,7 @@
 // Codex 驱动（设计文档第 16.2 节）：一个托管会话起一个 `codex app-server` 子进程，
 // 在它的标准输入输出上说 JSON-RPC（一行一条），翻译成统一的 AgentEvent。
 // 协议以 `codex app-server generate-ts` 生成的类型为准（本机 0.169.0）。
-import type { ApprovalOutcome, ChatMode } from "../types";
+import { CHAT_MODES, type ApprovalOutcome, type ChatMode } from "../types";
 import type { ActionKind } from "../sessions/events";
 import { redact } from "../sessions/privacy";
 import { VERSION } from "../version";
@@ -69,6 +69,8 @@ export function makeCodexDriver(deps: {
         ...(opts.model ? { model: opts.model } : {}),
         ...(opts.effort ? { effort: opts.effort } : {}),
       };
+      /** 中途换过权限模式时记下来，下一轮 turn/start 带上 approvalPolicy 和 sandboxPolicy */
+      let modeOverride: ChatMode | undefined;
       const errorsSeen: string[] = []; // 判断"没登录"用，只留最近几条
       const noteError = (msg: string) => {
         errorsSeen.push(msg);
@@ -120,8 +122,12 @@ export function makeCodexDriver(deps: {
         turnId = null;
         turnError = undefined;
         const seq = ++turnSeq;
-        // 模型、强度每轮都带（Codex 的语义是"这一轮和之后"）；没选过就不带，跟电脑上平时一样
-        const pick = { ...(model.model ? { model: model.model } : {}), ...(model.effort ? { effort: model.effort } : {}) };
+        // 模型、强度、换过的权限模式每轮都带（Codex 的语义是"这一轮和之后"）；没选过就不带，跟电脑上平时一样
+        const pick = {
+          ...(model.model ? { model: model.model } : {}),
+          ...(model.effort ? { effort: model.effort } : {}),
+          ...(modeOverride ? { approvalPolicy: approvalPolicyOf(modeOverride), sandboxPolicy: sandboxPolicyOf(modeOverride) } : {}),
+        };
         call("turn/start", { threadId, input: [{ type: "text", text, text_elements: [] }], ...pick }, (m) => {
           // turn/completed 可能已经先到了、下一轮也发出去了：这是迟到的旧回复，不能动当前这一轮
           const current = !dead && busy && seq === turnSeq;
@@ -257,7 +263,7 @@ export function makeCodexDriver(deps: {
         });
 
       const start = () => {
-        if (opts.mode !== "ask" && opts.mode !== "edits") return queueMicrotask(() => fatal(tr("不支持的权限模式", "Unsupported permission mode")));
+        if (!(CHAT_MODES as readonly unknown[]).includes(opts.mode)) return queueMicrotask(() => fatal(tr("不支持的权限模式", "Unsupported permission mode")));
         const bin = deps.bin();
         if (!bin) return queueMicrotask(() => fatal(tr("电脑上没找到 codex，先装好 Codex 命令行", "Couldn’t find codex on your computer. Install the Codex CLI first.")));
         try {
@@ -267,7 +273,7 @@ export function makeCodexDriver(deps: {
         }
         pipe.onLine(onLine);
         pipe.onExit(onExit);
-        const sandbox = { approvalPolicy: approvalPolicyOf(opts.mode), sandbox: "workspace-write" };
+        const sandbox = { approvalPolicy: approvalPolicyOf(opts.mode), sandbox: sandboxModeOf(opts.mode) };
         call("initialize", { clientInfo: { name: "tokenpet", title: "Tokling", version: VERSION }, capabilities: null }, (m) => {
           if (dead) return;
           if (m.error) return failStart(errText(m));
@@ -309,6 +315,9 @@ export function makeCodexDriver(deps: {
             if (m.effort) model.effort = m.effort;
             else delete model.effort;
           }
+          if (m.mode !== undefined && (CHAT_MODES as readonly unknown[]).includes(m.mode)) {
+            modeOverride = m.mode;
+          }
         },
         send(text) {
           if (dead) return;
@@ -338,9 +347,25 @@ export function makeCodexDriver(deps: {
   };
 }
 
-function approvalPolicyOf(mode: ChatMode) {
-  // 手机上只有这两档；永远不用 never 和 danger-full-access
+function approvalPolicyOf(mode: ChatMode): "untrusted" | "on-request" | "never" {
+  // 手机上的三档：每步都问 → untrusted，改文件不用问 → on-request，全部放行 → never
+  if (mode === "bypass") return "never";
   return mode === "edits" ? "on-request" : "untrusted";
+}
+
+function sandboxModeOf(mode: ChatMode): "workspace-write" | "danger-full-access" {
+  return mode === "bypass" ? "danger-full-access" : "workspace-write";
+}
+
+function sandboxPolicyOf(mode: ChatMode) {
+  if (mode === "bypass") return { type: "dangerFullAccess" as const };
+  return {
+    type: "workspaceWrite" as const,
+    writableRoots: [] as string[],
+    networkAccess: false,
+    excludeTmpdirEnvVar: false,
+    excludeSlashTmp: false,
+  };
 }
 
 function decisionOf(o: ApprovalOutcome): "accept" | "acceptForSession" | "decline" {

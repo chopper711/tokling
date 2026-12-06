@@ -4,11 +4,12 @@ import { autostartEnabled, autostartSupported, setAutostart } from "./autostart"
 import { normalizeLayout, PANEL_LANGS, PANEL_MODULES, PANEL_THEMES, REFRESH_CHOICES, type PanelLang, type PanelLayout, type PanelTheme } from "./config";
 import { staleDuplicates } from "./devices";
 import type { Control } from "./control/index";
+import { REGISTRY } from "./control/registry";
 import { lanAddresses, runningFromTemp } from "./hostinfo";
 import { hookOffTip, isKeychainDenied, npmTip, openLoginTerminal, SERVICE_INFO, toolInstall } from "./services";
 import { localizeSnapshot } from "./snapshot";
-import { tr, withLang } from "./i18n";
-import { TOOL_NAME, TOOLS, type Snapshot, type SessionsState } from "./types";
+import { osLang, resolveDeep, tr, withLang } from "./i18n";
+import { TOOL_NAME, TOOLS, type ProjectBrief, type SessionEvent, type Snapshot, type SessionsState } from "./types";
 import type { HelperUpdate } from "./update";
 import { VERSION } from "./version";
 
@@ -27,6 +28,10 @@ export interface PanelHost {
   /** 这家最近一次读到的状态，没读过是 undefined（读过但电脑上没有的，快照里不发，不能当成还没读完） */
   providerStatus?(id: string): string | undefined;
   sessions(): SessionsState;
+  /** 今天最费钱的前几个项目（同 /v1/insights days=1，面板“现场”页用） */
+  topProjectsToday?(): ProjectBrief[];
+  /** 最近的会话事件（同 /v1/events 背后的事件环，按时间倒序，面板“现场”页用） */
+  recentEvents?(limit?: number): SessionEvent[];
   lastRefreshAt(): number;
   refreshMinutes(): number;
   /** 电脑端语言：auto 跟随系统 */
@@ -155,13 +160,33 @@ export function panelState(h: PanelHost, platform: string = process.platform) {
     providers: (s?.providers ?? [])
       .filter((p) => p.status !== "notConfigured" && (p.status as string) !== "disabled")
       .map((p) => ({
+        id: p.id,
         name: p.name,
+        kind: p.kind,
         status: p.status,
         note: p.error ?? p.note ?? null,
         plan: p.plan ?? null,
+        monthlyPriceUSD: p.monthlyPriceUSD ?? null,
         windows: p.windows.map((w) => ({ label: w.label, left: Math.max(0, Math.round(100 - w.usedPercent)), resetsAt: w.resetsAt })),
-        balance: p.balance ? { amount: p.balance.amount, currency: p.balance.currency } : null,
+        balance: p.balance
+          ? {
+              amount: p.balance.amount,
+              currency: p.balance.currency,
+              detail: p.balance.detail ?? null,
+              spentToday: p.balance.spentToday ?? null,
+              spent30d: p.balance.spent30d ?? null,
+              trackedDays: p.balance.trackedDays ?? null,
+            }
+          : null,
+        usage: p.usage
+          ? {
+              today: { tokens: p.usage.today.tokens, costUSD: p.usage.today.costUSD },
+              last30d: { tokens: p.usage.last30d.tokens, costUSD: p.usage.last30d.costUSD },
+              daily: p.usage.daily.map((d) => ({ date: d.date, tokens: d.tokens, costUSD: d.costUSD })),
+            }
+          : null,
       })),
+    totals: s?.totals ?? null,
     // 每家服务：开关、数据从哪来、读不到的原因和修法
     services: Object.keys(SERVICE_INFO).map((id) => {
       const info = SERVICE_INFO[id];
@@ -222,14 +247,63 @@ export function panelState(h: PanelHost, platform: string = process.platform) {
   };
 }
 
+/** 面板“现场”Tab 的数据：正在跑/等你批准、今日统计、最费钱项目、最近会话事件流 */
+export function panelLive(h: PanelHost) {
+  const ss = h.sessions();
+  const active = ss.sessions.filter((x) => x.state !== "gone" && x.state !== "idle");
+  const running = active.filter((x) => x.state === "working" || x.state === "stalled").length;
+  const waiting = active.filter((x) => x.state === "needsAction").length;
+  const rawSnap = h.snapshot();
+  const topProjects = resolveDeep(h.topProjectsToday ? h.topProjectsToday() : (rawSnap?.topProjectsToday ?? [])).slice(0, 3);
+  const events = resolveDeep(h.recentEvents ? h.recentEvents(15) : [])
+    .slice(0, 15)
+    .map((e) => ({
+      seq: e.seq,
+      at: e.at,
+      type: e.type,
+      tool: e.session.tool,
+      project: e.session.project ?? null,
+      state: e.session.state,
+      phase: e.session.phase ?? null,
+      need: e.session.need ?? null,
+      confidence: e.session.confidence,
+      action: e.session.action ? { kind: e.session.action.kind, name: e.session.action.name, summary: e.session.action.summary ?? null } : null,
+      durationSec: e.session.last?.durationSec ?? null,
+      reason: e.session.last?.reason ?? null,
+    }));
+  return {
+    running,
+    waiting,
+    today: {
+      turnsDone: ss.today.turnsDone ?? 0,
+      turnsAborted: ss.today.turnsAborted ?? 0,
+      workSec: ss.today.workSec ?? 0,
+      longestTurnSec: ss.today.longestTurnSec ?? 0,
+    },
+    sessions: active.slice(0, 6).map((x) => ({
+      tool: x.tool,
+      project: x.project ?? null,
+      state: x.state,
+      phase: x.phase ?? null,
+      need: x.need ?? null,
+      confidence: x.confidence ?? "high",
+      action: x.action ? { kind: x.action.kind, name: x.action.name, summary: x.action.summary ?? null } : null,
+      startedAt: x.turn?.startedAt ?? null,
+    })),
+    topProjects,
+    events,
+  };
+}
+
 export async function panelRoute(h: PanelHost, req: Request, url: URL, ip: string): Promise<Response | null> {
   const p = url.pathname;
   if (p !== "/ui" && !p.startsWith("/local/")) return null;
   const denied = localOnly(req, ip, h.port);
   if (denied) return denied;
 
-  if (p === "/ui") return new Response(page().replace("__CHOSEN_LANG__", h.lang()).replace("__CHOSEN_THEME__", h.theme()), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+  if (p === "/ui") return new Response(page().replace("__CHOSEN_LANG__", h.lang()).replace("__OS_LANG__", osLang()).replace("__CHOSEN_THEME__", h.theme()), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
   if (p === "/local/state") return json(panelState(h));
+  if (p === "/local/live" && req.method === "GET") return json(panelLive(h));
   if (req.method !== "POST") return json({ error: "not found" }, 404);
   const body: any = await req.json().catch(() => ({}));
   switch (p) {
@@ -301,6 +375,30 @@ export async function panelRoute(h: PanelHost, req: Request, url: URL, ip: strin
   return json({ error: "not found" }, 404);
 }
 
+/**
+ * 各家主题色：面板里额度卡片、横条、套餐标签、圆点都用它，一眼分清是哪家。
+ * dark 是品牌原色（和遥控登记表 registry.ts 的 color 一致），深色主题用；
+ * light 是同色相的加深版，浅色主题白底上用（Grok 的浅灰、Codex 的青绿原色在白底上几乎看不见）
+ */
+export const BRAND_COLORS: Record<string, { light: string; dark: string }> = {
+  claude: { light: "#D2611A", dark: "#FF8A3D" },
+  codex: { light: "#0A9480", dark: "#2EE6C9" },
+  antigravity: { light: "#6553E0", dark: "#8B7CFF" },
+  grok: { light: "#3B3B40", dark: "#E8E8E8" },
+  cursor: { light: "#2A66D9", dark: "#4C8DFF" },
+  deepseek: { light: "#3D5AF1", dark: "#7B91FF" },
+  kimi: { light: "#1474D4", dark: "#4FB0FF" },
+  "kimi-code": { light: "#1474D4", dark: "#4FB0FF" },
+};
+
+/** 每家一个 .pv-xx 类，设好 --pc；浅色是默认，深色主题（跟随系统或手动选）换品牌原色 */
+function brandCss(): string {
+  const ids = Object.keys(BRAND_COLORS);
+  const one = (k: "light" | "dark") => ids.map((id) => `.pv-${id}{--pc:${BRAND_COLORS[id]![k]}}`).join("");
+  const dark = one("dark");
+  return `.pv{--pc:var(--accent)}${one("light")}\n@media (prefers-color-scheme:dark){:root:not([data-theme=light]) ${dark.replace(/}\.pv-/g, "}:root:not([data-theme=light]) .pv-")}}\n${dark.replace(/^\.pv-/, ":root[data-theme=dark] .pv-").replace(/}\.pv-/g, "}:root[data-theme=dark] .pv-")}`;
+}
+
 /** 页面里用到的服务端文案，两种语言各一份，页面按浏览器语言挑 */
 function pageStrings() {
   const one = () => ({ TOOL_INSTALL: toolInstall(), HOOK_OFF_TIP: hookOffTip(), NPM_TIP: npmTip() });
@@ -334,7 +432,7 @@ const PAGE = /* html */ `<!doctype html>
 --track:#47474d;--segOn:#4a4a50;--shadow:none;--veil:rgba(0,0,0,.5);color-scheme:dark}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{background:var(--bg);color:var(--text);font:13px/1.45 -apple-system,"PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
-body{padding:0 14px;min-width:320px}
+body{padding:0 14px;min-width:320px;overflow-x:hidden}
 svg{display:block;flex:none}
 /* 顶部：左边一块圆角牌子放标志和状态，右边刷新 */
 #top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:12px 0 10px;background:var(--bg)}
@@ -373,10 +471,16 @@ h1{font-size:15px;font-weight:700;letter-spacing:.1px;line-height:1.25}
 .ph{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .ph .name{font-size:15px;font-weight:700}
 .plan{font-size:10.5px;font-weight:700;color:#fff;background:linear-gradient(90deg,#f08b50,#8a7ceb);border-radius:6px;padding:2px 7px;white-space:nowrap}
+.pv .plan{color:var(--pc);background:color-mix(in srgb,var(--pc) 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pc) 30%,transparent)}
+.pdot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--pc)}
+/* 额度分块：每家一张小卡，左边一道主题色竖条 */
+.qstack{display:flex;flex-direction:column;gap:9px;margin-bottom:10px}
+.qcard{position:relative;background:var(--card);border-radius:16px;padding:11px 13px 11px 16px;box-shadow:var(--shadow);border:1px solid var(--line)}
+.qcard::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--pc)}
 .bal{margin-left:auto;font:800 24px/1 -apple-system,system-ui,sans-serif;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
 .bal small{font-size:12px;font-weight:600;color:var(--dim);margin-right:6px;letter-spacing:0}
-.qs{display:grid;grid-template-columns:minmax(0,max-content) minmax(80px,1fr) auto;column-gap:12px;row-gap:6px;align-items:center}
-.qs .ph{grid-column:1/-1;margin:6px 0 1px}
+.qs{display:grid;grid-template-columns:minmax(0,84px) minmax(80px,1fr) auto;column-gap:12px;row-gap:6px;align-items:center}
+.qs .ph{grid-column:1/-1;margin:0 0 3px}
 .qs .ph:first-child{margin-top:0}
 .qs .ph .name{font-size:13.5px}
 .qs .bal{font-size:17px}
@@ -395,6 +499,7 @@ animation:tide 3.5s linear infinite}
 .qp.low{color:var(--red)}
 .qr{display:block;font-size:10.5px;color:var(--faint);white-space:nowrap;font-variant-numeric:tabular-nums;margin-top:2px}
 @media (prefers-reduced-motion:reduce){.bar i{animation:none}}
+${brandCss()}
 .err{color:var(--warn);font-size:12px}
 /* 一排大数字 */
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
@@ -418,7 +523,7 @@ button.wide{width:100%;padding:9px 12px}
 .seg button.on{background:var(--segOn);color:var(--text);font-weight:650;box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .code{font:700 32px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:9px;color:var(--accent);text-align:center;padding:14px 0 6px;-webkit-user-select:text;user-select:text}
 .empty{color:var(--dim);font-size:12.5px;padding:4px 0}
-.pill{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--soft);color:var(--accent);white-space:nowrap}
+.pill{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--soft);color:var(--accent);white-space:nowrap;max-width:165px;overflow:hidden;text-overflow:ellipsis}
 .pill.need{background:var(--goldSoft);color:var(--gold)}.pill.bad{background:var(--warnSoft);color:var(--warn)}
 .pill.ok{background:var(--okSoft);color:var(--ok)}.pill.dim{background:var(--tile);color:var(--dim)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -466,8 +571,77 @@ input.field:focus{border-color:var(--accent)}
 .kv span:first-child{color:var(--dim)}
 .btns{display:flex;gap:8px;margin-top:12px}
 .btns button{flex:1;padding:8px}
+/* 首页三段 Tab 栏 */
+#tabs{margin-bottom:10px}
+.tabs{display:flex;gap:3px;padding:3px;border-radius:12px;background:var(--tile)}
+.tabs button{flex:1;min-width:0;padding:6px 4px;border-radius:9px;background:none;color:var(--dim);font-size:12.5px;font-weight:550;display:flex;align-items:center;justify-content:center;gap:5px}
+.tabs button:hover{color:var(--text);filter:none}
+.tabs button.on{background:var(--segOn);color:var(--text);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.tabs .tdot{width:6px;height:6px;border-radius:50%;flex:none;background:var(--ok)}
+.tabs .tdot.warn{background:var(--warn)}
+/* 现场 Tab：5 格数据、最费项目、滚动事件流 */
+.ltag{display:inline-flex;align-items:center;gap:4px;font:800 9.5px/1 ui-monospace,Menlo,Consolas,monospace;padding:2px 6px;border-radius:99px;border:1px solid var(--line2);color:var(--faint)}
+.ltag i{width:6px;height:6px;border-radius:50%;background:var(--faint)}
+.ltag.hot{color:var(--warn);border-color:rgba(224,82,74,.45)}
+.ltag.hot i{background:var(--warn)}
+.lgrid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:6px}
+.lgrid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ltile{background:var(--tile);border-radius:12px;padding:7px 9px;min-width:0}
+.ltile b{display:block;font:800 18px/1.15 -apple-system,system-ui,sans-serif;letter-spacing:-.3px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ltile b small{font-size:10.5px;font-weight:700;color:var(--dim);margin:0 2px 0 1px;letter-spacing:0}
+.ltile b.ok{color:var(--ok)}.ltile b.warn{color:var(--warn)}.ltile b.gold{color:var(--gold)}.ltile b.dim{color:var(--faint)}
+.ltile span{display:block;font-size:11px;color:var(--dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tdot-sm{display:inline-block;width:7px;height:7px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px var(--line2);background:var(--pc,var(--accent))}
+.lsub{font-size:11.5px;font-weight:650;color:var(--dim);margin:10px 0 4px;display:flex;align-items:center;justify-content:space-between}
+.proj{padding:5px 0}
+.proj+.proj{border-top:1px solid var(--line)}
+.proj-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
+.proj-name{font-size:12.5px;font-weight:600;min-width:0;flex:1}
+.proj-cost{font:700 12.5px/1.2 -apple-system,system-ui,sans-serif;color:var(--gold);font-variant-numeric:tabular-nums;flex:none}
+.proj-bar{height:4px;border-radius:2px;background:var(--tile);overflow:hidden;margin-top:5px}
+.proj-bar i{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,var(--orange),var(--accent))}
+.evlist{max-height:216px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+.evrow{display:flex;align-items:flex-start;gap:7px;padding:6px 0}
+.evrow+.evrow{border-top:1px solid var(--line)}
+.evrow .tdot-sm{margin-top:5px}
+.evbody{flex:1;min-width:0}
+.evtop{display:flex;align-items:baseline;gap:5px;min-width:0}
+.evwho{font-size:11.5px;font-weight:650;color:var(--dim);flex:none}
+.evproj{font-size:12px;font-weight:650;min-width:0;flex:1}
+.evago{font-size:10.5px;color:var(--faint);flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+.evsub{display:flex;align-items:center;gap:5px;margin-top:2px;min-width:0}
+.evtype{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:99px;background:var(--tile);color:var(--dim);flex:none}
+.evtype.ok{background:var(--okSoft);color:var(--ok)}.evtype.gold{background:var(--goldSoft);color:var(--gold)}
+.evtype.warn{background:var(--warnSoft);color:var(--warn)}.evtype.accent{background:var(--soft);color:var(--accent)}
+.evdet{font-size:11.5px;color:var(--dim);min-width:0;flex:1}
+/* 省钱 Tab：顶部大数字 + 每家用量与 30 天小柱状图 */
+.sv-lbl{font-size:12px;color:var(--dim);font-weight:550}
+.sv-main{display:flex;align-items:baseline;gap:8px;margin-top:3px;flex-wrap:wrap}
+.sv-big{font:800 32px/1.05 -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.8px;font-variant-numeric:tabular-nums;color:var(--gold)}
+.sv-badge{display:inline-flex;align-items:baseline;gap:4px;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:750;background:var(--tile);color:var(--dim);font-variant-numeric:tabular-nums}
+.sv-badge.mid{background:var(--soft);color:var(--accent)}
+.sv-badge.hi{background:var(--goldSoft);color:var(--gold)}
+.sv-badge em{font-style:normal;font-weight:600;opacity:.88}
+.sv-meta{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+.sv-meta b{color:var(--text);font-weight:650}
+.sv-note{margin-top:5px;font-size:10.5px;color:var(--faint)}
+.sv-item{padding:10px 0}
+.sv-item+.sv-item{border-top:1px solid var(--line)}
+.sv-row{display:flex;align-items:center;gap:6px;min-width:0}
+.sv-fee{margin-left:auto;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
+.sv-val{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:4px;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+.sv-cost{font:800 14.5px/1.1 -apple-system,system-ui,sans-serif;color:var(--gold)}
+.sv-bal{font:800 15px/1.1 -apple-system,system-ui,sans-serif;color:var(--text)}
+.sv-bal.low{color:var(--warn)}
+.spark{display:flex;align-items:flex-end;gap:2px;height:28px;margin-top:7px;width:100%}
+.spark i{flex:1;min-width:2px;border-radius:2px;background:var(--accent);display:block}
+.spark i.zero{background:var(--tile);height:2px!important;opacity:1!important}
+.spark i.today{background:var(--gold);opacity:1!important}
+.pv .spark i{background:var(--pc)}
+.pv .spark i.today{background:var(--pc)}
 </style></head><body>
 <div id="top"></div>
+<div id="tabs" style="display:none"></div>
 <div id="update" style="display:none"></div>
 <div id="notice"></div>
 <div id="main"></div>
@@ -476,7 +650,8 @@ input.field:focus{border-color:var(--accent)}
 <script>
 // 语言：设置里手动选过就用选的；跟随系统时看浏览器语言，zh 开头用中文，其他都用英文。向小助手请求时带上，服务端生成的说明文字也跟着
 const CHOSEN = "__CHOSEN_LANG__";
-const ZH = CHOSEN === "auto" ? /^zh/i.test(navigator.language || "") : CHOSEN === "zh";
+// 跟随系统：用小助手查到的系统显示语言。不看 navigator.language：Mac 菜单栏应用、Windows WebView2 里它跟着 App 的本地化走，英文系统也可能报中文
+const ZH = CHOSEN === "auto" ? "__OS_LANG__" === "zh" : CHOSEN === "zh";
 const T = (zh, en) => (ZH ? zh : en);
 document.documentElement.lang = ZH ? "zh-CN" : "en";
 document.title = T("Tokling 小助手", "Tokling Helper");
@@ -489,9 +664,12 @@ let macAuto = null, macErr = "";
 window.macState = (s) => { macAuto = s.autostart; macErr = s.error || (s.needsApproval ? T("要在「系统设置 → 通用 → 登录项」里允许 Tokling Helper", "Allow Tokling Helper in System Settings → General → Login Items") : ""); render(); };
 // 开机自动运行现在开没开：菜单栏应用里问 App；老版菜单栏应用没有桥，就当不支持（App 自己显示开关）
 const autoOn = () => (embed === "mac" ? (macBridge ? macAuto : null) : S.autostart);
-let S = null, busy = false, showHookCmd = false, hookErr = "", projDraft = "", projErr = "";
-// 两页：home 只放要看的（额度、会话、手机和遥控的状态），manage 放手机、遥控、服务、设置
+let S = null, L = null, busy = false, showHookCmd = false, hookErr = "", projDraft = "", projErr = "";
+// 两页：home 放三个 Tab（额度 / 现场 / 省钱）加手机状态，manage 放手机、遥控、服务、设置
 let view = "home";
+const HOME_TABS = ["quota", "live", "savings"];
+let tab = "quota";
+try { const savedTab = localStorage.getItem("tokling.homeTab"); if (HOME_TABS.includes(savedTab)) tab = savedTab; } catch {}
 // 弹窗：null 或 { k: "log" | "projects" | "pair" | "device", id? }
 let modal = null, logFilter = "all", refreshing = false;
 // 服务区：展开了哪家的安装方法、点修复按钮后的结果（失败时带一条可复制的命令）
@@ -545,13 +723,14 @@ const ACTION = {
   allow: [T("批准了一次操作", "approved an action"), "allow"], deny: [T("拒绝了一次操作", "denied an action"), "deny"],
   enable: [T("打开了遥控", "turned on Remote Control"), "local"], disable: [T("关掉了遥控", "turned off Remote Control"), "local"],
   hookInstall: [T("打开了终端会话的手机批准", "turned on phone approvals for terminal sessions"), "local"], hookUninstall: [T("关掉了终端会话的手机批准", "turned off phone approvals for terminal sessions"), "local"],
-  start: [T("发起了新对话", "started a new chat"), "chat"], message: [T("发了一条消息", "sent a message"), "chat"], interrupt: [T("停下了对话", "stopped a chat"), "chat"], delete: [T("删除了对话", "deleted a chat"), "chat"], adopt: [T("接着聊电脑上的会话", "continued a session from the computer"), "chat"],
+  start: [T("发起了新对话", "started a new chat"), "chat"], message: [T("发了一条消息", "sent a message"), "chat"], interrupt: [T("停下了对话", "stopped a chat"), "chat"], delete: [T("删除了对话", "deleted a chat"), "chat"], adopt: [T("接着聊电脑上的会话", "continued a session from the computer"), "chat"], mode: [T("切换了批准模式", "switched approval mode"), "chat"],
 };
 const CAT = { grant: ["key", "violet"], allow: ["check", "ok"], deny: ["close", "bad"], local: ["settings", "dim"], chat: ["chat", ""] };
 const FILTERS = [["all", T("全部", "All")], ["approve", T("批准", "Approvals")], ["chat", T("对话", "Chat")], ["setup", T("设置", "Settings")]];
 const inFilter = (cat) => logFilter === "all" || (logFilter === "approve" ? cat === "allow" || cat === "deny" : logFilter === "chat" ? cat === "chat" : cat === "grant" || cat === "local");
 const SCOPE = { approve: T("可批准", "Can approve"), full: T("可对话", "Can chat") };
 const TOOL_NAME = ${JSON.stringify(TOOL_NAME)};
+const TOOL_SHORT = ${JSON.stringify(Object.fromEntries(REGISTRY.map((d) => [d.id, d.shortName || d.name])))};
 const TOOL_INSTALL = STR.TOOL_INSTALL;
 const HOOK_OFF_TIP = STR.HOOK_OFF_TIP;
 const NPM_TIP = STR.NPM_TIP;
@@ -581,6 +760,13 @@ function nextStep(C) {
     h += '<div class="next need">' + T('<b>电脑上还没装 ' + esc(orZh) + '</b><br>手机要让电脑干活，得先在电脑上装一个并登录。', '<b>' + esc(orEn) + ' isn’t installed</b><br>To put this computer to work from your phone, install one and sign in.') + missing.map((k) => '<div style="margin-top:8px"><b>' + T('装 ', 'Install ') + esc(TOOL_NAME[k]) + '</b>' + T('：', ': ') + installHow(k) + '</div>').join("") + '<div class="small" style="margin-top:6px">' + esc(NPM_TIP) + T('装好后回来点右上角的刷新。', 'When it’s installed, come back and click Refresh at the top right.') + '</div></div>';
   } else if (C.enabled) {
     h += '<div class="chips" style="margin-bottom:6px">' + have.map((k) => '<span class="chip"><b>' + TOOL_NAME[k] + '</b>' + (tools[k].version ? " " + esc(tools[k].version) : "") + '</span>').join("") + '</div>';
+    // 电脑上同时装了多个版本且自动改用了新版时，给一行小字说明
+    for (const k of have) {
+      const sk = tools[k].skipped;
+      if (!sk) continue;
+      const detail = sk.path + (sk.version ? " " + sk.version : "");
+      h += '<div class="small" style="margin-bottom:6px">' + T('电脑上还有旧版 ' + esc(TOOL_NAME[k]) + '（' + esc(detail) + '），已改用新版', 'Found an older ' + esc(TOOL_NAME[k]) + ' (' + esc(detail) + '); using the newer version instead') + '</div>';
+    }
     // 部分没装：一行小字列出来，点开看装法
     if (missing.length) {
       h += '<div class="small" style="margin-bottom:6px">' + T('还没装：', 'Not installed: ') + missing.map((k) => esc(TOOL_NAME[k])).join(T("、", ", ")) + ' <button class="link" data-install="ctl-tools">' + (showInstall["ctl-tools"] ? T("收起", "Hide") : T("怎么装", "How to Install")) + '</button></div>';
@@ -628,42 +814,317 @@ const logText = (l) => { const a = ACTION[l.action] || [l.action, "local"]; retu
 const R = {};
 // 一行额度：剩多少，横条里的液面就到哪，右边缘是一道慢慢流动的波浪；剩得少（≤15%）变红
 const quotaRow = (w, i) => {
-  // 5 小时窗口用橙色，每周用紫色；认不出来的按顺序交替
+  // 用这家的主题色：短窗口（5 小时）实色，长窗口（每周）淡一些；认不出来的按顺序交替。剩得少一律红色
   const weekly = /周|天|week|day/i.test(w.label) || (!/小时|hour/i.test(w.label) && i % 2 === 1);
-  const c = w.left <= 15 ? "red" : weekly ? "violet" : "orange";
+  const cv = w.left <= 15 ? "--c:var(--red);--c2:var(--red2)"
+    : weekly ? "--c:color-mix(in srgb,var(--pc) 62%,var(--card));--c2:color-mix(in srgb,var(--pc) 30%,var(--card))"
+    : "--c:var(--pc);--c2:color-mix(in srgb,var(--pc) 55%,var(--card))";
   const full = w.left >= 100;
   const tip = w.resetsAt ? left(w.resetsAt) + T("后重置 · ", " until reset · ") + resetAt(w.resetsAt) : "";
   return '<span class="ql" title="' + esc(w.label) + '">' + esc(w.label) + '</span>'
-    + '<div class="bar" style="--c:var(--' + c + ');--c2:var(--' + c + '2)"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + (w.left > 0 ? '<i class="' + (full ? "full" : "") + '" style="width:' + w.left + '%"></i>' : '') + '</div>'
+    + '<div class="bar" style="' + cv + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + (w.left > 0 ? '<i class="' + (full ? "full" : "") + '" style="width:' + w.left + '%"></i>' : '') + '</div>'
     + '<div class="qv"' + (tip ? ' title="' + esc(tip) + '"' : '') + '><span class="qp' + (w.left <= 15 ? " low" : "") + '">' + w.left + '<small>%</small></span>'
     + (w.resetsAt ? '<span class="qr">' + left(w.resetsAt) + T("后", "") + '</span>' : '') + '</div>';
 };
 // 各家额度放进一张卡，每个时间窗一行，一屏就能看完
 R.quota = () => {
   if (!S.providers.length) return '<div class="card">' + head(T("额度", "Quota")) + '<div class="empty">' + T('还没读到额度。登录过 Claude Code 或 Codex 的电脑，刷新一下就有。', 'No quota yet. If Claude Code or Codex is signed in on this computer, refresh to see it.') + '</div></div>';
-  let h = '<div class="card"><div class="qs">';
+  let h = '<div class="qstack">';
   for (const p of S.providers) {
+    h += '<div class="qcard pv pv-' + esc(p.id || "") + '"><div class="qs">';
     h += '<div class="ph"><span class="name ell">' + esc(p.name) + '</span>' + (p.plan ? '<span class="plan">' + esc(p.plan) + '</span>' : '');
     if (p.balance) h += '<span class="bal"><small>' + T("余额", "Balance") + '</small>' + (p.balance.currency === "CNY" ? "¥" : "$") + p.balance.amount.toFixed(2) + '</span>';
     h += '</div>';
     h += p.windows.map(quotaRow).join("");
     if (p.note) h += '<div class="err">' + esc(p.note) + '</div>';
+    h += '</div></div>';
   }
-  return h + '</div></div>';
+  return h + '</div>';
 };
-// 分钟数写成大数字：不到一小时写分钟，再多写小时
-const workTime = (sec) => { const m = Math.round(sec / 60); return m < 60 ? m + '<small>' + T("分", "m") + '</small>' : (m / 60).toFixed(1) + '<small>' + T("小时", "h") + '</small>'; };
-R.live = () => {
-  const t = S.today;
-  let h = head(T("AI 会话", "AI Sessions"), T("今天", "Today"));
-  h += '<div class="stats"><div class="stat"><b>' + t.turnsDone + '<small>' + T("轮", "") + '</small></b><span>' + T("完成", "Turns done") + '</span></div><div class="stat"><b>' + workTime(t.workSec) + '</b><span>' + T("干活时长", "Work time") + '</span></div><div class="stat"><b class="' + (S.sessions.length ? "ok" : "dim") + '">' + S.sessions.length + '<small>' + T("个", "") + '</small></b><span>' + T("正在跑", "Running now") + '</span></div></div>';
-  if (S.sessions.length) h += '<div style="margin-top:8px">';
-  for (const x of S.sessions) {
-    const [label, cls] = STATE[x.state] || [x.state, ""];
-    const extra = x.state === "working" && x.phase ? " · " + (PHASE[x.phase] || x.phase) : "";
-    h += '<div class="item"><div class="grow"><div class="name ell">' + esc(x.project || T("未命名项目", "Untitled project")) + '</div><div class="small">' + (TOOL_NAME[x.tool] || x.tool) + '</div></div><span class="pill ' + cls + '">' + label + extra + '</span></div>';
+// 金额与用量格式（与手机端 Models.swift / DashboardView.swift 一致）
+const fmtUsd = (n, forceDec) => {
+  const v = Number(n) || 0;
+  const dec = forceDec || Math.abs(v) < 100 ? 2 : 0;
+  return "$" + v.toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+};
+const fmtPrice = (n) => {
+  const v = Number(n) || 0;
+  return Math.abs(v - Math.round(v)) < 1e-6 ? "$" + Math.round(v) : "$" + v.toFixed(2);
+};
+const fmtMoney = (n, cur) => (cur === "CNY" ? "¥" : cur === "USD" ? "$" : cur + " ") + (Number(n) || 0).toFixed(2);
+const fmtTokens = (n) => {
+  const v = Number(n) || 0;
+  if (!ZH) {
+    if (v >= 1e9) return (v >= 1e11 ? (v / 1e9).toFixed(0) : (v / 1e9).toFixed(1)) + "B";
+    if (v >= 1e6) return (v >= 1e8 ? (v / 1e6).toFixed(0) : (v / 1e6).toFixed(1)) + "M";
+    if (v >= 1e3) return (v >= 1e5 ? (v / 1e3).toFixed(0) : (v / 1e3).toFixed(1)) + "K";
+    return String(Math.round(v));
   }
-  if (S.sessions.length) h += '</div>';
+  if (v >= 1e8) return (v >= 1e10 ? (v / 1e8).toFixed(0) : (v / 1e8).toFixed(1)) + " 亿";
+  if (v >= 1e4) return (v >= 1e7 ? (v / 1e4).toFixed(0) : (v / 1e4).toFixed(1)) + " 万";
+  return String(Math.round(v));
+};
+// 回本倍数与称号（与手机端 PayoffBadge 一致，一律向下取整）
+const payoffInfo = (m) => {
+  const num = !isFinite(m) || m >= 99 ? "×99+" : m >= 10 ? "×" + Math.floor(m) : m < 0.1 ? "×<0.1" : "×" + (Math.floor(m * 10) / 10).toFixed(1);
+  if (m >= 99) return { num, title: T("传说级", "Legendary"), cls: "hi" };
+  if (m >= 30) return { num, title: T("羊毛战神", "Freeloader King"), cls: "hi" };
+  if (m >= 10) return { num, title: T("薅麻了", "Milking it"), cls: "hi" };
+  if (m >= 5) return { num, title: T("血赚", "Big win"), cls: "hi" };
+  if (m >= 2) return { num, title: T("小赚", "In profit"), cls: "mid" };
+  if (m >= 1) return { num, title: T("回本", "Broke even"), cls: "mid" };
+  return { num, title: T("热身中", "Warming up"), cls: "" };
+};
+// 时长拆成大数字+小单位（与手机端 LiveCard.parts 一致）
+const durParts = (sec) => {
+  const s = Math.max(0, Math.floor(Number(sec) || 0));
+  if (s < 60) return s + '<small>' + T("秒", "s") + '</small>';
+  if (s < 3600) return Math.floor(s / 60) + '<small>' + T("分", "m") + '</small>';
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+  return m === 0 ? h + '<small>' + T("时", "h") + '</small>' : h + '<small>' + T("时", "h") + '</small>' + m + '<small>' + T("分", "m") + '</small>';
+};
+const durPlain = (sec) => {
+  const s = Math.max(0, Math.floor(Number(sec) || 0));
+  if (s < 60) return T(s + " 秒", s + "s");
+  if (s < 3600) return s % 60 >= 10 && s < 600 ? T(Math.floor(s / 60) + " 分 " + (s % 60) + " 秒", Math.floor(s / 60) + "m " + (s % 60) + "s") : T(Math.floor(s / 60) + " 分", Math.floor(s / 60) + "m");
+  return T(Math.floor(s / 3600) + " 小时 " + Math.floor((s % 3600) / 60) + " 分", Math.floor(s / 3600) + "h " + Math.floor((s % 3600) / 60) + "m");
+};
+const evAgo = (iso) => {
+  if (!iso) return "";
+  const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);
+  if (s < 60) return T("刚刚", "just now");
+  if (s < 3600) return Math.floor(s / 60) + T(" 分钟前", "m ago");
+  if (s < 86400) return Math.floor(s / 3600) + T(" 小时前", "h ago");
+  return Math.floor(s / 86400) + T(" 天前", "d ago");
+};
+const ACTION_KIND = { shell: T("跑命令", "running command"), edit: T("改文件", "editing file"), read: T("读文件", "reading file"), search: T("搜索", "searching"), web: T("查网页", "browsing web"), agent: T("派子任务", "running subagent") };
+const actionText = (a) => {
+  if (!a) return T("用工具", "using tool");
+  if (a.summary) return a.summary;
+  return ACTION_KIND[a.kind] || (!a.name || a.name.startsWith("mcp") || a.name.length > 16 ? T("用工具", "using tool") : a.name);
+};
+const EV_META = {
+  started: [T("开工", "Started"), "accent"],
+  done: [T("完成", "Done"), "gold"],
+  aborted: [T("中断", "Aborted"), ""],
+  failed: [T("出错", "Error"), "warn"],
+  needsAction: [T("等你", "Needs you"), "warn"],
+  resolved: [T("继续", "Continued"), "ok"],
+  stalled: [T("卡住?", "Stuck?"), "warn"],
+  resumed: [T("恢复", "Resumed"), "ok"],
+  ended: [T("关闭", "Closed"), ""],
+};
+const sessPhase = (s) => {
+  if (s.state === "needsAction") {
+    if (s.need === "choice") return T("在问你问题", "asking a question");
+    if (s.need === "reply") return T("可能在等你回复", "may need a reply");
+    return s.confidence === "guess" ? T("可能在等你批准", "may need approval") : T("等你批准", "needs approval");
+  }
+  if (s.state === "working") return s.phase === "tool" ? actionText(s.action) : (PHASE[s.phase] || T("进行中", "working"));
+  return (STATE[s.state] && STATE[s.state][0]) || s.state;
+};
+const evDetail = (e) => {
+  if (e.type === "done" || e.type === "aborted") return e.durationSec != null ? T("用时 " + durPlain(e.durationSec), "took " + durPlain(e.durationSec)) : "";
+  if (e.type === "failed") return e.reason || "";
+  if (e.type === "needsAction") return e.need === "permission" ? T("批准：" + actionText(e.action), "approve: " + actionText(e.action)) : sessPhase(e);
+  if (e.type === "started" || e.type === "resolved" || e.type === "resumed") return e.state === "working" ? sessPhase(e) : "";
+  return "";
+};
+// “现场”Tab 用到的数据：优先用 /local/live，还没拉回来时先拿 /local/state 里的会话兜底
+const liveData = () => {
+  if (L) return L;
+  const list = S.sessions || [];
+  return {
+    running: list.filter((x) => x.state === "working" || x.state === "stalled").length,
+    waiting: list.filter((x) => x.state === "needsAction").length,
+    today: { turnsDone: (S.today && S.today.turnsDone) || 0, turnsAborted: (S.today && S.today.turnsAborted) || 0, workSec: (S.today && S.today.workSec) || 0, longestTurnSec: (S.today && S.today.longestTurnSec) || 0 },
+    sessions: list,
+    topProjects: [],
+    events: [],
+  };
+};
+R.live = () => {
+  const d = liveData();
+  const t = d.today;
+  const hot = d.running + d.waiting > 0;
+  let h = '<div class="sh"><h2>' + T("现场", "Live") + '</h2><span class="ltag' + (hot ? " hot" : "") + '"><i></i>LIVE</span><span class="meta">' + T("今天", "Today") + '</span></div>';
+  h += '<div class="lgrid2">'
+    + '<div class="ltile"><b class="' + (d.running ? "ok" : "dim") + '">' + d.running + '<small>' + T("个", "") + '</small></b><span>' + T("正在跑", "Running") + '</span></div>'
+    + '<div class="ltile"><b class="' + (d.waiting ? "warn" : "dim") + '">' + d.waiting + '<small>' + T("个", "") + '</small></b><span>' + T("等你批准", "Needs approval") + '</span></div>'
+    + '</div>';
+  h += '<div class="lgrid3">'
+    + '<div class="ltile"><b>' + t.turnsDone + '<small>' + T("轮", "") + '</small></b><span>' + T("今日完成", "Done") + '</span></div>'
+    + '<div class="ltile"><b class="' + (t.workSec ? "gold" : "dim") + '">' + durParts(t.workSec) + '</b><span>' + T("AI 干活", "AI time") + '</span></div>'
+    + '<div class="ltile"><b>' + durParts(t.longestTurnSec) + '</b><span>' + T("最长一轮", "Longest") + '</span></div>'
+    + '</div>';
+  if (d.sessions.length) {
+    h += '<div style="margin-top:8px">';
+    for (const x of d.sessions) {
+      const [label, cls] = STATE[x.state] || [x.state, ""];
+      const extra = x.state === "working" && x.phase ? " · " + (x.phase === "tool" && x.action && ACTION_KIND[x.action.kind] ? ACTION_KIND[x.action.kind] : (PHASE[x.phase] || x.phase)) : "";
+      const pillText = x.state === "needsAction" ? sessPhase(x) : label + extra;
+      h += '<div class="item"><span class="tdot-sm pv pv-' + esc(x.tool) + '"></span><div class="grow"><div class="name ell">' + esc(x.project || T("未命名项目", "Untitled project")) + '</div><div class="small">' + esc(TOOL_NAME[x.tool] || x.tool) + '</div></div><span class="pill ' + cls + '" title="' + esc(pillText) + '">' + esc(pillText) + '</span></div>';
+    }
+    h += '</div>';
+  }
+  if (d.topProjects && d.topProjects.length) {
+    const maxCost = Math.max(0.0001, ...d.topProjects.map((p) => p.costUSD || 0));
+    h += '<div class="sep" style="margin-top:10px"></div><div class="lsub"><span>' + T("今天最费项目", "Top projects today") + '</span><span class="faint">' + T("按 API 标价", "At API prices") + '</span></div>';
+    for (const p of d.topProjects.slice(0, 3)) {
+      const pct = Math.max(4, Math.min(100, Math.round(((p.costUSD || 0) / maxCost) * 100)));
+      h += '<div class="proj"><div class="proj-top"><span class="proj-name ell" title="' + esc(p.name) + '">' + esc(p.name) + '</span><span class="proj-cost">' + fmtUsd(p.costUSD, (p.costUSD || 0) < 10) + '</span></div><div class="proj-bar"><i style="width:' + pct + '%"></i></div></div>';
+    }
+  }
+  return h;
+};
+// 事件流就地更新：每 3 秒刷新时不重建已有节点、不闪、不重置滚动位置
+function makeEventRow(e) {
+  const row = document.createElement("div");
+  row.className = "evrow";
+  row.dataset.seq = String(e.seq);
+  const [evLabel, evTone] = EV_META[e.type] || [e.type, ""];
+  const det = evDetail(e);
+  row.innerHTML = '<span class="tdot-sm pv pv-' + esc(e.tool) + '"></span>'
+    + '<div class="evbody"><div class="evtop"><span class="evwho">' + esc(TOOL_SHORT[e.tool] || TOOL_NAME[e.tool] || e.tool) + '</span>'
+    + '<span class="evproj ell">' + esc(e.project || T("未命名项目", "Untitled")) + '</span>'
+    + '<span class="evago"></span></div>'
+    + '<div class="evsub"><span class="evtype ' + evTone + '">' + esc(evLabel) + '</span>'
+    + (det ? '<span class="evdet ell" title="' + esc(det) + '">' + esc(det) + '</span>' : '')
+    + '</div></div>';
+  row.querySelector(".evago").textContent = evAgo(e.at);
+  row._at = e.at;
+  return row;
+}
+function patchEvents(sec, events) {
+  let list = sec.querySelector(".evlist");
+  if (!list) {
+    sec.innerHTML = '<div class="sh"><h2>' + T("最近动态", "Recent Activity") + '</h2><span class="meta"></span></div><div class="evlist"></div>';
+    list = sec.querySelector(".evlist");
+  }
+  const meta = sec.querySelector(".sh .meta");
+  const metaText = events.length ? T("最近 " + events.length + " 条", "Latest " + events.length) : "";
+  if (meta.textContent !== metaText) meta.textContent = metaText;
+  if (!events.length) {
+    if (list._seqs !== "__empty__") {
+      list.innerHTML = '<div class="empty">' + T("还没有新事件，电脑上开工后这里会一条条滚出来", "No new events yet. They’ll appear here once work starts on your computer") + '</div>';
+      list._seqs = "__empty__";
+    }
+    return;
+  }
+  const seqKey = events.map((e) => e.seq).join(",");
+  if (list._seqs === seqKey) {
+    for (let i = 0; i < events.length; i++) {
+      const row = list.children[i];
+      if (!row) break;
+      const agoEl = row.querySelector(".evago");
+      const next = evAgo(events[i].at);
+      if (agoEl && agoEl.textContent !== next) agoEl.textContent = next;
+    }
+    return;
+  }
+  const keepTop = list.scrollTop;
+  const bySeq = new Map();
+  for (const ch of [...list.children]) if (ch.dataset && ch.dataset.seq) bySeq.set(ch.dataset.seq, ch);
+  if (list._seqs === "__empty__") list.innerHTML = "";
+  const wanted = new Set(events.map((e) => String(e.seq)));
+  for (const ch of [...list.children]) if (!ch.dataset || !wanted.has(ch.dataset.seq)) ch.remove();
+  events.forEach((e, i) => {
+    const k = String(e.seq);
+    let row = bySeq.get(k);
+    if (!row) row = makeEventRow(e);
+    else {
+      const agoEl = row.querySelector(".evago");
+      const next = evAgo(e.at);
+      if (agoEl && agoEl.textContent !== next) agoEl.textContent = next;
+    }
+    if (list.children[i] !== row) list.insertBefore(row, list.children[i] || null);
+  });
+  list._seqs = seqKey;
+  list.scrollTop = keepTop;
+}
+R.savings = () => {
+  const tot = S.totals;
+  const provs = S.providers || [];
+  const hasSubSavings = tot && (tot.subscriptionUSD > 0 || tot.last30dCostUSD > 0);
+  const balProvs = provs.filter((p) => p.balance);
+  if (!hasSubSavings && !balProvs.length && !provs.length) {
+    return '<div class="card">' + head(T("省钱", "Savings")) + '<div class="empty">' + T("还没读到用量数据。登录过 Claude Code 或 Codex 的电脑，点右上角刷新就有。", "No usage data yet. If Claude Code or Codex is signed in, click Refresh at the top right.") + '</div></div>';
+  }
+  let h = '<div class="card">';
+  if (hasSubSavings) {
+    const saved = tot.savedUSD || 0;
+    const badge = tot.subscriptionUSD > 0 ? payoffInfo((tot.last30dCostUSD || 0) / tot.subscriptionUSD) : null;
+    h += '<div class="sv-lbl">' + (saved >= 0 ? T("近 30 天订阅帮你省下", "Saved in 30 days") : T("离回本还差", "To break even")) + '</div>';
+    h += '<div class="sv-main"><span class="sv-big">' + fmtUsd(Math.abs(saved)) + '</span>'
+      + (badge ? '<span class="sv-badge ' + badge.cls + '">' + esc(badge.num) + ' <em>' + esc(badge.title) + '</em></span>' : '')
+      + '</div>';
+    h += '<div class="sv-meta">'
+      + '<span>' + T("API 标价 ", "At API prices ") + '<b>' + fmtUsd(tot.last30dCostUSD) + '</b></span>'
+      + '<span>' + T("订阅合计 ", "Plans total ") + '<b>' + fmtPrice(tot.subscriptionUSD) + T("/月", "/mo") + '</b></span>'
+      + '</div>';
+    h += '<div class="sv-note">' + T("按公开标价估算 · 仅供参考", "List-price estimate") + '</div>';
+  } else if (balProvs.length) {
+    // 只有余额类服务时，照手机端 LightModeHeader 的人民币/美元规则显示合计
+    const cny = balProvs.filter((p) => p.balance.currency === "CNY").reduce((a, p) => a + p.balance.amount, 0);
+    const usd = balProvs.filter((p) => p.balance.currency !== "CNY").reduce((a, p) => a + p.balance.amount, 0);
+    h += '<div class="sv-lbl">' + T("API 余额", "API Balance") + '</div>';
+    h += '<div class="sv-main"><span class="sv-big">' + (cny > 0 || usd === 0 ? "¥" + cny.toFixed(2) : "$" + usd.toFixed(2)) + '</span>'
+      + (cny > 0 && usd > 0 ? '<span class="sv-fee" style="margin-left:4px">+ $' + usd.toFixed(2) + '</span>' : '')
+      + '</div>';
+  } else {
+    h += '<div class="sv-lbl">' + T("近 30 天订阅帮你省下", "Saved in 30 days") + '</div><div class="sv-main"><span class="sv-big">$0.00</span></div><div class="sv-note">' + T("按公开标价估算 · 仅供参考", "List-price estimate") + '</div>';
+  }
+  h += '</div>';
+  if (provs.length) {
+    h += '<div class="card">' + head(T("各家用量", "By Service"), T("近 30 天", "Last 30 days"));
+    for (const p of provs) {
+      h += '<div class="sv-item pv pv-' + esc(p.id || "") + '">';
+      if (p.kind === "balance") {
+        const b = p.balance;
+        h += '<div class="sv-row"><span class="pdot"></span><span class="name ell">' + esc(p.name) + '</span><span class="tool" style="margin-left:0">' + T("按量付费", "Pay as you go") + '</span>' + (b ? '<span class="sv-fee sv-bal' + (b.amount < 10 ? " low" : "") + '">' + fmtMoney(b.amount, b.currency) + '</span>' : '') + '</div>';
+        if (b) {
+          const parts = [];
+          if (b.trackedDays && b.trackedDays > 0) {
+            parts.push(T("今天 ", "Today ") + fmtMoney(b.spentToday || 0, b.currency));
+            if (b.trackedDays >= 2) parts.push(T("近 " + Math.min(30, Math.round(b.trackedDays)) + " 天 ", Math.min(30, Math.round(b.trackedDays)) + "d ") + fmtMoney(b.spent30d || 0, b.currency));
+          } else if (b.detail) parts.push(b.detail);
+          if (parts.length) h += '<div class="sv-val"><span>' + esc(parts.join(" · ")) + '</span></div>';
+        } else {
+          h += '<div class="sv-val"><span class="faint">' + esc(p.note || T("暂未读到余额", "Balance unavailable")) + '</span></div>';
+        }
+      } else {
+        const fee = p.monthlyPriceUSD != null ? (p.monthlyPriceUSD > 0 ? fmtPrice(p.monthlyPriceUSD) + T("/月", "/mo") : (p.plan === "免费" || p.plan === "Free" ? "" : T("免费", "Free"))) : "";
+        h += '<div class="sv-row"><span class="pdot"></span><span class="name ell">' + esc(p.name) + '</span>' + (p.plan ? '<span class="plan">' + esc(p.plan) + '</span>' : '') + (fee ? '<span class="sv-fee">' + esc(fee) + '</span>' : '') + '</div>';
+        if (p.usage) {
+          const u = p.usage;
+          h += '<div class="sv-val"><span>' + T("按 API 价 ", "At API prices ") + '<b class="sv-cost">' + fmtUsd(u.last30d.costUSD) + '</b></span><span>' + fmtTokens(u.last30d.tokens) + T(" token", " tokens") + '</span></div>';
+          const daily = u.daily || [];
+          if (daily.length) {
+            const maxT = Math.max(1, ...daily.map((d) => d.tokens || 0));
+            const maxC = Math.max(0.0001, ...daily.map((d) => d.costUSD || 0));
+            const useCost = daily.every((d) => !d.tokens) && daily.some((d) => d.costUSD > 0);
+            h += '<div class="spark">';
+            for (let i = 0; i < daily.length; i++) {
+              const d = daily[i];
+              const v = useCost ? (d.costUSD || 0) : (d.tokens || 0);
+              const ratio = v > 0 ? v / (useCost ? maxC : maxT) : 0;
+              const px = v > 0 ? Math.max(3, Math.round(26 * ratio)) : 2;
+              const isToday = i === daily.length - 1;
+              const cls = v <= 0 ? "zero" : isToday ? "today" : "";
+              const op = v > 0 && !isToday ? (0.3 + 0.65 * ratio).toFixed(2) : "1";
+              const tip = d.date + " · " + fmtTokens(d.tokens) + " · " + fmtUsd(d.costUSD);
+              h += '<i class="' + cls + '" style="height:' + px + 'px;opacity:' + op + '" title="' + esc(tip) + '"></i>';
+            }
+            h += '</div>';
+          }
+        } else {
+          h += '<div class="sv-val"><span class="faint">' + T("无本地用量日志", "No local usage logs") + '</span></div>';
+        }
+      }
+      h += '</div>';
+    }
+    h += '</div>';
+  }
   return h;
 };
 // 主页上手机和遥控只给一眼能看懂的状态，点进去才是管理
@@ -851,6 +1312,20 @@ function render() {
   setHTML($("top"), home
     ? '<div class="hcard"><div class="logo"><i></i><i></i></div><div class="grow"><h1>' + T("Tokling 小助手", "Tokling Helper") + '</h1><div class="sub"><span class="dot"></span><span class="ell">' + T("运行中", "Running") + ' · ' + esc(S.hostName) + '</span></div></div></div><button class="iconbtn' + (refreshing ? " spin" : "") + '" id="refresh" title="' + T("立即刷新额度", "Refresh Quota Now") + '">' + ic("refresh", 18) + '</button>'
     : '<div class="hcard" data-view="home" style="cursor:pointer"><span class="iconbtn sm">' + ic("back", 16) + '</span><div class="grow"><h1>' + T("管理", "Manage") + '</h1><div class="sub ell">' + T("手机、遥控、服务和设置", "Phones, Remote Control, services, settings") + '</div></div></div>');
+  // 首页分段 Tab 栏：额度 / 现场 / 省钱（管理页不显示）
+  const tabsEl = $("tabs");
+  tabsEl.style.display = home ? "" : "none";
+  if (home) {
+    const activeSessions = (L && L.sessions) || S.sessions || [];
+    const hasWait = activeSessions.some((x) => x.state === "needsAction");
+    const hasRun = activeSessions.some((x) => x.state === "working" || x.state === "stalled");
+    const liveDot = hasWait ? '<i class="tdot warn"></i>' : hasRun ? '<i class="tdot"></i>' : "";
+    setHTML(tabsEl, '<div class="tabs" role="tablist">'
+      + '<button role="tab" aria-selected="' + (tab === "quota") + '" data-tab="quota" class="' + (tab === "quota" ? "on" : "") + '">' + T("额度", "Quota") + '</button>'
+      + '<button role="tab" aria-selected="' + (tab === "live") + '" data-tab="live" class="' + (tab === "live" ? "on" : "") + '">' + liveDot + T("现场", "Live") + '</button>'
+      + '<button role="tab" aria-selected="' + (tab === "savings") + '" data-tab="savings" class="' + (tab === "savings" ? "on" : "") + '">' + T("省钱", "Savings") + '</button>'
+      + '</div>');
+  }
   // 顶部提示：从压缩包里直接打开的（Windows）、连上手机后建议开机自动运行（Mac 菜单栏应用自己显示这条）
   let n = "";
   if (S.runningFromTemp) n += '<div class="next need">' + T('<b>先把小助手解压到固定位置</b><br>现在是在压缩包里直接打开的，关掉后文件会被系统清掉，开机自动运行也会失效。在右下角托盘的小眼睛上点右键退出小助手，然后右键压缩包选「全部解压缩」，把解出来的 Tokling 文件夹放到「文档」这类固定位置，再从那里双击 Tokling.exe。', '<b>Extract the Helper to a permanent folder first</b><br>It’s running straight from the zip, so Windows will clean up the files when it closes, and launch at startup won’t work. Right-click the little eyes in the tray at the bottom right to quit the Helper, right-click the zip and choose Extract All, move the Tokling folder somewhere permanent like Documents, then double-click Tokling.exe there.') + '</div>';
@@ -861,10 +1336,11 @@ function render() {
   const blocks = [];
   if (home) {
     if (C.enrolling) blocks.push(["enroll", '<div class="next need" style="margin:0">' + T('<b>「' + esc(C.enrolling) + '」正在申请遥控</b><br>看屏幕上弹出的确认框，核对数字后点“允许”；没看到的话可能被别的窗口挡住了。', '<b>“' + esc(C.enrolling) + '” is requesting Remote Control</b><br>Check the prompt on screen, make sure the numbers match, then click Allow. If you don’t see it, another window may be covering it.') + '</div>', true]);
-    // 还没连手机：连手机是第一件事，放最上面
+    // 还没连手机：连手机是第一件事，放在 Tab 内容外最上面，三个 Tab 都看得到
     if (!S.devices.length) blocks.push(["phones", R.phones(), true]);
-    blocks.push(["quota", R.quota(), false]);
-    blocks.push(["live", R.live(), true]);
+    if (tab === "quota") blocks.push(["quota", R.quota(), false]);
+    else if (tab === "live") { blocks.push(["live", R.live(), true]); blocks.push(["live-events", null, true]); }
+    else if (tab === "savings") blocks.push(["savings", R.savings(), false]);
     if (S.devices.length) blocks.push(["status", R.status(), true]);
   } else {
     blocks.push(["phones", R.phones(), true], ["control", R.control(), true], ["services", R.services(), true], ["settings", R.settings(), true]);
@@ -882,6 +1358,7 @@ function render() {
   });
   [...main.children].forEach((c) => { if (!ids.includes(c.id)) c.remove(); });
   for (const [k, h] of blocks) {
+    if (k === "live-events") { patchEvents($(view + "-" + k), liveData().events || []); continue; }
     // 服务区的 Key 输入框正在打字时不重画这一块，免得把内容清掉
     if (k === "services" && document.activeElement && document.activeElement.dataset && document.activeElement.dataset.keyfor) continue;
     setHTML($(view + "-" + k), h);
@@ -903,7 +1380,18 @@ function render() {
   renderModal();
 }
 
-async function load() { toMac({ state: true }); try { S = await api("/local/state"); render(); } catch {} }
+async function load() {
+  toMac({ state: true });
+  try {
+    if (view === "home" && tab === "live") {
+      const [st, lv] = await Promise.all([api("/local/state"), api("/local/live").catch(() => L)]);
+      S = st; L = lv;
+    } else {
+      S = await api("/local/state");
+    }
+    render();
+  } catch {}
+}
 document.addEventListener("click", async (e) => {
   // 点弹窗外的暗处关掉弹窗
   if (e.target.id === "modal") { modal = null; projErr = ""; render(); return; }
@@ -911,7 +1399,15 @@ document.addEventListener("click", async (e) => {
   if (el.disabled) return;
   busy = true;
   try {
-    if (el.id === "refresh") { refreshing = true; render(); try { S = await api("/local/refresh", {}); } finally { refreshing = false; } }
+    if (el.id === "refresh") { refreshing = true; render(); try { S = await api("/local/refresh", {}); if (view === "home" && tab === "live") L = await api("/local/live").catch(() => L); } finally { refreshing = false; } }
+    else if (el.dataset.tab) {
+      if (HOME_TABS.includes(el.dataset.tab)) {
+        tab = el.dataset.tab;
+        try { localStorage.setItem("tokling.homeTab", tab); } catch {}
+        render();
+        if (tab === "live") L = await api("/local/live").catch(() => L);
+      }
+    }
     else if (el.id === "closemodal") { modal = null; projErr = ""; }
     else if (el.dataset.open) modal = { k: el.dataset.open };
     else if (el.dataset.dev) modal = { k: "device", id: el.dataset.dev };
@@ -928,7 +1424,7 @@ document.addEventListener("click", async (e) => {
     else if (el.dataset.unhideproj) S.control = await api("/local/control/projects", { unhide: el.dataset.unhideproj });
     else if (el.dataset.revoke) { if (confirm(T("收回这台手机的遥控权限？之后要在手机上重新申请。", "Revoke Remote Control for this phone? It will need to request it again."))) { S.control = await api("/local/control/revoke", { id: el.dataset.revoke }); await load(); } }
     else if (el.dataset.filter) logFilter = el.dataset.filter;
-    else if (el.dataset.view) { view = el.dataset.view; window.scrollTo(0, 0); }
+    else if (el.dataset.view) { view = el.dataset.view; window.scrollTo(0, 0); if (view === "home" && tab === "live") L = await api("/local/live").catch(() => L); }
     else if (el.dataset.theme) { const t = el.dataset.theme; document.documentElement.dataset.theme = t; S = await api("/local/settings", { theme: t }); }
     else if (el.dataset.min) S = await api("/local/settings", { refreshMinutes: Number(el.dataset.min) });
     else if (el.dataset.lang) { if (el.dataset.lang !== S.lang) { await api("/local/settings", { lang: el.dataset.lang }); if (macBridge) toMac({ lang: el.dataset.lang }); location.reload(); } return; }
@@ -956,7 +1452,7 @@ document.addEventListener("input", (e) => { if (e.target.id === "projadd") projD
 document.addEventListener("keydown", (e) => {
   if (e.target.id === "projadd" && e.key === "Enter") $("projaddbtn").click();
   if (e.key === "Escape" && modal) { modal = null; projErr = ""; render(); }
-  else if (e.key === "Escape" && view !== "home" && e.target.tagName !== "INPUT") { view = "home"; render(); }
+  else if (e.key === "Escape" && view !== "home" && e.target.tagName !== "INPUT") { view = "home"; render(); if (tab === "live") load(); }
 });
 load(); setInterval(load, 3000);
 </script></body></html>`;

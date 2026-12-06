@@ -6,8 +6,8 @@ import XCTest
 @MainActor
 final class StoreTests: XCTestCase {
     private var session: SKTestSession!
-    /// 调试用的强制解锁（-skins.override 1 启动一次就记住）会让"默认锁定"这些用例失败：测试期间先拿掉，结束后放回去
-    private static let overrideKeys = ["skins.override"]
+    /// 调试用的强制解锁（-cosplay.override 1 启动一次就记住）会让"默认锁定"这些用例失败：测试期间先拿掉，结束后放回去
+    private static let overrideKeys = ["cosplay.override"]
     private var savedOverrides: [String: Any] = [:]
 
     override func setUp() async throws {
@@ -17,75 +17,65 @@ final class StoreTests: XCTestCase {
             if let v = d.object(forKey: k) { savedOverrides[k] = v }
             d.removeObject(forKey: k)
         }
-        session = try SKTestSession(configurationFileNamed: "Products")
+        // SKTestSession 偶尔报 “File not found”（配置文件明明在测试包里），重试几次
+        var lastError: Error?
+        for _ in 0..<3 {
+            do { session = try SKTestSession(configurationFileNamed: "Products"); break } catch {
+                lastError = error
+                try await Task.sleep(nanoseconds: 300_000_000)
+            }
+        }
+        if session == nil, let lastError { throw lastError }
         session.disableDialogs = true
         session.clearTransactions()
         await Store.shared.refresh()
     }
 
     override func tearDown() async throws {
-        session.clearTransactions()
+        session?.clearTransactions() // setUp 没建成 session 时别把整个测试进程弄崩
         let d = UserDefaults.standard
         for (k, v) in savedOverrides { d.set(v, forKey: k) }
         await Store.shared.refresh()
     }
 
-    func testSkinsLockedByDefault() async {
-        XCTAssertFalse(Store.shared.skins)
-        XCTAssertFalse(Entitlements.skins)
-        XCTAssertFalse(GrowthStore.shared.isUnlocked(.theme(Growth.lockedThemes.first!)) && GrowthStore.shared.stats.unlocked.isEmpty)
+    func testCosplayLockedByDefault() async {
+        XCTAssertFalse(Store.shared.cosplay)
+        XCTAssertFalse(Entitlements.cosplay)
     }
 
     func testProductsLoadWithPrice() async {
         await Store.shared.loadProducts()
         XCTAssertEqual(Store.shared.products.count, 1)
-        XCTAssertFalse(Store.shared.products[Store.skinsID]?.displayPrice.isEmpty ?? true)
+        XCTAssertFalse(Store.shared.products[Store.cosplayID]?.displayPrice.isEmpty ?? true)
     }
 
-    func testBuySkinsUnlocksAllLooksButNotAchievements() async throws {
+    /// 付费只买变装：成就奖励（眼睛、主题、饰品）照样要做成就
+    func testBuyCosplayDoesNotUnlockAchievementRewards() async {
         let before = GrowthStore.shared.stats.unlocked
         await Store.shared.loadProducts()
-        await Store.shared.buy(Store.skinsID)
-        XCTAssertTrue(Store.shared.skins)
-        XCTAssertTrue(Entitlements.skins) // App Group 里也写了
-        XCTAssertEqual(Store.shared.justBought, Store.skinsID)
-        for id in Growth.lockedThemes { XCTAssertTrue(GrowthStore.shared.isUnlocked(theme: id)) }
-        for st in PetStyle.allCases { XCTAssertTrue(GrowthStore.shared.isUnlocked(st)) }
-        for a in Accessory.allCases { XCTAssertTrue(GrowthStore.shared.isUnlocked(a)) }
+        await Store.shared.buy(Store.cosplayID)
+        XCTAssertTrue(Store.shared.cosplay)
+        XCTAssertTrue(Entitlements.cosplay) // App Group 里也写了，手表、灵动岛要读
+        XCTAssertEqual(Store.shared.justBought, Store.cosplayID)
+        let unlocked = GrowthStore.shared.stats.unlocked
+        for st in Growth.lockedStyles { XCTAssertEqual(GrowthStore.shared.isUnlocked(.style(st)), Growth.isOpen(.style(st), unlocked: unlocked)) }
+        for id in Growth.lockedThemes { XCTAssertEqual(GrowthStore.shared.isUnlocked(.theme(id)), Growth.isOpen(.theme(id), unlocked: unlocked)) }
         XCTAssertEqual(GrowthStore.shared.stats.unlocked, before) // 成就进度不变
     }
 
-    func testRefundLocksAgain() async throws {
+    func testRefundRemovesCosplay() async throws {
         await Store.shared.loadProducts()
-        await Store.shared.buy(Store.skinsID)
-        XCTAssertTrue(Store.shared.skins)
+        await Store.shared.buy(Store.cosplayID)
+        XCTAssertTrue(Store.shared.cosplay)
         let t = try XCTUnwrap(session.allTransactions().first)
         try session.refundTransaction(identifier: t.identifier)
         // 退款要过一会儿才反映到购买记录里
-        for _ in 0..<50 where Store.shared.skins {
+        for _ in 0..<50 where Store.shared.cosplay {
             try await Task.sleep(nanoseconds: 100_000_000)
             await Store.shared.refresh()
         }
-        XCTAssertFalse(Store.shared.skins)
-        XCTAssertFalse(Entitlements.skins)
-    }
-
-    /// 平时重算拿到“没买”（比如系统记录还没同步好）：只上锁，不动用户选好的外观；真退款才换回默认
-    func testOnlyRealRefundDropsChosenLook() async throws {
-        let d = UserDefaults.standard
-        let saved = d.string(forKey: "theme")
-        defer { if let saved { d.set(saved, forKey: "theme") } else { d.removeObject(forKey: "theme") } }
-        let locked = try XCTUnwrap(Growth.lockedThemes.first { !GrowthStore.shared.isUnlocked(theme: $0) })
-        await Store.shared.loadProducts()
-        await Store.shared.buy(Store.skinsID)
-        XCTAssertTrue(Store.shared.skins)
-        d.set(locked, forKey: "theme")
-        session.clearTransactions()
-        await Store.shared.refresh()
-        XCTAssertFalse(Store.shared.skins)
-        XCTAssertEqual(d.string(forKey: "theme"), locked, "普通重算不换掉用户的外观")
-        await Store.shared.refresh(revoked: true)
-        XCTAssertEqual(d.string(forKey: "theme"), Theme.neon.id, "收到退款才换回默认")
+        XCTAssertFalse(Store.shared.cosplay)
+        XCTAssertFalse(Entitlements.cosplay)
     }
 
     func testPurchaseErrorTextIsChinese() {

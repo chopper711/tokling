@@ -91,8 +91,7 @@ targets:
         CFBundleDisplayName: Tokling
         CFBundleDevelopmentRegion: en
         UILaunchScreen: {}
-        UIStatusBarHidden: true
-        UIViewControllerBasedStatusBarAppearance: false
+        UIViewControllerBasedStatusBarAppearance: true # 状态栏显隐和文字颜色交由界面按横竖屏和主题控制
         UISupportedInterfaceOrientations: # 横竖都行，界面按窗口宽高排版（HomeLayout）
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
@@ -120,6 +119,7 @@ targets:
       - path: TokenPet/Pet/PetBrain.swift
       - path: TokenPet/Pet/PetRenderer.swift
       - path: TokenPet/Pet/Accessory.swift
+      - path: TokenPet/Pet/CosplayRenderer.swift
       - path: Shared
     dependencies:
       - target: TokenPetWatchWidget

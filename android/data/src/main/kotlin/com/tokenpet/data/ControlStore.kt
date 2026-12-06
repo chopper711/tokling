@@ -77,7 +77,16 @@ open class ControlStore {
             }
             "chatState" -> {
                 val chat = chats.find { it.key == key }
-                if (chat != null) putChat(chat.copy(running = e.getValue("running").jsonPrimitive.boolean, title = e["title"]?.jsonPrimitive?.contentOrNull ?: chat.title))
+                // mode、activeModel、activeModelName、modelMismatch 都是可选字段，带了哪个就更新哪个；modelMismatch 为 null 表示清掉
+                fun text(name: String) = e[name]?.jsonPrimitive?.contentOrNull
+                if (chat != null) {
+                    val mismatch = if ("modelMismatch" in e) {
+                        e["modelMismatch"]?.takeUnless { it is JsonNull }?.let { runCatching { TokenPetJson.decodeFromJsonElement<ModelMismatch>(it) }.getOrNull() }
+                    } else chat.modelMismatch
+                    putChat(chat.copy(running = e.getValue("running").jsonPrimitive.boolean, title = text("title") ?: chat.title,
+                        mode = text("mode") ?: chat.mode, activeModel = text("activeModel") ?: chat.activeModel,
+                        activeModelName = text("activeModelName") ?: chat.activeModelName, modelMismatch = mismatch))
+                }
                 chat == null
             }
             "control" -> true

@@ -109,19 +109,26 @@ struct Theme: Identifiable, Equatable {
     static func byId(_ id: String) -> Theme { all.first { $0.id == id } ?? neon }
 }
 
-/// 眼睛造型。后三种靠成就解锁（见 Growth.swift），手表和小组件只管画，不判断锁
+/// 眼睛造型。后三种靠成就解锁（见 Growth.swift），手表和小组件只管画，不判断锁。
+/// 单眼核心（core）1.2 起下线：存的 core 启动时改成 visor，各处读到不认识的值也按 visor 画
 enum PetStyle: String, CaseIterable, Identifiable {
-    case visor, core, pixel, ring, cat, crt, mecha
+    case visor, pixel, ring, cat, crt, mecha
     var id: String { rawValue }
     var name: String {
         switch self {
         case .visor: return String(localized: "面罩双眼", bundle: AppLang.bundle)
-        case .core: return String(localized: "单眼核心", bundle: AppLang.bundle)
         case .pixel: return String(localized: "像素 LED", bundle: AppLang.bundle)
         case .ring: return String(localized: "光环眼", bundle: AppLang.bundle)
         case .cat: return String(localized: "猫眼", bundle: AppLang.bundle)
         case .crt: return String(localized: "扫描线", bundle: AppLang.bundle)
         case .mecha: return String(localized: "机甲", bundle: AppLang.bundle)
         }
+    }
+}
+
+extension PetStyle {
+    /// 下线的造型改存成面罩双眼，设置页的选中状态才对得上
+    static func migrateStored(_ d: UserDefaults) {
+        if d.string(forKey: "petStyle") == "core" { d.set(PetStyle.visor.rawValue, forKey: "petStyle") }
     }
 }

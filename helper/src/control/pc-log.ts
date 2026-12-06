@@ -7,7 +7,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import type { ActionKind, PcClient, Tool } from "../types";
 import { activityText } from "./chats";
-import { claudeItems, type PrefaceItem } from "./history";
+import { claudeItems, claudeLastModel, type PrefaceItem } from "./history";
 import { currentLang, tr } from "../i18n";
 
 const TAIL_FIRST = 256 * 1024;
@@ -95,7 +95,7 @@ export interface PcSince {
   anchor: string;
 }
 
-/** 对账和"用什么开的"要的三样；测试里换成假的 */
+/** 对账和"用什么开的"要的只读访问；测试里换成假的 */
 export interface PcLog {
   /** 读不出来就是 unknown，不抛 */
   client(tool: Tool, id: string, cwd: string): PcClient;
@@ -103,6 +103,8 @@ export interface PcLog {
   anchor(tool: Tool, id: string, cwd: string): string | null;
   /** 锚点之后别人写的新记录（从旧到新）；找不到锚点（文件被改写过）返回 null，读出错往外抛 */
   since(tool: Tool, id: string, cwd: string, anchor: string): PcSince | null;
+  /** 原会话文件里最后一条 assistant 消息实际用的模型（跳过 <synthetic>）；读不出来返回 undefined，不抛 */
+  lastModel?(tool: Tool, id: string, cwd: string): string | undefined;
 }
 
 /** 读文件尾部的若干字节，切成行；没从开头读的话丢掉第一行（可能是半行） */
@@ -441,6 +443,18 @@ export function makePcLog(
       if (i < 0) return null;
       const after = recs.slice(i + 1);
       return { items: codexRecordItems(after), anchor: after.length ? codexAnchorOf(after, size) : anchor };
+    },
+    lastModel(tool, id, cwd) {
+      if (!on(tool) || tool !== "claude") return undefined;
+      try {
+        const p = pathOf(tool, id, cwd);
+        if (!p) return undefined;
+        const { lines } = tailUntil(p, (ls) => claudeLastModel(ls.map(parse)) !== undefined);
+        return claudeLastModel(lines.map(parse));
+      } catch (e) {
+        console.error("读电脑上会话的模型出错：", e instanceof Error ? e.message : e);
+        return undefined;
+      }
     },
   };
 }

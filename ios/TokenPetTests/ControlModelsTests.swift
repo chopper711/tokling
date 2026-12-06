@@ -106,6 +106,13 @@ final class ControlModelsTests: XCTestCase {
         XCTAssertEqual(st.kind, .chatState(key: "claude:c1", running: false, title: "新标题"))
         let st2 = try decode(ControlEvent.self, #"{"seq":1800000000128,"type":"chatState","key":"claude:c1","running":true}"#)
         XCTAssertEqual(st2.kind, .chatState(key: "claude:c1", running: true, title: nil))
+        let st3 = try decode(ControlEvent.self, #"{"seq":1800000000129,"type":"chatState","key":"claude:c1","running":true,"mode":"bypass","activeModel":"claude-opus-5-5","activeModelName":"Opus 5.5"}"#)
+        XCTAssertEqual(st3.kind, .chatState(key: "claude:c1", running: true, title: nil, mode: "bypass", activeModel: "claude-opus-5-5", activeModelName: "Opus 5.5"))
+        let st4 = try decode(ControlEvent.self, #"{"seq":1800000000130,"type":"chatState","key":"claude:c1","running":true,"activeModel":"claude-opus-5","activeModelName":"Opus 5","modelMismatch":{"pcModel":"claude-opus-5-5","pcModelName":"Opus 5.5","pickId":"opus","oldBin":{"version":"2.1.236","newer":"2.1.332"}}}"#)
+        XCTAssertEqual(st4.kind, .chatState(key: "claude:c1", running: true, title: nil, activeModel: "claude-opus-5", activeModelName: "Opus 5",
+                                            modelMismatch: ModelMismatch(pcModel: "claude-opus-5-5", pcModelName: "Opus 5.5", pickId: "opus", oldBin: .init(version: "2.1.236", newer: "2.1.332"))))
+        let st5 = try decode(ControlEvent.self, #"{"seq":1800000000131,"type":"chatState","key":"claude:c1","running":false,"modelMismatch":null}"#)
+        XCTAssertEqual(st5.kind, .chatState(key: "claude:c1", running: false, title: nil, clearModelMismatch: true))
 
         let re = try decode(ControlEvent.self, #"{"type":"resync","seq":1800000000999}"#)
         XCTAssertEqual(re.kind, .resync)

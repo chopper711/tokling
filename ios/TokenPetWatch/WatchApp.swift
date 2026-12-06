@@ -68,7 +68,7 @@ struct WatchRoot: View {
             TimelineView(.animation(minimumInterval: 1 / 30)) { tl in
                 Canvas { ctx, size in
                     let f = brain.step(to: tl.date.timeIntervalSinceReferenceDate)
-                    PetRenderer.draw(&ctx, size: size, f: f, theme: theme, style: style, minimal: true)
+                    PetRenderer.draw(&ctx, size: size, f: f, theme: theme, style: style, minimal: true, cosplay: store.cosplay)
                 }
             }
             .ignoresSafeArea()

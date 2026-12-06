@@ -1,6 +1,6 @@
 {
-  "version": "1.1.1",
-  "notes": "控制面板的额度改成横条：每个额度一行，各家放进一张卡，打开面板一屏就能看到所有额度和正在跑的 AI 会话；快用完的变红 / The control panel now shows quota as compact bars: one row per limit, all providers in one card, so every quota and the running AI sessions fit on the first screen; low ones turn red",
-  "mac": "https://github.com/chopper711/tokling/releases/download/v1.1.1/Tokling-Helper-1.1.1.dmg",
-  "win": "https://github.com/chopper711/tokling/releases/download/v1.1.1/Tokling-Windows-1.1.1.zip"
+  "version": "1.1.3",
+  "notes": "控制面板首页分成额度、现场、省钱三个页面，额度每家一张卡、用各家的颜色；面板“跟随系统”按系统语言显示；自动选用电脑上最新版的 Claude Code；为手机下个版本的“全部放行”模式和模型不一致提醒做好准备 / The control panel home splits into Quota, Live and Savings pages, with one card per provider in its own color; \"Follow system\" in the panel now follows your system language; the newest Claude Code on your computer is picked automatically; ready for the next phone app's \"Allow everything\" mode and model mismatch warning",
+  "mac": "https://github.com/chopper711/tokling/releases/download/v1.1.3/Tokling-Helper-1.1.3.dmg",
+  "win": "https://github.com/chopper711/tokling/releases/download/v1.1.3/Tokling-Windows-1.1.3.zip"
 }

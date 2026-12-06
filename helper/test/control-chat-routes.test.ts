@@ -824,3 +824,42 @@ describe("agentFailed 的文案不带电脑上的路径", () => {
     expect(r2.body).toEqual({ code: "agentFailed", error: "电脑上的 AI 没能启动" });
   });
 });
+
+describe("全部放行（bypass）和中途换模式接口", () => {
+  test("发起对话接受 bypass；非法 mode 报错列出三档", async () => {
+    const d = device("a", "full");
+    const h = make([d]);
+    const p = phone(h, d);
+    const ok = await p.start("冲吧", { mode: "bypass" });
+    expect(ok.status).toBe(200);
+    expect(ok.body.session.mode).toBe("bypass");
+
+    const bad = await p.start("不行", { mode: "yolo" });
+    expect(bad.status).toBe(400);
+    expect(bad.body.code).toBe("badRequest");
+    expect(bad.body.error).toContain("ask");
+    expect(bad.body.error).toContain("edits");
+    expect(bad.body.error).toContain("bypass");
+  });
+
+  test("发消息带可选 mode：校验合法性、更新会话模式并记审计日志 action=mode", async () => {
+    const d = device("a", "full");
+    const h = make([d]);
+    const p = phone(h, d);
+    const key = (await p.start("第一句", { mode: "ask" })).body.session.key;
+
+    // 非法 mode 拒掉
+    const bad = await p.req("POST", `/v1/control/sessions/${encodeURIComponent(key)}/messages`, { text: "第二句", clientMsgId: "m-bad", mode: "nope" });
+    expect(bad.status).toBe(400);
+    expect(bad.body.code).toBe("badRequest");
+
+    // 切到 bypass
+    const switched = await p.req("POST", `/v1/control/sessions/${encodeURIComponent(key)}/messages`, { text: "第二句", clientMsgId: "m-2", mode: "bypass" });
+    expect(switched.status).toBe(200);
+    expect(h.c.chats!.find(key)?.mode).toBe("bypass");
+
+    const logs = h.c.panelState().log.map((l) => l.action);
+    expect(logs).toContain("mode");
+    expect(logs).toContain("message");
+  });
+});

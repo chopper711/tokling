@@ -249,6 +249,12 @@ describe("本机接口的门 localOnly", () => {
       expect(localOnly(req("POST", undefined, host), "127.0.0.1", P)?.status).toBe(403);
     }
   });
+  test("新加的 /local/live 同样过 localOnly 这道门", () => {
+    const liveReq = (host?: string) => new Request(`http://127.0.0.1:${P}/local/live`, { method: "GET", headers: host ? { host } : {} });
+    expect(localOnly(liveReq(), "192.168.1.5", P)?.status).toBe(403);
+    expect(localOnly(liveReq(`evil.example:${P}`), "127.0.0.1", P)?.status).toBe(403);
+    expect(localOnly(liveReq(`127.0.0.1:${P}`), "127.0.0.1", P)).toBeNull();
+  });
 });
 
 describe("电脑端语言", () => {
@@ -263,6 +269,30 @@ describe("电脑端语言", () => {
     expect((await localJson("/local/settings", { lang: "auto" })).lang).toBe("auto");
     expect(JSON.parse(readFileSync(cfgFile, "utf8")).lang).toBeUndefined();
     expect(await (await fetch(base + "/ui")).text()).toContain('const CHOSEN = "auto"');
+  });
+
+  test("跟随系统时页面用小助手查到的系统语言，不看网页自己的 navigator.language", async () => {
+    // 测试的小助手子进程由 setup.ts 固定 TOKENPET_LANG=zh
+    const html = await (await fetch(base + "/ui")).text();
+    expect(html).toContain('"zh" === "zh"');
+    expect(html).not.toContain("__OS_LANG__");
+    expect(html).not.toContain("navigator.language ||");
+  });
+
+  test("本机面板 GET /local/live 返回现场数据，POST 返回 404", async () => {
+    const r = await fetch(base + "/local/live");
+    expect(r.status).toBe(200);
+    const j = (await r.json()) as any;
+    expect(typeof j.running).toBe("number");
+    expect(typeof j.waiting).toBe("number");
+    expect(typeof j.today?.turnsDone).toBe("number");
+    expect(typeof j.today?.workSec).toBe("number");
+    expect(typeof j.today?.longestTurnSec).toBe("number");
+    expect(Array.isArray(j.sessions)).toBe(true);
+    expect(Array.isArray(j.topProjects)).toBe(true);
+    expect(Array.isArray(j.events)).toBe(true);
+    const post = await fetch(base + "/local/live", { method: "POST", body: "{}" });
+    expect(post.status).toBe(404);
   });
 });
 

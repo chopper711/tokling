@@ -83,7 +83,6 @@
     <string name="theme_amber_terminal">"琥珀终端"</string>
     <string name="theme_mono_white">"白色极简"</string>
     <string name="theme_visor">"面罩双眼"</string>
-    <string name="theme_core_eye">"单眼核心"</string>
     <string name="theme_pixel_led">"像素 LED"</string>
     <string name="fmt_tokens_yi">"%1$s 亿"</string>
     <string name="fmt_tokens_wan">"%1$s 万"</string>

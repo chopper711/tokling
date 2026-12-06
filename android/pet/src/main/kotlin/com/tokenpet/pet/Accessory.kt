@@ -30,9 +30,8 @@ enum class Accessory(val raw: String, private val titleRes: Int, val icon: Strin
 /** 画布已经平移到宠物中心并带上歪头、形变；top 是头顶的 y，half 是半宽 */
 internal fun Pen.drawAccessory(a: Accessory, unit: Float, style: com.tokenpet.core.PetStyle, f: PetFrame, theme: com.tokenpet.core.Theme) {
     if (a == Accessory.None) return
-    val core = style == com.tokenpet.core.PetStyle.Core
-    val top = if (core) -unit * 0.86f else -unit * 0.72f
-    val half = if (core) unit * 0.86f else unit
+    val top = -unit * 0.72f
+    val half = unit
     val gold = theme.gold
     val time = f.time
     when (a) {

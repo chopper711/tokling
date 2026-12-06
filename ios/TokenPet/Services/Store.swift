@@ -1,18 +1,18 @@
 import Foundation
 import StoreKit
 
-/// 内购：功能全部免费，只有一个买断商品“外观全解锁”。
+/// 内购：功能全部免费，只有一个买断商品“AI 变装”。
 /// 有没有买以系统给的“当前有效权益”为准，启动时和每次交易变化时重算，结果写进 App Group（见 Shared/Entitlements.swift）。
-/// 设计见 docs/superpowers/specs/2026-11-26-iap-design.md
+/// 设计见 docs/superpowers/specs/2026-12-03-ai-cosplay-design.md
 @MainActor
 final class Store: ObservableObject {
     static let shared = Store()
 
-    static let skinsID = "com.tokling.ios.skins"
+    static let cosplayID = "com.tokling.ios.cosplay"
 
     /// 商品 ID → 商品（带当地价格）。空的说明还没加载到
     @Published private(set) var products: [String: Product] = [:]
-    @Published private(set) var skins = Entitlements.skins
+    @Published private(set) var cosplay = Entitlements.cosplay
     /// 正在买哪个商品；"restore" 表示正在恢复购买
     @Published private(set) var busy: String?
     /// 商品加载失败（断网、后台还没建商品）
@@ -30,12 +30,8 @@ final class Store: ObservableObject {
         // 应用外发生的交易（退款、家长批准、别的设备上买的）
         updates = Task { [weak self] in
             for await result in Transaction.updates {
-                var revoked = false
-                if case let .verified(t) = result {
-                    await t.finish()
-                    revoked = t.productID == Store.skinsID && t.revocationDate != nil
-                }
-                await self?.refresh(revoked: revoked)
+                if case let .verified(t) = result { await t.finish() }
+                await self?.refresh()
             }
         }
         Task {
@@ -47,7 +43,7 @@ final class Store: ObservableObject {
     func loadProducts() async {
         guard products.isEmpty else { return }
         do {
-            let list = try await Product.products(for: [Self.skinsID])
+            let list = try await Product.products(for: [Self.cosplayID])
             products = Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) })
             loadFailed = list.isEmpty
         } catch {
@@ -93,21 +89,19 @@ final class Store: ObservableObject {
         do {
             try await AppStore.sync()
             await refresh()
-            note = skins ? String(localized: "已恢复购买", bundle: AppLang.bundle) : String(localized: "这个 Apple 账户下没有找到购买记录", bundle: AppLang.bundle)
+            note = cosplay ? String(localized: "已恢复购买", bundle: AppLang.bundle) : String(localized: "这个 Apple 账户下没有找到购买记录", bundle: AppLang.bundle)
         } catch {
             note = String(localized: "恢复失败：\(Self.reason(error))", bundle: AppLang.bundle)
         }
     }
 
-    /// 按系统的购买记录重算一遍。退款、撤销的不算。
-    /// revoked：确实收到了外观包的退款记录。只有这时才把正在用的付费外观换回默认；
-    /// 平时重算偶尔拿到空记录（刚换 Apple 账户、系统还没同步好），只上锁、不动用户选好的外观，记录回来就恢复原样
-    func refresh(revoked: Bool = false) async {
+    /// 按系统的购买记录重算一遍。退款、撤销的不算。变装只是叠在眼睛上的效果，没买了就不变，不用改用户选好的外观
+    func refresh() async {
         var owned = Set<String>()
         for await result in Transaction.currentEntitlements {
             if case let .verified(t) = result, t.revocationDate == nil { owned.insert(t.productID) }
         }
-        apply(skins: owned.contains(Self.skinsID) || Self.forced("skins.override"), revoked: revoked)
+        apply(cosplay: owned.contains(Self.cosplayID) || Self.forced("cosplay.override"))
     }
 
     /// 买、恢复出错时给用户看的原因（系统自带的说明常是英文或错误码）
@@ -132,7 +126,7 @@ final class Store: ObservableObject {
         return String(localized: "App Store 暂时出了问题，稍后再试", bundle: AppLang.bundle)
     }
 
-    /// 调试用：启动参数 -skins.override 1 强制解锁，只在 Debug 编译里生效。
+    /// 调试用：启动参数 -cosplay.override 1 强制解锁，只在 Debug 编译里生效。
     /// 带参数启动一次就记住，之后直接点图标打开也保持解锁；传 0 关掉
     private static func forced(_ key: String) -> Bool {
         #if DEBUG
@@ -144,26 +138,8 @@ final class Store: ObservableObject {
         #endif
     }
 
-    private func apply(skins newSkins: Bool, revoked: Bool = false) {
-        let d = SharedStore.defaults
-        let changed = d.bool(forKey: Entitlements.skinsKey) != newSkins
-        d.set(newSkins, forKey: Entitlements.skinsKey)
-        skins = newSkins
-        if !newSkins && revoked { dropLockedLooks() }
-        guard changed else { return }
-        GrowthStore.shared.objectWillChange.send() // 眼睛、主题、饰品的锁重新画
-    }
-
-    /// 外观包退款后：正在用的眼睛、主题、饰品要是没靠成就解锁（也不是老用户保留的），换回默认的
-    private func dropLockedLooks() {
-        let d = UserDefaults.standard
-        let growth = GrowthStore.shared
-        if let t = d.string(forKey: "theme"), !growth.isUnlocked(theme: t) { d.set(Theme.neon.id, forKey: "theme") }
-        if let st = d.string(forKey: "petStyle").flatMap(PetStyle.init(rawValue:)), !growth.isUnlocked(st) {
-            d.set(PetStyle.visor.rawValue, forKey: "petStyle")
-        }
-        if let a = d.string(forKey: "accessory").flatMap(Accessory.init(rawValue:)), !growth.isUnlocked(a) {
-            d.set(Accessory.none.rawValue, forKey: "accessory")
-        }
+    private func apply(cosplay newValue: Bool) {
+        SharedStore.defaults.set(newValue, forKey: Entitlements.cosplayKey)
+        cosplay = newValue
     }
 }

@@ -19,7 +19,7 @@ test("名字、颜色、能力和 iOS 现在写死的一致", () => {
   expect([c.listWhenMissing, x.listWhenMissing, a.listWhenMissing]).toEqual([true, true, false]);
   expect([c.resumeCommand, x.resumeCommand, a.resumeCommand]).toEqual(["claude --resume {id}", "codex resume {id}", "agy --conversation {id}"]);
   expect([c.kind, x.kind, a.kind]).toEqual(["claude", "codex", "acp"]);
-  expect(a.acp).toEqual({ args: ["acp"], env: { AGY_ACP_FORCE_FILE_STORAGE: "1", AGY_CLI_DISABLE_AUTO_UPDATE: "1" }, modes: { ask: "default", edits: "accept-edits" }, allowAlwaysPersistent: true });
+  expect(a.acp).toEqual({ args: ["acp"], env: { AGY_ACP_FORCE_FILE_STORAGE: "1", AGY_CLI_DISABLE_AUTO_UPDATE: "1" }, modes: { ask: "default", edits: "accept-edits", bypass: "auto" }, allowAlwaysPersistent: true });
   expect(TOOL_NAME.codex).toBe("Codex");
   expect(c.install().command).toBe("npm install -g @anthropic-ai/claude-code");
   expect(a.install().command).toBeUndefined();

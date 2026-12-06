@@ -14,6 +14,8 @@ enum ChatCaps {
     static let history = "chatHistory"
     /// 接管前先问 adopt/info，Claude 让用户选接原对话还是另开一份，Codex 撞锁回 409（对话第四版）
     static let adoptChoice = "adoptChoice"
+    /// 支持"全部放行"模式和对话中途切换模式（1.1.2）
+    static let bypassMode = "bypassMode"
 
     /// 演示里什么都有；否则看 hello 的 caps
     static func has(_ cap: String, caps: Set<String>, isDemo: Bool) -> Bool {
@@ -103,12 +105,24 @@ enum ChatModels {
         return pick(m)
     }
 
-    /// 胶囊上写什么。list 还没拉到时用 id 顶着
-    static func label(_ c: ModelChoice, in list: ControlModelList?) -> String {
-        guard let id = c.model else { return String(localized: "跟电脑上一样", bundle: AppLang.bundle) }
+    /// 胶囊上写什么。list 还没拉到时用 id 顶着；跟电脑上一样时若知道实际模型名就带上括号
+    static func label(_ c: ModelChoice, in list: ControlModelList?, activeModel: String? = nil) -> String {
+        guard let id = c.model else {
+            if let active = activeModel?.trimmingCharacters(in: .whitespacesAndNewlines), !active.isEmpty {
+                return String(localized: "跟电脑上一样（\(active)）", bundle: AppLang.bundle)
+            }
+            return String(localized: "跟电脑上一样", bundle: AppLang.bundle)
+        }
         let name = list?.models.first { $0.id == id }?.name ?? id
         guard let e = c.effort else { return name }
         return "\(name) · \(effortName(e))"
+    }
+
+    /// 会话正在实际使用的模型显示名（优先 activeModelName，没有就用 activeModel）
+    static func activeModelLabel(for chat: ManagedChat) -> String? {
+        if let name = chat.activeModelName?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty { return name }
+        if let id = chat.activeModel?.trimmingCharacters(in: .whitespacesAndNewlines), !id.isEmpty { return id }
+        return nil
     }
 
     /// "跟电脑上一样"下面的小字：电脑上现在用的是哪个
@@ -294,12 +308,75 @@ enum AdoptFlow {
     }
 }
 
-// MARK: - 新对话页底栏：工具 / 项目 / 模型 / 强度
+// MARK: - 权限模式
 
-/// 新对话页底栏几个胶囊的逻辑。发起时权限固定是 ask：要批准的都弹到手机上
+/// 对话的权限模式：每步都问我 / 改文件不用问 / 全部放行
+enum ChatMode: String, CaseIterable, Identifiable, Equatable, Hashable {
+    case ask
+    case edits
+    case bypass
+
+    var id: String { rawValue }
+
+    /// 给人看的名称
+    var label: String {
+        switch self {
+        case .ask: String(localized: "每步都问我", bundle: AppLang.bundle)
+        case .edits: String(localized: "改文件不用问", bundle: AppLang.bundle)
+        case .bypass: String(localized: "全部放行", bundle: AppLang.bundle)
+        }
+    }
+
+    /// 胶囊左侧图标
+    var icon: String {
+        switch self {
+        case .ask: "hand.raised"
+        case .edits: "pencil"
+        case .bypass: "exclamationmark.shield.fill"
+        }
+    }
+
+    var isBypass: Bool { self == .bypass }
+}
+
+enum ChatModes {
+    static func modeKey(_ tool: String) -> String { "chat.mode.\(tool)" }
+
+    /// 可选模式：小助手没有 bypassMode 能力时不列"全部放行"
+    static func available(canBypass: Bool) -> [ChatMode] {
+        canBypass ? [.ask, .edits, .bypass] : [.ask, .edits]
+    }
+
+    /// 规范化模式值：不认识退回 ask；存的是 bypass 但小助手不支持 bypassMode 也退回 ask
+    static func resolve(_ raw: String?, canBypass: Bool) -> ChatMode {
+        guard let raw, let m = ChatMode(rawValue: raw) else { return .ask }
+        return m == .bypass && !canBypass ? .ask : m
+    }
+
+    /// 按工具读存下的模式，默认 ask；小助手不支持 bypassMode 时退回 ask
+    static func saved(tool: String, canBypass: Bool, defaults: UserDefaults = .standard) -> ChatMode {
+        resolve(defaults.string(forKey: modeKey(tool)), canBypass: canBypass)
+    }
+
+    static func save(_ mode: ChatMode, tool: String, defaults: UserDefaults = .standard) {
+        defaults.set(mode.rawValue, forKey: modeKey(tool))
+    }
+
+    /// 对话页当前要显示的模式：这次改过的优先，否则用会话当前模式
+    static func current(next: ChatMode?, chat: ManagedChat) -> ChatMode {
+        next ?? (ChatMode(rawValue: chat.mode) ?? .ask)
+    }
+
+    /// 切到"全部放行"前的确认弹窗文案
+    static var bypassTitle: String { String(localized: "开启「全部放行」？", bundle: AppLang.bundle) }
+    static var bypassMessage: String { String(localized: "电脑上的 AI 会直接运行命令、改文件、不再问你；只在信得过的项目里用。", bundle: AppLang.bundle) }
+    static var bypassConfirm: String { String(localized: "全部放行", bundle: AppLang.bundle) }
+}
+
+// MARK: - 新对话页底栏：工具 / 项目 / 权限 / 模型 / 强度
+
+/// 新对话页底栏几个胶囊的逻辑
 enum ChatComposer {
-    static let mode = "ask"
-
     /// 新对话页标题下的说明：改文件不会先问的工具（Cursor）要照实说
     static func heroNote(tool: String) -> String {
         if AgentTools.asksBeforeEdits(tool) {
@@ -441,5 +518,39 @@ enum ChatFailed {
         guard !t.isEmpty else { return draft }
         if draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return t }
         return draft.hasSuffix("\n") ? draft + t : draft + "\n" + t
+    }
+}
+
+// MARK: - 模型不一致提醒
+
+enum ModelMismatchFlow {
+    /// 按会话 key + pcModel 记住“点 × 关掉”；电脑端模型变了会再提醒
+    static func dismissKey(sessionKey: String, pcModel: String) -> String {
+        "chat.modelMismatch.dismissed.\(sessionKey).\(pcModel)"
+    }
+
+    static func isDismissed(sessionKey: String, pcModel: String, defaults: UserDefaults = .standard) -> Bool {
+        defaults.bool(forKey: dismissKey(sessionKey: sessionKey, pcModel: pcModel))
+    }
+
+    static func dismiss(sessionKey: String, pcModel: String, defaults: UserDefaults = .standard) {
+        defaults.set(true, forKey: dismissKey(sessionKey: sessionKey, pcModel: pcModel))
+    }
+
+    /// 对话页要不要显示黄色模型不一致提示条：本地已选模型、会话已指定模型、或点过 × 关掉就不显示
+    static func visible(for chat: ManagedChat, nextChoice: ModelChoice?, defaults: UserDefaults = .standard) -> ModelMismatch? {
+        guard let mismatch = chat.modelMismatch else { return nil }
+        if let m = chat.model, !m.isEmpty { return nil }
+        if let nextChoice, !nextChoice.followsPC { return nil }
+        if isDismissed(sessionKey: chat.key, pcModel: mismatch.pcModel, defaults: defaults) { return nil }
+        return mismatch
+    }
+
+    /// 点「改用 {pcModelName}」后生成下一条消息的模型选择（清单里有就带它的默认强度）
+    static func choice(for pickId: String, in list: ControlModelList?) -> ModelChoice {
+        if let entry = list?.models.first(where: { $0.id == pickId }) {
+            return ChatModels.pick(entry)
+        }
+        return ModelChoice(model: pickId, effort: nil)
     }
 }

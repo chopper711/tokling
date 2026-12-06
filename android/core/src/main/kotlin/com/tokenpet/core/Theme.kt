@@ -66,10 +66,10 @@ data class Theme(
     }
 }
 
-/** 宠物造型（眼睛）。raw 和 iOS 端的 rawValue 一致；后三种靠成就解锁（见 notify 的 Growth） */
+/** 宠物造型（眼睛）。raw 和 iOS 端的 rawValue 一致；后三种靠成就解锁（见 notify 的 Growth）。
+ * 单眼核心（core）1.2 起下线：存的 core 启动时改成 visor，读到不认识的值也按 visor 画 */
 enum class PetStyle(val raw: String, private val titleRes: Int) {
     Visor("visor", R.string.theme_visor),
-    Core("core", R.string.theme_core_eye),
     Pixel("pixel", R.string.theme_pixel_led),
     Ring("ring", R.string.theme_ring_eyes),
     Cat("cat", R.string.theme_cat_eyes),
@@ -80,5 +80,8 @@ enum class PetStyle(val raw: String, private val titleRes: Int) {
 
     companion object {
         fun byRaw(raw: String?): PetStyle = entries.firstOrNull { it.raw == raw } ?: Visor
+
+        /** 存的造型要改成什么：下线的 core 改成 visor，其他不用改（返回 null） */
+        fun migrateRaw(raw: String?): String? = if (raw == "core") Visor.raw else null
     }
 }

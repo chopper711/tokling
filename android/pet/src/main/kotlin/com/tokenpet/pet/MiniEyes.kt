@@ -83,15 +83,7 @@ fun DrawScope.drawMiniEyes(style: String, color: Color, mood: Int) {
     val h = size.height
     val cx = w / 2
     val cy = h / 2
-    if (style == "core") {
-        val d = min(w, h) * 0.9f
-        if (mood == MiniEyesMood.GLITCH) {
-            glitched(cx, cy, d, d, { miniCore(cx, cy, d, ghostRed, mood) }, { miniCore(cx, cy, d, color, mood) })
-        } else {
-            miniCore(cx, cy, d, color, mood)
-        }
-        return
-    }
+    // 单眼核心已下线：旧数据里的 "core" 和其他不认识的值都按双眼画
     val ew = w * 0.3f
     val ehFull = h * 0.82f
     val spacing = w * 0.18f
@@ -117,31 +109,6 @@ private fun DrawScope.glitched(cx: Float, cy: Float, w: Float, h: Float, ghost: 
         translate(shifts[i], 0f) {
             clipRect(cx - w, top + h / 3 * i, cx + w, top + h / 3 * (i + 1)) { eye() }
         }
-    }
-}
-
-// ---- 单眼核心
-
-private fun DrawScope.miniCore(cx: Float, cy0: Float, d: Float, color: Color, mood: Int) {
-    val irisH = when (mood) {
-        MiniEyesMood.HAPPY -> 0.2f
-        MiniEyesMood.WORRIED -> 0.4f
-        MiniEyesMood.FOCUS -> 0.42f
-        MiniEyesMood.SLEEP -> 0.07f
-        else -> 0.62f
-    }
-    val stare = mood == MiniEyesMood.STARE
-    val irisW = if (stare) 0.72f else 0.62f
-    val pupil = if (stare) 0.08f else 0.18f
-    val cy = cy0 + (if (mood == MiniEyesMood.SLEEP) d * 0.12f else 0f)
-    drawCircle(color.copy(alpha = color.alpha * (if (stare) 0.85f else 0.5f)), d / 2, Offset(cx, cy), style = Stroke(d * (if (stare) 0.09f else 0.06f)))
-    capsule(cx, cy, d * irisW, d * irisH, color)
-    if (mood != MiniEyesMood.HAPPY && mood != MiniEyesMood.SLEEP) {
-        val focus = mood == MiniEyesMood.FOCUS
-        drawCircle(
-            pupilBlack.copy(alpha = 0.85f), d * pupil / 2,
-            Offset(cx + (if (focus) d * 0.16f else 0f), cy + (if (focus) -d * 0.04f else 0f)),
-        )
     }
 }
 

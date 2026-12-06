@@ -9,19 +9,21 @@ import SwiftUI
 struct ModelCapsule: View {
     let choice: ModelChoice
     let list: ControlModelList?
+    var activeModel: String? = nil
     let p: ChatPalette
     var compact = false
     let action: () -> Void
 
     var body: some View {
         let custom = !choice.followsPC
+        let text = ChatModels.label(choice, in: list, activeModel: activeModel)
         Button {
             Haptics.shared.tick()
             action()
         } label: {
             HStack(spacing: 5) {
                 Image(systemName: custom ? "cpu.fill" : "cpu")
-                Text(ChatModels.label(choice, in: list)).lineLimit(1)
+                Text(text).lineLimit(1)
                 Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .bold))
             }
             .font(.system(size: compact ? 11 : 12, weight: .semibold))
@@ -32,7 +34,73 @@ struct ModelCapsule: View {
             .overlay(Capsule().stroke(custom ? p.accent.opacity(0.5) : p.line, lineWidth: 1))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("模型和推理强度：\(ChatModels.label(choice, in: list))")
+        .accessibilityLabel("模型和推理强度：\(text)")
+    }
+}
+
+// MARK: - 权限模式胶囊
+
+/// 权限模式小胶囊：每步都问我 / 改文件不用问 / 全部放行。
+/// 选"全部放行"前弹一次确认，确认后才生效；当前是全部放行时用警示色
+struct ModeCapsule: View {
+    let mode: ChatMode
+    let canBypass: Bool
+    let p: ChatPalette
+    var compact = false
+    /// 新对话页底栏和其他 ComposerChip 排在一起时用浅底和主字色，和 ModelCapsule 排在一起时透明底
+    var raised = false
+    let onSelect: (ChatMode) -> Void
+
+    @State private var confirmBypass = false
+
+    var body: some View {
+        let bypass = mode.isBypass
+        let custom = mode == .edits
+        let fg = bypass ? p.warn : custom ? p.accent : (raised ? p.text : p.dim)
+        let bg = bypass ? p.warn.opacity(0.14) : custom ? p.accent.opacity(0.1) : (raised ? p.raised : .clear)
+        let stroke = bypass ? p.warn.opacity(0.6) : custom ? p.accent.opacity(0.5) : p.line
+        Menu {
+            ForEach(ChatModes.available(canBypass: canBypass)) { item in
+                Button {
+                    Haptics.shared.tick()
+                    if item == .bypass, mode != .bypass {
+                        confirmBypass = true
+                    } else if item != mode {
+                        onSelect(item)
+                    }
+                } label: {
+                    if item == mode {
+                        Label(item.label, systemImage: "checkmark")
+                    } else {
+                        Text(item.label)
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: mode.icon)
+                    .font(.system(size: compact ? 10 : 10.5, weight: .semibold))
+                Text(mode.label).lineLimit(1)
+                Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .bold))
+            }
+            .font(.system(size: compact ? 11 : 12, weight: .semibold))
+            .foregroundStyle(fg)
+            .padding(.horizontal, compact ? 8 : 10)
+            .frame(height: compact ? 24 : 28)
+            .background(Capsule().fill(bg))
+            .overlay(Capsule().stroke(stroke, lineWidth: 1))
+            .contentShape(Capsule())
+        }
+        .accessibilityLabel(String(localized: "权限模式：\(mode.label)", bundle: AppLang.bundle))
+        .alert(ChatModes.bypassTitle, isPresented: $confirmBypass) {
+            Button(ChatModes.bypassConfirm, role: .destructive) {
+                Haptics.shared.warning()
+                onSelect(.bypass)
+            }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text(ChatModes.bypassMessage)
+        }
     }
 }
 
@@ -502,7 +570,7 @@ struct AdoptChoiceSheet: View {
     }
 }
 
-/// 先说一句：上面是要接的那个电脑会话，下面是模型和输入框（权限固定每一步都问）。发出时调 adopt；成功后由 onDone 跳进对话页。
+/// 先说一句：上面是要接的那个电脑会话，下面是模型、权限模式和输入框。发出时调 adopt；成功后由 onDone 跳进对话页。
 /// 新小助手（adoptChoice）：Claude 先问接原对话还是另开一份；Codex 直接接，电脑上开着时弹窗问重试还是另开一份。
 /// 旧小助手：窗口还开着时弹确认，确认后另开一份。不管哪种失败，输入框里的话都留着
 struct AdoptView: View {
@@ -525,6 +593,7 @@ struct AdoptView: View {
     @State private var info: AdoptInfo?
     @State private var showModels = false
     @State private var choice: ModelChoice = .pc
+    @State private var mode: ChatMode = .ask
     @State private var visible = false
     /// 失败后重试沿用；改了话或者转去 fork 就换新的
     @State private var pendingMsgId: String?
@@ -532,6 +601,8 @@ struct AdoptView: View {
 
     private var p: ChatPalette { ChatPalette(theme: Theme.byId(themeId)) }
     private var picker: Bool { control.has(ChatCaps.picker) }
+    private var canBypass: Bool { control.has(ChatCaps.bypassMode) }
+    private var effectiveMode: ChatMode { ChatModes.resolve(mode.rawValue, canBypass: canBypass) }
     private var plan: AdoptFlow.Plan {
         AdoptFlow.plan(tool: target.tool, caps: control.helperClient.caps, isDemo: control.isDemo)
     }
@@ -542,11 +613,17 @@ struct AdoptView: View {
             VStack(alignment: .leading, spacing: 18) {
                 header(p)
                 VStack(alignment: .leading, spacing: 12) {
-                    if picker {
+                    ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
-                            ModelCapsule(choice: choice, list: feed.modelLists[target.tool], p: p) { showModels = true }
-                            Spacer(minLength: 0)
+                            if picker {
+                                ModelCapsule(choice: choice, list: feed.modelLists[target.tool], p: p) { showModels = true }
+                            }
+                            ModeCapsule(mode: effectiveMode, canBypass: canBypass, p: p) { m in
+                                mode = m
+                                ChatModes.save(m, tool: target.tool)
+                            }
                         }
+                        .padding(.vertical, 1)
                     }
                     input(p)
                     if let error {
@@ -591,6 +668,7 @@ struct AdoptView: View {
             ModelPickerSheet(tool: target.tool, theme: p.theme, choice: $choice)
         }
         .onChange(of: choice) { _, c in ChatModels.save(c, tool: target.tool) }
+        .onChange(of: canBypass) { _, _ in mode = ChatModes.saved(tool: target.tool, canBypass: canBypass) }
         .onChange(of: text) { _, _ in pendingMsgId = nil }
         .onChange(of: feed.modelLists[target.tool]) { _, l in
             if let l { choice = ChatModels.resolve(choice, in: l) }
@@ -599,6 +677,7 @@ struct AdoptView: View {
         .onDisappear { visible = false }
         .task {
             choice = ChatModels.saved(tool: target.tool)
+            mode = ChatModes.saved(tool: target.tool, canBypass: canBypass)
             await feed.loadModels(tool: target.tool)
             if plan != .legacy, info == nil, case let .success(i) = await feed.adoptInfo(target) { info = i }
             #if DEBUG
@@ -744,8 +823,9 @@ struct AdoptView: View {
         error = nil
         focused = false
         let c = picker ? choice : .pc
+        let sendMode = effectiveMode.rawValue
         Task {
-            let r = await feed.adopt(target, text: first, clientMsgId: msgId, mode: ChatComposer.mode, choice: c, fork: fork)
+            let r = await feed.adopt(target, text: first, clientMsgId: msgId, mode: sendMode, choice: c, fork: fork)
             sending = false
             switch r {
             case let .success(chat):

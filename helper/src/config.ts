@@ -217,9 +217,10 @@ export function configPath() {
 /** 从 launchd 启动时 PATH 很短，把常见的安装位置补上 */
 export function augmentedPath() {
   const extra = [
+    // 官方安装器（Claude Code、Cursor 等）把自动更新的新版装在 ~/.local/bin，优先于 Homebrew
+    join(HOME, ".local/bin"),
     "/opt/homebrew/bin",
     "/usr/local/bin",
-    join(HOME, ".local/bin"),
     join(HOME, ".bun/bin"),
     join(HOME, ".npm-global/bin"),
     "/usr/bin",
@@ -231,6 +232,24 @@ export function augmentedPath() {
   }
   const cur = (process.env.PATH ?? process.env.Path ?? "").split(delimiter).filter(Boolean);
   return [...new Set([...cur, ...extra])].join(delimiter);
+}
+
+/** 返回 PATH（含 augmentedPath）里所有命中的可执行文件路径，按出现顺序去重 */
+export function whichAll(cmd: string): string[] {
+  // Windows 上命令带扩展名：codex.cmd、agy.exe
+  const names = process.platform === "win32" && !/\.\w+$/.test(cmd) ? [`${cmd}.exe`, `${cmd}.cmd`, `${cmd}.bat`, cmd] : [cmd];
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const dir of augmentedPath().split(delimiter)) {
+    for (const n of names) {
+      const p = join(dir, n);
+      if (!seen.has(p) && existsSync(p)) {
+        seen.add(p);
+        out.push(p);
+      }
+    }
+  }
+  return out;
 }
 
 export function which(cmd: string): string | null {

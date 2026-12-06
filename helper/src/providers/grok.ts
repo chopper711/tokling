@@ -156,7 +156,7 @@ function parseLegacyBilling(j: any, now: number): GrokCredits | null {
 
 /** 起 grok agent stdio，initialize 后调 _x.ai/billing，读完就关 */
 export async function grokRpcBilling(bin: string, connect: AcpConnect = connectAcp): Promise<any> {
-  const cfg: AcpToolConfig = { tool: "grok", bin: () => bin, args: ["agent", "stdio"], env: { ...process.env, PATH: augmentedPath() }, modes: { ask: "default", edits: "default" } };
+  const cfg: AcpToolConfig = { tool: "grok", bin: () => bin, args: ["agent", "stdio"], env: { ...process.env, PATH: augmentedPath() }, modes: { ask: "default", edits: "default", bypass: "default" } };
   const timeout = <T,>(p: Promise<T>, ms: number) =>
     Promise.race([p, new Promise<never>((_, rej) => setTimeout(() => rej(new Error("timeout")), ms).unref?.())]);
   const connecting = connect(cfg, tmpdir(), { onUpdate: () => {}, onPermission: async () => ({ outcome: { outcome: "cancelled" } }) });

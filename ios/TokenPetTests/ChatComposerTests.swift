@@ -121,7 +121,27 @@ final class ChatComposerTests: XCTestCase {
         XCTAssertFalse(ChatComposer.canSend(text: "a", starting: true, remoteOff: false, toolOK: true, projects: list, projectId: "x"))
         XCTAssertFalse(ChatComposer.canSend(text: "a", starting: false, remoteOff: true, toolOK: true, projects: list, projectId: "x"))
         XCTAssertFalse(ChatComposer.canSend(text: "a", starting: false, remoteOff: false, toolOK: false, projects: list, projectId: "x"))
-        XCTAssertEqual(ChatComposer.mode, "ask", "发起和接管都固定每一步都问")
+    }
+
+    // MARK: 权限模式
+
+    func testModeRememberedPerToolAndFallbackWithoutCap() {
+        let d = defaults()
+        XCTAssertEqual(ChatModes.modeKey("claude"), "chat.mode.claude")
+        XCTAssertEqual(ChatModes.saved(tool: "claude", canBypass: true, defaults: d), .ask, "默认每步都问我")
+        XCTAssertEqual(ChatModes.available(canBypass: false), [.ask, .edits])
+        XCTAssertEqual(ChatModes.available(canBypass: true), [.ask, .edits, .bypass])
+
+        ChatModes.save(.edits, tool: "claude", defaults: d)
+        ChatModes.save(.bypass, tool: "codex", defaults: d)
+        XCTAssertEqual(ChatModes.saved(tool: "claude", canBypass: false, defaults: d), .edits, "老小助手也支持 edits")
+        XCTAssertEqual(ChatModes.saved(tool: "codex", canBypass: true, defaults: d), .bypass)
+        XCTAssertEqual(ChatModes.saved(tool: "codex", canBypass: false, defaults: d), .ask, "无 bypassMode 时退回 ask")
+        XCTAssertEqual(ChatModes.resolve("unknown", canBypass: true), .ask, "不认识的值退回 ask")
+
+        let c = ManagedChat(key: "claude:a", tool: "claude", project: "p", title: "", mode: "edits", running: false, updatedAt: "")
+        XCTAssertEqual(ChatModes.current(next: nil, chat: c), .edits)
+        XCTAssertEqual(ChatModes.current(next: .bypass, chat: c), .bypass)
     }
 
     // MARK: 待批准来源

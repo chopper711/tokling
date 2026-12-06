@@ -697,6 +697,11 @@ final class PetBrain {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in self?.celebrate() }
     }
 
+    /// 故障闪一下：AI 变装换人时用，像是“变身”
+    func flashGlitch(_ seconds: Double = 0.4) {
+        glitchUntil = t + seconds
+    }
+
     func celebrate() {
         setTransient(.smug, 3)
         glowBoost = 0.8

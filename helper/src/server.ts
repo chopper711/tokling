@@ -18,7 +18,7 @@ import { currentLang, detached, parseLang, relabel, resolveDeep, resolveText, se
 import { platformTag } from "./hostinfo";
 import { augmentedPath, CONTENT_LEVELS, normalizeLayout, DATA_DIR, newDeviceId, newDeviceToken, portFor, REFRESH_CHOICES, saveConfig, type Config, type PairedDevice } from "./config";
 import type { AgentDriver } from "./control/agent";
-import { binInfo, type BinInfo } from "./control/bins";
+import { binInfo, newerBin, type BinInfo } from "./control/bins";
 import { Chats } from "./control/chats";
 import { makeClaudeDriver } from "./control/claude-driver";
 import { codexCall, makeCodexDriver } from "./control/codex-driver";
@@ -33,7 +33,7 @@ import { HookManager } from "./control/hook-manager";
 import { idleMs } from "./control/presence";
 import { SessionTracker } from "./sessions/tracker";
 import { buildSnapshot, cachedSnapshot, localizeSnapshot, MANUAL_PLANS, missingNow, PROVIDER_IDS, providerStatus, usageRecs } from "./snapshot";
-import { buildInsights, INSIGHT_DAYS } from "./insights";
+import { buildInsights, INSIGHT_DAYS, topProjectsToday } from "./insights";
 import { quotaHistory } from "./quotahistory";
 import { localOnly, panelRoute, type PanelHost } from "./panel";
 import { SERVICE_INFO } from "./services";
@@ -124,6 +124,7 @@ export class Helper {
   private lastRefreshAt = 0;
   private lastBusyAt = 0;
   private pricingAt = 0;
+  private liveInsightsAt = 0;
   readonly status = new StatusChecker();
   readonly updates = new UpdateChecker(() => process.env.TOKENPET_UPDATE_URL ?? this.cfg.updateUrl ?? DEFAULT_UPDATE_URL);
   readonly sessions: SessionTracker;
@@ -154,6 +155,14 @@ export class Helper {
     snapshot: () => cachedSnapshot(this.cfg) ?? this.snapshot,
     providerStatus,
     sessions: () => this.sessions.state(),
+    topProjectsToday: () => {
+      const now = Date.now();
+      // 最多每 30 秒增量扫一次日志，避免面板 3 秒轮询反复扫盘
+      const fresh = now - this.liveInsightsAt > 30_000;
+      if (fresh) this.liveInsightsAt = now;
+      return topProjectsToday(usageRecs(this.cfg, fresh), this.cfg.contentLevel, now);
+    },
+    recentEvents: (limit = 15) => this.sessions.recentEvents(limit),
     lastRefreshAt: () => this.lastRefreshAt,
     refreshMinutes: () => this.cfg.refreshMinutes,
     activeRefreshMinutes: () => this.activeRefreshMinutes(),
@@ -261,6 +270,7 @@ export class Helper {
     const drivers = opts.drivers ?? makeDrivers(bins);
     const catalog = opts.history && opts.models ? { history: opts.history, models: opts.models } : makeCatalog(bins);
     const history = opts.history ?? catalog.history;
+    const models = opts.models ?? catalog.models;
     this.control = new Control({
       cfg,
       save: () => saveConfig(this.cfg),
@@ -279,6 +289,9 @@ export class Helper {
           langOf: (id) => deviceLang(this.cfg.devices, id),
           // 只读电脑上的原会话文件（第四版）；工具没装就不读，测试里假驱动没有路径也就不碰真实目录
           pcLog: makePcLog({ codexPath: (id) => history.find("codex", id)?.path, enabled: (t) => !!bins(t).path }),
+          models,
+          oldBin: (t) => newerBin(t, bins(t), { rescan: !opts.bins }),
+          recentPcModel: (t) => this.sessions.recentModel(t, 7 * 24 * 3600e3),
         }),
       projects: () =>
         projectsFor({
@@ -294,8 +307,13 @@ export class Helper {
       // ACP 工具能不能列历史会话：后台探测一次、缓存 10 分钟
       capsOf: (t) => acpCaps(t),
       history,
-      models: opts.models ?? catalog.models,
-      tracker: { cwdOf: (key) => this.sessions.cwdOf(key), isOpen: (key) => this.sessions.isOpen(key) },
+      models,
+      tracker: {
+        cwdOf: (key) => this.sessions.cwdOf(key),
+        isOpen: (key) => this.sessions.isOpen(key),
+        modelOf: (key) => this.sessions.modelOf(key),
+        recentModel: (tool, withinMs) => this.sessions.recentModel(tool, withinMs),
+      },
     });
     // 手机接管着的会话只在对话那一路出现，会话列表、详情、事件里不再重复
     this.sessions.hideKeys((key) => !!this.control.chats?.has(key));
@@ -466,7 +484,7 @@ export class Helper {
   private async handle(req: Request, srv: Server<unknown>): Promise<Response> {
         const url = new URL(req.url);
         // platform：mac / win / other，手机据此说确认框上点“允许”还是“是”
-        if (url.pathname === "/v1/hello") return json({ id: this.cfg.hostId, name: this.cfg.hostName, version: 1, appVersion: VERSION, platform: platformTag(), caps: ["sessions", "events", "sessionDetail", "status", "insights", "quotaHistory", "control", "chatStream", "chatPicker", "chatAdopt", "chatHistory", "adoptChoice", "toolList", ...(this.relayUrl() ? ["relay"] : [])] });
+        if (url.pathname === "/v1/hello") return json({ id: this.cfg.hostId, name: this.cfg.hostName, version: 1, appVersion: VERSION, platform: platformTag(), caps: ["sessions", "events", "sessionDetail", "status", "insights", "quotaHistory", "control", "chatStream", "chatPicker", "chatAdopt", "chatHistory", "adoptChoice", "toolList", "bypassMode", ...(this.relayUrl() ? ["relay"] : [])] });
 
         const ip = srv.requestIP(req)?.address ?? "";
         // 钩子和遥控开关：同样只接受本机访问，门和面板是同一道

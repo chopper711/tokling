@@ -27,6 +27,8 @@ struct DashboardView: View {
 
     @State private var page = UserDefaults.standard.integer(forKey: "page") // 截图用：-page N 直接翻到第 N 页
     @State private var lastTouch = Date()
+    /// 自动轮播脉冲：每次加 1 让外层循环向前滑一格
+    @State private var autoStep = 0
 
     @State private var quotaPick: QuotaPick?
     private var snap: Snapshot { client.snapshot }
@@ -61,7 +63,7 @@ struct DashboardView: View {
                 }
                 .onLongPressGesture(minimumDuration: 0.5) { onShare() } // 长按直接出分享卡
             ProviderPager(providers: snap.providers, live: showLive ? feed : nil, theme: theme, page: $page, lastTouch: $lastTouch,
-                          client: client, onChat: entry == nil ? nil : onChat,
+                          autoStep: autoStep, client: client, onChat: entry == nil ? nil : onChat,
                           onRingTap: { p, w in
                               onEvent(.ringTapped)
                               // 环转完一圈再弹出消耗曲线
@@ -95,11 +97,11 @@ struct DashboardView: View {
         .onChange(of: page) { _, _ in onEvent(.pageChanged) }
         .onChange(of: focusedId, initial: true) { _, id in onEvent(.focus(id)) }
         .task {
-            // 一阵子没人碰就自动翻页
+            // 一阵子没人碰就自动向前循环翻一页
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 9_000_000_000)
                 if Date().timeIntervalSince(lastTouch) > 15, pageCount > 1 {
-                    withAnimation(.spring(response: 0.5, dampingFraction: 0.85)) { page = (page + 1) % pageCount }
+                    autoStep += 1
                 }
             }
         }
@@ -226,67 +228,225 @@ struct PageDots: View {
     }
 }
 
+/// 无限循环翻页的轨道状态：用单调游标 `track` 和每页槽位 `slots` 把首尾接起来，
+/// 翻页前只把目标页无动画摆到紧邻槽位，再把整条轨道平滑移动一格，避免整排回弹或卡片横穿屏幕
+struct CircularPagerModel: Equatable {
+    private(set) var track: Int = 0
+    private(set) var slots: [String: Int] = [:]
+
+    /// 把任意整数页码安全折返到 `0 ..< count`
+    static func wrapped(_ index: Int, count: Int) -> Int {
+        guard count > 0 else { return 0 }
+        let r = index % count
+        return r >= 0 ? r : r + count
+    }
+
+    /// 初始加载、列表变化或外部跳页时同步槽位：把当前页固定在 `track`，相邻页放到左右两侧
+    mutating func sync(ids: [String], page: Int) {
+        guard !ids.isEmpty else { slots = [:]; return }
+        let cur = Self.wrapped(page, count: ids.count)
+        var next: [String: Int] = [:]
+        next[ids[cur]] = track
+        if ids.count >= 2 {
+            next[ids[Self.wrapped(cur + 1, count: ids.count)]] = track + 1
+        }
+        if ids.count >= 3 {
+            next[ids[Self.wrapped(cur - 1, count: ids.count)]] = track - 1
+        }
+        slots = next
+    }
+
+    /// 拖动或翻页前把 `dir` 方向（+1 下一页 / -1 上一页）的邻居摆到 `track + dir`
+    mutating func prepareNeighbor(dir: Int, ids: [String], page: Int) {
+        guard ids.count > 1, dir == 1 || dir == -1 else { return }
+        let cur = Self.wrapped(page, count: ids.count)
+        let curId = ids[cur]
+        if slots[curId] != track { slots[curId] = track }
+        let targetId = ids[Self.wrapped(cur + dir, count: ids.count)]
+        slots[targetId] = track + dir
+    }
+
+    /// 按方向循环前进一格：返回新页码 `0 ..< ids.count`
+    @discardableResult
+    mutating func advance(by dir: Int, ids: [String], page: Int) -> Int {
+        guard ids.count > 1, dir == 1 || dir == -1 else { return Self.wrapped(page, count: ids.count) }
+        prepareNeighbor(dir: dir, ids: ids, page: page)
+        track += dir
+        return Self.wrapped(page + dir, count: ids.count)
+    }
+
+    /// 某页当前所在的轨道槽位；尚未安排过的页面放在屏幕外远离 `track` 的位置
+    func slot(for id: String, index: Int, ids: [String], page: Int) -> Int {
+        if let s = slots[id] { return s }
+        guard !ids.isEmpty else { return track + index }
+        let cur = Self.wrapped(page, count: ids.count)
+        if index == cur { return track }
+        if ids.count >= 2 && index == Self.wrapped(cur + 1, count: ids.count) { return track + 1 }
+        if ids.count >= 3 && index == Self.wrapped(cur - 1, count: ids.count) { return track - 1 }
+        return track + max(3, ids.count)
+    }
+
+    /// 是否处于当前屏或紧邻的滑入/滑出槽位
+    func isVisible(slot: Int) -> Bool {
+        abs(slot - track) <= 1
+    }
+}
+
 struct ProviderPager: View {
+    private static let liveId = "__live__"
+
     let providers: [ProviderSnapshot]
     /// 不为空时第一页是"现场"
     var live: SessionFeed? = nil
     let theme: Theme
     @Binding var page: Int
     @Binding var lastTouch: Date
+    /// 外部自动轮播触发计数：每次变化向前循环滑一格
+    var autoStep: Int = 0
     var client: HelperClient? = nil
     /// 「现场」卡片右上角的「让 AI 干活」；nil 时不显示
     var onChat: (() -> Void)? = nil
     var onRingTap: (ProviderSnapshot, QuotaWindow) -> Void = { _, _ in }
-    @GestureState private var dragX: CGFloat = 0
+
+    @State private var ring = CircularPagerModel()
+    @State private var dragX: CGFloat = 0
+    @State private var isDragging = false
+    @State private var settleAnim: Animation? = nil
+    @GestureState private var gestureActive = false
+
+    private var pageIds: [String] {
+        (live != nil ? [Self.liveId] : []) + providers.map(\.id)
+    }
 
     var body: some View {
+        let ids = pageIds
+        let count = ids.count
+        let first = live == nil ? 0 : 1
+        let cur = CircularPagerModel.wrapped(page, count: count)
         GeometryReader { geo in
             let w = geo.size.width
-            let first = live == nil ? 0 : 1
-            let count = providers.count + first
+            let step = w + 16
             ZStack {
                 if let live {
+                    let s = ring.slot(for: Self.liveId, index: 0, ids: ids, page: cur)
                     LiveCard(feed: live, theme: theme, client: client, onChat: onChat)
                         .frame(width: w, height: geo.size.height)
-                        .offset(x: CGFloat(0 - page) * (w + 16) + dragX)
-                        .opacity(page <= 1 ? 1 : 0)
+                        .offset(x: CGFloat(s) * step)
+                        .opacity(ring.isVisible(slot: s) ? 1 : 0)
+                        .allowsHitTesting(cur == 0)
                 }
                 ForEach(Array(providers.enumerated()), id: \.element.id) { j, p in
                     let i = j + first
-                    ProviderCard(provider: p, theme: theme, active: i == page, onRingTap: { w in onRingTap(p, w) },
+                    let s = ring.slot(for: p.id, index: i, ids: ids, page: cur)
+                    ProviderCard(provider: p, theme: theme, active: i == cur, onRingTap: { w in onRingTap(p, w) },
                                  onEdgeSwipe: { dir in
-                                     // 额度环翻到头了再往外划：交给外面翻到隔壁服务
+                                     // 额度环翻到头了再往外划：交给外面循环翻到隔壁服务
+                                     guard count > 1 else { return }
                                      lastTouch = Date()
-                                     let np = max(0, min(count - 1, page + dir))
-                                     guard np != page else { return }
                                      Haptics.shared.detent()
-                                     withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) { page = np }
+                                     stepBy(dir, ids: ids, current: cur, response: 0.42, damping: 0.82)
                                  })
                         .frame(width: w, height: geo.size.height)
-                        .offset(x: CGFloat(i - page) * (w + 16) + dragX)
-                        .opacity(abs(i - page) <= 1 ? 1 : 0)
+                        .offset(x: CGFloat(s) * step)
+                        .opacity(ring.isVisible(slot: s) ? 1 : 0)
+                        .allowsHitTesting(cur == i)
                 }
+            }
+            // 只给外层轨道位移挂弹簧动画，不穿透到内层卡片槽位：避免首尾衔接重排槽位时卡片横穿屏幕
+            .transaction { t in
+                t.animation = isDragging ? nil : settleAnim
+            } body: { content in
+                content.offset(x: -CGFloat(ring.track) * step + dragX)
             }
             .clipped()
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 10)
-                    .updating($dragX) { v, s, _ in
-                        // 两头拉不动时加阻尼
-                        let edge = (page == 0 && v.translation.width > 0) || (page == count - 1 && v.translation.width < 0)
-                        s = edge ? v.translation.width * 0.3 : v.translation.width
+                    .updating($gestureActive) { _, s, _ in s = true }
+                    .onChanged { v in
+                        guard count > 1 else { return }
+                        isDragging = true
+                        settleAnim = nil
+                        let dx = v.translation.width
+                        dragX = dx
+                        if dx < 0 {
+                            ring.prepareNeighbor(dir: 1, ids: ids, page: cur)
+                        } else if dx > 0 {
+                            ring.prepareNeighbor(dir: -1, ids: ids, page: cur)
+                        }
                     }
                     .onEnded { v in
+                        guard count > 1 else { return }
                         lastTouch = Date()
                         let threshold = w * 0.18
-                        var np = page
-                        if v.predictedEndTranslation.width < -threshold { np = min(page + 1, count - 1) }
-                        if v.predictedEndTranslation.width > threshold { np = max(page - 1, 0) }
-                        if np != page { Haptics.shared.detent() }
-                        withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) { page = np }
-                    }
+                        let dir: Int
+                        if v.predictedEndTranslation.width < -threshold {
+                            dir = 1
+                        } else if v.predictedEndTranslation.width > threshold {
+                            dir = -1
+                        } else {
+                            dir = 0
+                        }
+                        if dir != 0 {
+                            Haptics.shared.detent()
+                            stepBy(dir, ids: ids, current: cur, response: 0.42, damping: 0.82)
+                        } else {
+                            isDragging = false
+                            settleAnim = .spring(response: 0.42, dampingFraction: 0.82)
+                            dragX = 0
+                        }
+                    },
+                including: count > 1 ? .all : .subviews
             )
+            .onChange(of: w) { _, _ in
+                // 横竖屏或窗口尺寸变化时直接对齐，不触发多余弹跳
+                settleAnim = nil
+            }
         }
+        .onAppear {
+            settleAnim = nil
+            ring.sync(ids: ids, page: cur)
+        }
+        .onChange(of: ids) { _, newIds in
+            settleAnim = nil
+            isDragging = false
+            dragX = 0
+            ring.sync(ids: newIds, page: CircularPagerModel.wrapped(page, count: newIds.count))
+        }
+        .onChange(of: page) { _, newPage in
+            let currentIds = pageIds
+            guard currentIds.indices.contains(newPage) else { return }
+            let id = currentIds[newPage]
+            // 仅当外部直接改了 page（如 -page N 或 showLive 切换）而非本控件步进时，才无动画重置槽位
+            if ring.slots[id] != ring.track {
+                settleAnim = nil
+                isDragging = false
+                dragX = 0
+                ring.sync(ids: currentIds, page: newPage)
+            }
+        }
+        .onChange(of: autoStep) { _, _ in
+            let currentIds = pageIds
+            guard currentIds.count > 1, !isDragging else { return }
+            let c = CircularPagerModel.wrapped(page, count: currentIds.count)
+            stepBy(1, ids: currentIds, current: c, response: 0.5, damping: 0.85)
+        }
+        .onChange(of: gestureActive) { _, active in
+            // 手势被系统打断而未触发 onEnded 时平滑回弹归位
+            if !active && isDragging {
+                isDragging = false
+                settleAnim = .spring(response: 0.42, dampingFraction: 0.82)
+                dragX = 0
+            }
+        }
+    }
+
+    private func stepBy(_ dir: Int, ids: [String], current: Int, response: Double, damping: Double) {
+        let target = ring.advance(by: dir, ids: ids, page: current)
+        isDragging = false
+        settleAnim = .spring(response: response, dampingFraction: damping)
+        dragX = 0
+        page = target
     }
 }
 
@@ -535,8 +695,18 @@ private struct EventLine: View {
 
 struct ProviderCard: View {
     /// 月费：跟在套餐胶囊后面的小字，比如 "$100/月"
-    /// 额度窗口名的后缀（小助手按手机语言出，中英都认）：同一家多组额度按前缀分组、窄屏换行用
-    static let windowSuffixes = [" 5 小时", " 本周", " 5-hour", " Weekly"]
+    /// 额度窗口名的后缀（小助手按手机语言出，中英、大小写都认）：同一家多组额度按前缀分组、两行换行用
+    static let windowSuffixes = [" 5 小时", " 本周", " 5-hour", " Weekly", " weekly", " 占比", " share"]
+
+    /// 把“Gemini 5 小时”“Claude/GPT 本周”这类复合名折成两行，免得挤到隔壁
+    static func formatWindowLabel(_ label: String) -> String {
+        windowSuffixes.reduce(label) { $0.replacingOccurrences(of: $1, with: "\n" + $1.dropFirst()) }
+    }
+
+    /// 该标签在窄槽位里是否大概率占两行（用于提前为标签预留垂直空间）
+    static func isTwoLineLabel(_ label: String) -> Bool {
+        windowSuffixes.contains { label.contains($0) } || label.count >= 8
+    }
 
     static func feeText(_ p: ProviderSnapshot) -> String? {
         guard p.kind == "subscription", let m = p.monthlyPriceUSD else { return nil }
@@ -609,7 +779,7 @@ struct ProviderCard: View {
                 } else {
                     GeometryReader { g in
                         ringsRow(width: g.size.width, height: g.size.height)
-                            .frame(width: g.size.width, height: g.size.height, alignment: .leading)
+                            .frame(width: g.size.width, height: g.size.height, alignment: .center)
                     }
                 }
                 footer
@@ -630,51 +800,21 @@ struct ProviderCard: View {
         .onChange(of: active) { _, a in if a { replay += 1 } }
     }
 
-    /// 额度分组：两个以内一组；多了先按“Gemini / Claude/GPT”这种前缀分，分不开就两个一组
-    private var groups: [[QuotaWindow]] {
-        let ws = provider.windows
-        guard ws.count > 2 else { return [ws] }
-        var keys: [String] = []
-        var map: [String: [QuotaWindow]] = [:]
-        for w in ws {
-            var k = w.label
-            for suf in Self.windowSuffixes where k.hasSuffix(suf) { k = String(k.dropLast(suf.count)) }
-            if map[k] == nil { keys.append(k) }
-            map[k, default: []].append(w)
-        }
-        let byPrefix = keys.map { map[$0]! }
-        if byPrefix.count > 1, byPrefix.count < ws.count, byPrefix.allSatisfy({ $0.count <= 2 }) { return byPrefix }
-        return stride(from: 0, to: ws.count, by: 2).map { Array(ws[$0..<min($0 + 2, ws.count)]) }
-    }
-
-    private static let sideW: CGFloat = 30 * 3.5 + 29 * 1.5
-
-    /// 环的直径同时受卡片高度和宽度限制；右边留一块放柱状图或额度一览
-    private func ringLayout(width: CGFloat, height: CGFloat, n: Int, paged: Bool) -> (d: CGFloat, side: Bool) {
-        let n = CGFloat(max(1, n))
-        let twoLine = provider.windows.contains { w in ProviderCard.windowSuffixes.contains { w.label.contains($0) } }
-        let labels: CGFloat = 42 + (twoLine ? 15 : 0) + (paged ? 12 : 0)
-        let byHeight = min(96, height - labels)
-        let side = provider.usage != nil || paged
-        let gap: CGFloat = 10
-        let byWidth = (width - (side ? Self.sideW + 16 : 0) - (n - 1) * gap) / n - 24
-        return (max(50, min(byHeight, byWidth)), side)
-    }
-
-    /// 左边当前一组额度环（多组时左右划切换），右边柱状图或全部额度一览
+    /// 额度环区域：1~4 个窗口一屏排开（1 个居中、4 个并排），超出单屏容量才分页；
+    /// 右侧柱状图在放得下时保留，放不下时把今天用量收到底部一行
     @ViewBuilder
     private func ringsRow(width: CGFloat, height: CGFloat) -> some View {
-        let gs = groups
-        let gi = min(group, gs.count - 1)
-        let cur = gs[gi]
-        let paged = gs.count > 1
-        let fit = ringLayout(width: width, height: height, n: cur.count, paged: paged)
+        let fit = QuotaRingLayout.compute(width: width, height: height, windows: provider.windows, hasUsage: provider.usage != nil)
+        let gs = fit.groups
+        let gi = min(max(0, group), max(0, gs.count - 1))
+        let cur = gs.isEmpty ? [] : gs[gi]
+        let paged = fit.paged
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .center, spacing: 12) {
+            HStack(alignment: .center, spacing: QuotaRingLayout.sideGap) {
                 VStack(spacing: 6) {
-                    HStack(spacing: 10) {
+                    HStack(alignment: .top, spacing: fit.spacing) {
                         ForEach(cur) { w in
-                            QuotaRing(window: w, theme: theme, compact: false, diameter: fit.d, replay: replay)
+                            QuotaRing(window: w, theme: theme, compact: fit.compact, diameter: fit.diameter, slotWidth: fit.slotWidth, replay: replay)
                                 .onTapGesture {
                                     Haptics.shared.ringSweep(percent: w.usedPercent)
                                     replay += 1
@@ -684,7 +824,7 @@ struct ProviderCard: View {
                     }
                     .id(gi)
                     .transition(.asymmetric(insertion: .opacity.combined(with: .offset(x: 24)), removal: .opacity))
-                    .offset(x: groupDrag * 0.35)
+                    .offset(x: paged ? groupDrag * 0.35 : 0)
                     if paged {
                         HStack(spacing: 5) {
                             ForEach(0..<gs.count, id: \.self) { i in
@@ -695,7 +835,7 @@ struct ProviderCard: View {
                         .frame(height: 6)
                     }
                 }
-                .frame(maxWidth: fit.side ? nil : .infinity)
+                .frame(maxWidth: .infinity)
                 .contentShape(Rectangle())
                 .highPriorityGesture(paged ? DragGesture(minimumDistance: 12)
                     .updating($groupDrag) { v, st, _ in st = v.translation.width }
@@ -709,42 +849,169 @@ struct ProviderCard: View {
                         withAnimation(.spring(response: 0.38, dampingFraction: 0.85)) { group = ng }
                         replay += 1
                     } : nil)
-                if fit.side {
-                    Spacer(minLength: 4)
-                    if let u = provider.usage {
+                if fit.showSide {
+                    if fit.showUsageStrip, let u = provider.usage {
                         UsageStrip(usage: u, theme: theme)
-                    } else {
+                    } else if fit.showOverview {
                         WindowsOverview(groups: gs, current: gi, theme: theme) { i in
                             Haptics.shared.tick()
                             withAnimation(.spring(response: 0.38, dampingFraction: 0.85)) { group = i }
                             replay += 1
                         }
-                        .frame(width: Self.sideW)
+                        .frame(width: QuotaRingLayout.usageStripW)
                     }
                 }
             }
             .frame(maxHeight: .infinity)
+            if fit.showTodayLine, let u = provider.usage {
+                TodayLine(usage: u, theme: theme)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
     }
 
-    /// 卡片底部固定留一行：来源或“沿用旧数据”的说明；没有也占位，各卡片版式才对得齐
+    /// 卡片底部一行：有来源或“沿用旧数据”说明时才显示，无注脚时不占位，避免内容区偏上
     @ViewBuilder
     private var footer: some View {
-        if let note = provider.note {
+        if let note = provider.note, !note.isEmpty {
             Label(note, systemImage: "clock.arrow.circlepath")
                 .font(.system(size: 10))
                 .foregroundStyle(theme.dim)
                 .lineLimit(1)
                 .frame(height: 14)
-        } else if provider.source != nil {
+        } else if let source = provider.source, !source.isEmpty {
             SourceLine(provider: provider, theme: theme).frame(height: 14)
-        } else {
-            Color.clear.frame(height: 14)
         }
     }
 }
 
-/// 没有本地用量的订阅（Antigravity）右边放全部额度一览：每组一行标题，下面每个额度一条细进度条；点哪组左边就切到哪组
+/// 额度环布局计算：根据卡片可用宽高、窗口数和是否有 30 天用量，统一决定分组、直径、槽宽与右侧栏去留
+struct QuotaRingLayout: Equatable {
+    /// 右侧柱状图/一览的预留宽度（30 根柱子 148.5pt + 少量文字余量）
+    static let usageStripW: CGFloat = 156
+    /// 左环区与右侧栏之间的间距
+    static let sideGap: CGFloat = 10
+    /// 单个额度环槽位的最小舒适宽度
+    static let minSlotW: CGFloat = 64
+
+    let groups: [[QuotaWindow]]
+    let diameter: CGFloat
+    let slotWidth: CGFloat
+    let spacing: CGFloat
+    let compact: Bool
+    let showUsageStrip: Bool
+    let showTodayLine: Bool
+    let showOverview: Bool
+
+    var paged: Bool { groups.count > 1 }
+    var showSide: Bool { showUsageStrip || showOverview }
+
+    /// 按卡片宽度算一屏最多排几个环：常规手机到 iPad 一屏可放 4 个，仅极窄窗口自动降级
+    static func maxPerPage(width: CGFloat) -> Int {
+        if width >= 4 * minSlotW + 3 * 4 { return 4 }
+        if width >= 3 * minSlotW + 2 * 4 { return 3 }
+        return 2
+    }
+
+    /// 超过一屏上限才分页：优先按前缀分组，分不开就按页数均衡切分（如 5→3+2，6→3+3，7→4+3）
+    static func partition(_ windows: [QuotaWindow], maxPerPage: Int) -> [[QuotaWindow]] {
+        let cap = max(1, maxPerPage)
+        guard !windows.isEmpty else { return [] }
+        guard windows.count > cap else { return [windows] }
+        var keys: [String] = []
+        var map: [String: [QuotaWindow]] = [:]
+        for w in windows {
+            var k = w.label
+            for suf in ProviderCard.windowSuffixes where k.hasSuffix(suf) {
+                k = String(k.dropLast(suf.count))
+                break
+            }
+            if map[k] == nil { keys.append(k) }
+            map[k, default: []].append(w)
+        }
+        let byPrefix = keys.map { map[$0]! }
+        if byPrefix.count > 1, byPrefix.count < windows.count, byPrefix.allSatisfy({ $0.count <= cap }) {
+            return byPrefix
+        }
+        let pages = Int(ceil(Double(windows.count) / Double(cap)))
+        let base = windows.count / pages
+        let extra = windows.count % pages
+        var out: [[QuotaWindow]] = []
+        var idx = 0
+        for p in 0..<pages {
+            let size = base + (p < extra ? 1 : 0)
+            out.append(Array(windows[idx..<(idx + size)]))
+            idx += size
+        }
+        return out
+    }
+
+    /// 放 n 个环时，为了留出右侧柱状图/一览，左侧环区至少需要的宽度
+    private static func minRingsWidthWithSide(for cols: Int) -> CGFloat {
+        switch cols {
+        case ...1: return 90
+        case 2: return 148
+        case 3: return 220
+        default: return 282
+        }
+    }
+
+    static func compute(width: CGFloat, height: CGFloat, windows: [QuotaWindow], hasUsage: Bool) -> QuotaRingLayout {
+        let safeW = max(120, width)
+        let safeH = max(80, height)
+        let perPage = maxPerPage(width: safeW)
+        let groups = partition(windows, maxPerPage: perPage)
+        let paged = groups.count > 1
+        let maxCols = max(1, groups.map(\.count).max() ?? 1)
+
+        // 同一张卡片按最大一组的列数决定是否保留右侧栏，避免卡片内翻页时版式跳动
+        let canFitSide = safeW >= minRingsWidthWithSide(for: maxCols) + usageStripW + sideGap
+        let showUsageStrip = hasUsage && canFitSide
+        let showTodayLine = hasUsage && !showUsageStrip
+        let showOverview = !hasUsage && paged && canFitSide
+        let showSide = showUsageStrip || showOverview
+
+        let ringsAreaW = max(80, safeW - (showSide ? usageStripW + sideGap : 0))
+        let spacing: CGFloat
+        switch maxCols {
+        case ...1:
+            spacing = 0
+        case 2:
+            spacing = showSide ? 10 : min(28, max(12, ringsAreaW * 0.07))
+        case 3:
+            spacing = min(16, max(6, ringsAreaW * 0.035))
+        default:
+            spacing = ringsAreaW >= 350 ? 10 : ringsAreaW >= 315 ? 8 : 4
+        }
+
+        let rawSlot = (ringsAreaW - CGFloat(maxCols - 1) * spacing) / CGFloat(maxCols)
+        let slotCap: CGFloat = maxCols <= 2 ? 136 : 120
+        let slotWidth = max(56, min(rawSlot, slotCap))
+
+        let twoLine = windows.contains { ProviderCard.isTwoLineLabel($0.label) }
+        let byWidth = slotWidth - (maxCols == 2 && showSide ? 13 : 10)
+        let roughCompact = byWidth < 62 || slotWidth < 76 || (maxCols >= 4 && slotWidth < 92)
+        let availH = safeH - (showTodayLine ? 18 : 0) - (paged ? 12 : 0)
+        let labelsH: CGFloat = (roughCompact ? 44 : 50) + (twoLine ? (roughCompact ? 13 : 15) : 0)
+        let maxD: CGFloat = maxCols == 1 ? 100 : maxCols == 2 ? 96 : maxCols == 3 ? 92 : 88
+        let byHeight = min(maxD, availH - labelsH)
+        let diameter = max(46, min(byHeight, byWidth))
+        let compact = diameter < 62 || slotWidth < 76 || (maxCols >= 4 && slotWidth < 92)
+
+        return QuotaRingLayout(
+            groups: groups,
+            diameter: diameter,
+            slotWidth: slotWidth,
+            spacing: spacing,
+            compact: compact,
+            showUsageStrip: showUsageStrip,
+            showTodayLine: showTodayLine,
+            showOverview: showOverview
+        )
+    }
+}
+
+/// 没有本地用量的订阅在分页且宽屏时，右边放全部额度一览：每组一行，下面每个额度一条细进度条；点哪组左边就切到哪组
 struct WindowsOverview: View {
     let groups: [[QuotaWindow]]
     let current: Int
@@ -803,6 +1070,7 @@ struct TodayLine: View {
         }
         .monospacedDigit()
         .lineLimit(1)
+        .minimumScaleFactor(0.8)
         .frame(height: 12)
     }
 }
@@ -814,6 +1082,7 @@ struct QuotaRing: View {
     let theme: Theme
     var compact = false
     var diameter: CGFloat? = nil // 不传就用默认大小
+    var slotWidth: CGFloat? = nil // 外部指定槽位宽时严格限宽，防止标签挤到隔壁
     var replay = 0
     @State private var progress: Double = 0
 
@@ -821,8 +1090,9 @@ struct QuotaRing: View {
         let pct = min(100, max(0, window.usedPercent))
         let color = pct >= 85 ? theme.warn : pct >= 60 ? theme.gold : theme.dataColor
         let d: CGFloat = diameter ?? (compact ? 54 : 74)
-        let lw: CGFloat = max(7, d * 0.115)
-        VStack(spacing: 4) {
+        let lw: CGFloat = max(d < 64 ? 5.5 : 7, d * 0.115)
+        let textW: CGFloat = slotWidth ?? (d + (compact ? 16 : 24))
+        VStack(spacing: compact ? 3 : 4) {
             ZStack {
                 Circle().stroke(theme.dim.opacity(0.13), lineWidth: lw)
                 // 底轨上一圈细刻度，像仪表
@@ -843,26 +1113,31 @@ struct QuotaRing: View {
                 }
                 VStack(spacing: -2) {
                     Text("\(DisplayPrefs.number(pct))")
-                        .font(.system(size: max(17, d * 0.31), weight: .heavy, design: .rounded))
+                        .font(.system(size: max(14, d * 0.31), weight: .heavy, design: .rounded))
                         .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                         .foregroundStyle(theme.text)
                     Text(DisplayPrefs.unit)
-                        .font(.system(size: max(10, d * 0.12), weight: .medium))
+                        .font(.system(size: max(9, d * 0.13), weight: .medium))
                         .foregroundStyle(theme.dim)
                 }
+                .padding(.horizontal, lw + 3)
             }
             .frame(width: d, height: d)
-            // 环的描边和节奏刻度都会伸出框外（刻度比环宽 5pt，落在底部缺口附近时最明显），
-            // 给下面的标签让出这段距离，免得"本周"压在刻度上
+            // 环的描边和节奏刻度都会伸出框外（刻度比环宽 5pt），上下都留出这段距离，
+            // 免得顶部贴边或底部“本周”压在刻度上
+            .padding(.top, lw / 2 + 2)
             .padding(.bottom, lw / 2 + 3)
             // "Claude/GPT 本周" 这类长标签拆成两行，免得挤到隔壁
-            Text(ProviderCard.windowSuffixes.reduce(window.label) { $0.replacingOccurrences(of: $1, with: "\n" + $1.dropFirst()) })
-                .font(.system(size: compact ? 10 : 12, weight: .semibold))
+            Text(ProviderCard.formatWindowLabel(window.label))
+                .font(.system(size: compact ? 10.5 : 12, weight: .semibold))
                 .foregroundStyle(theme.text)
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
+                .minimumScaleFactor(0.75)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(width: d + (compact ? 16 : 24))
+                .frame(width: textW)
             TimelineView(.periodic(from: .now, by: 30)) { tl in
                 let p = window.pace(now: tl.date)
                 Group {
@@ -876,14 +1151,15 @@ struct QuotaRing: View {
                             .foregroundStyle(theme.dim)
                     }
                 }
-                .font(.system(size: compact ? 10 : 10.5, weight: p?.runOut != nil ? .semibold : .regular))
+                .font(.system(size: compact ? 9.5 : 10.5, weight: p?.runOut != nil ? .semibold : .regular))
                 .monospacedDigit()
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .frame(width: d + (compact ? 16 : 24))
+                .minimumScaleFactor(0.75)
+                .frame(width: textW)
             }
         }
-        .frame(minWidth: d)
+        .frame(width: slotWidth)
+        .frame(minWidth: slotWidth ?? d)
         .onAppear { run() }
         .onChange(of: replay) { _, _ in run() }
         .onChange(of: window.usedPercent) { _, _ in run() }

@@ -631,3 +631,56 @@ test("塞一行乱码 → 不抛，后面的正常行照常处理", async () => 
   await handshake(s);
   expect(s.events).toEqual([{ k: "session", id: "th-1" }]);
 });
+
+describe("全部放行（bypass）和中途换模式", () => {
+  test("bypass 启动时传 approvalPolicy: never、sandbox: danger-full-access", async () => {
+    const s = setup({ mode: "bypass" });
+    await handshake(s);
+    expect(s.last("thread/start").params).toEqual({
+      cwd: "/work/proj",
+      approvalPolicy: "never",
+      sandbox: "danger-full-access",
+    });
+  });
+
+  test("中途 configure({ mode }) 在下一轮 turn/start 带上新的 approvalPolicy 和 sandboxPolicy", async () => {
+    const s = setup({ mode: "ask" });
+    await handshake(s);
+    s.h.send("第一句");
+    await tick();
+    expect(s.last("turn/start").params).toEqual({
+      threadId: "th-1",
+      input: [{ type: "text", text: "第一句", text_elements: [] }],
+    });
+    await startTurn(s, "tu-1");
+    await completeTurn(s, "tu-1");
+
+    s.h.configure?.({ mode: "bypass" });
+    s.h.send("第二句");
+    await tick();
+    expect(s.last("turn/start").params).toEqual({
+      threadId: "th-1",
+      input: [{ type: "text", text: "第二句", text_elements: [] }],
+      approvalPolicy: "never",
+      sandboxPolicy: { type: "dangerFullAccess" },
+    });
+    await startTurn(s, "tu-2");
+    await completeTurn(s, "tu-2");
+
+    s.h.configure?.({ mode: "edits" });
+    s.h.send("第三句");
+    await tick();
+    expect(s.last("turn/start").params).toEqual({
+      threadId: "th-1",
+      input: [{ type: "text", text: "第三句", text_elements: [] }],
+      approvalPolicy: "on-request",
+      sandboxPolicy: {
+        type: "workspaceWrite",
+        writableRoots: [],
+        networkAccess: false,
+        excludeTmpdirEnvVar: false,
+        excludeSlashTmp: false,
+      },
+    });
+  });
+});

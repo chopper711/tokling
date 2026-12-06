@@ -24,17 +24,21 @@ export type AgentEvent =
   | { k: "toolOutput"; id: string; text: string }
   | { k: "turnEnd"; outcome: "done" | "aborted" | "failed"; reason?: string }
   /** 进程没了、没登录等，会话不能继续。locked：电脑上正开着这个对话，Codex 的写锁被别人占着（对话第四版） */
-  | { k: "fatal"; reason: string; locked?: boolean };
+  | { k: "fatal"; reason: string; locked?: boolean }
+  /** AI 实际在用的模型（1.1.2，Claude 的 system/init 里的 model）；手机按它显示“跟电脑上一样（Opus 5.5）” */
+  | { k: "model"; model: string };
 
-/** 模型和推理强度；不带的字段就不往 SDK / turn/start 里传，跟电脑上平时一样 */
+/** 模型和推理强度；不带的字段就不往 SDK / turn/start 里传，跟电脑上平时一样。
+ *  mode 是批准模式（1.1.2 起可以中途换），configure 里带了就换 */
 export interface AgentModel {
   model?: string;
   effort?: string;
+  mode?: ChatMode;
 }
 
 export interface AgentHandle {
   send(text: string): void;
-  /** 换模型、强度，下一条消息起生效（对话第三版）；驱动不支持就不实现 */
+  /** 换模型、强度、批准模式，下一条消息起生效（对话第三版；mode 是 1.1.2 加的）；驱动不支持就不实现 */
   configure?(m: AgentModel): void;
   interrupt(): Promise<void>;
   close(): void;

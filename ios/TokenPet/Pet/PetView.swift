@@ -12,6 +12,8 @@ struct PetView: View {
     var minimal = false
     var accessory: Accessory = .none
     var pure = false
+    /// AI 变装：左右眼各变哪家（没买、没人干活时是 .none）
+    var cosplay: CosplayPair = .none
     /// 每次手指按下时通知外面（纯净版用来临时露出返回按钮）
     var onTouch: (() -> Void)? = nil
     /// 两指轻点（静音 30 分钟 / 取消静音）
@@ -34,7 +36,7 @@ struct PetView: View {
             TimelineView(FrameSchedule(fps: touchBoost && fps >= 30 ? 60 : fps, paused: paused)) { tl in
                 Canvas { ctx, sz in
                     let frame = brain.step(to: tl.date.timeIntervalSinceReferenceDate)
-                    PetRenderer.draw(&ctx, size: sz, f: frame, theme: theme, style: style, minimal: minimal, accessory: accessory, pure: pure)
+                    PetRenderer.draw(&ctx, size: sz, f: frame, theme: theme, style: style, minimal: minimal, accessory: accessory, pure: pure, cosplay: cosplay)
                 }
             }
             .contentShape(Rectangle())

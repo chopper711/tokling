@@ -11,6 +11,9 @@ final class ChatPickerTests: XCTestCase {
         XCTAssertFalse(ChatCaps.has(ChatCaps.picker, caps: ["control", "chatStream"], isDemo: false))
         XCTAssertTrue(ChatCaps.has(ChatCaps.adopt, caps: ["chatAdopt"], isDemo: false))
         XCTAssertFalse(ChatCaps.has(ChatCaps.adopt, caps: ["chatPicker"], isDemo: false), "两个能力分开判断")
+        XCTAssertTrue(ChatCaps.has(ChatCaps.bypassMode, caps: [], isDemo: true), "演示里支持 bypassMode")
+        XCTAssertFalse(ChatCaps.has(ChatCaps.bypassMode, caps: ["control", "chatPicker"], isDemo: false))
+        XCTAssertTrue(ChatCaps.has(ChatCaps.bypassMode, caps: ["bypassMode"], isDemo: false))
     }
 
     // MARK: 项目按工具分
@@ -93,6 +96,8 @@ final class ChatPickerTests: XCTestCase {
         let list = ControlModelList(models: [model("opus", efforts: ["high"], def: "high", isDefault: true)],
                                     default: .init(model: "opus", effort: "high"), error: nil)
         XCTAssertEqual(ChatModels.label(.pc, in: list), "跟电脑上一样")
+        XCTAssertEqual(ChatModels.label(.pc, in: list, activeModel: "Opus 5.5"), "跟电脑上一样（Opus 5.5）")
+        XCTAssertEqual(ChatModels.label(ModelChoice(model: "opus", effort: "high"), in: list, activeModel: "Opus 5.5"), "Opus · 高")
         XCTAssertEqual(ChatModels.label(ModelChoice(model: "opus", effort: "high"), in: list), "Opus · 高")
         XCTAssertEqual(ChatModels.label(ModelChoice(model: "opus", effort: nil), in: list), "Opus")
         XCTAssertEqual(ChatModels.label(ModelChoice(model: "x1", effort: "low"), in: nil), "x1 · 低", "列表没到时用 id")
@@ -147,6 +152,20 @@ final class ChatPickerTests: XCTestCase {
         XCTAssertTrue(d.fromPC)
         XCTAssertEqual(d.forked, true)
         XCTAssertEqual(d.model, "opus")
+        XCTAssertNil(d.activeModel)
+        XCTAssertNil(d.activeModelName)
+        let active = #"{"key":"claude:c","tool":"claude","project":"p","title":"t","mode":"bypass","running":false,"updatedAt":"x","activeModel":"claude-opus-5-5","activeModelName":"Opus 5.5"}"#
+        let e = try JSONDecoder().decode(ManagedChat.self, from: Data(active.utf8))
+        XCTAssertEqual(e.mode, "bypass")
+        XCTAssertEqual(e.activeModel, "claude-opus-5-5")
+        XCTAssertEqual(e.activeModelName, "Opus 5.5")
+        XCTAssertEqual(ChatModels.activeModelLabel(for: e), "Opus 5.5")
+        var onlyId = e
+        onlyId.activeModelName = nil
+        XCTAssertEqual(ChatModels.activeModelLabel(for: onlyId), "claude-opus-5-5", "没有 activeModelName 时退回 activeModel")
+        var none = onlyId
+        none.activeModel = nil
+        XCTAssertNil(ChatModels.activeModelLabel(for: none))
         let p = try JSONDecoder().decode(ControlProject.self, from: Data(#"{"id":"a","name":"a","tools":["codex"],"manual":true}"#.utf8))
         XCTAssertEqual(p.tools, ["codex"])
         XCTAssertEqual(p.manual, true)
@@ -377,5 +396,34 @@ final class ChatPickerTests: XCTestCase {
         XCTAssertEqual(AgentTools.visible(["claude": on, "codex": on]), ["claude", "codex"], "键缺失不显示")
         XCTAssertEqual(AgentTools.visible(["claude": off, "codex": off]), ["claude", "codex"], "Claude、Codex 没装仍在")
         XCTAssertEqual(AgentTools.visible([:]), ["claude", "codex"], "没报工具清单")
+    }
+
+    // MARK: 模型不一致提醒
+
+    func testModelMismatchFlowVisibilityAndDismiss() {
+        let suite = "ModelMismatchFlowTests"
+        let d = UserDefaults(suiteName: suite)!
+        d.removePersistentDomain(forName: suite)
+        let mm = ModelMismatch(pcModel: "claude-opus-5-5", pcModelName: "Opus 5.5", pickId: "opus")
+        var c = ManagedChat(key: "claude:s1", tool: "claude", project: "p", title: "t", mode: "ask", running: false, updatedAt: "",
+                            activeModel: "claude-opus-5", activeModelName: "Opus 5", modelMismatch: mm)
+
+        XCTAssertEqual(ModelMismatchFlow.visible(for: c, nextChoice: nil, defaults: d), mm)
+        // 本地改用 pickId 后立即隐藏
+        let picked = ModelMismatchFlow.choice(for: "opus", in: ControlDemo.models("claude"))
+        XCTAssertEqual(picked, ModelChoice(model: "opus", effort: "high"))
+        XCTAssertNil(ModelMismatchFlow.visible(for: c, nextChoice: picked, defaults: d))
+
+        // 点 × 关掉后按会话 key + pcModel 记住
+        ModelMismatchFlow.dismiss(sessionKey: c.key, pcModel: mm.pcModel, defaults: d)
+        XCTAssertNil(ModelMismatchFlow.visible(for: c, nextChoice: nil, defaults: d))
+
+        // 电脑端模型变了再提醒
+        c.modelMismatch = ModelMismatch(pcModel: "claude-sonnet-5", pcModelName: "Sonnet 5", pickId: "sonnet")
+        XCTAssertEqual(ModelMismatchFlow.visible(for: c, nextChoice: nil, defaults: d), c.modelMismatch)
+
+        // 会话本身已指定模型时不显示
+        c.model = "sonnet"
+        XCTAssertNil(ModelMismatchFlow.visible(for: c, nextChoice: nil, defaults: d))
     }
 }

@@ -1,7 +1,7 @@
 // 通用 ACP 驱动：用注入的 connect 换成手写的假 AcpLink（记下 request、按脚本推 update 和权限请求）。不起真的 agy
-import { expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import type { AcpConnect, AcpHandlers, AcpLink, AcpToolConfig } from "../src/control/acp";
-import { makeAcpDriver, recapPrefix } from "../src/control/acp-driver";
+import { makeAcpDriver, pickMode, recapPrefix } from "../src/control/acp-driver";
 import type { AgentEvent } from "../src/control/agent";
 import type { ApprovalOutcome, ChatMode } from "../src/types";
 
@@ -12,7 +12,7 @@ const cfg: AcpToolConfig = {
   bin: () => "/x/agy",
   args: ["acp"],
   env: {},
-  modes: { ask: "default", edits: "accept-edits" },
+  modes: { ask: "default", edits: "accept-edits", bypass: "auto" },
   // 和登记表一致：Antigravity 的 allow_always 按长期生效算
   allowAlwaysPersistent: true,
 };
@@ -758,4 +758,90 @@ test("前情提要：太长时只留最近的几轮，单条回复截断", () =>
   expect(r).not.toContain("用户：最早");
   expect(r).toContain("…");
   expect(r.length).toBeLessThan(9000);
+});
+
+describe("ACP 全部放行（bypass）和中途换模式", () => {
+  test("pickMode：bypass 优先登记表值，否则按 bypass|yolo|auto|full|dangerous 猜", () => {
+    const opt = {
+      id: "mode",
+      category: "mode",
+      options: [
+        { value: "default", name: "Default" },
+        { value: "accept-edits", name: "Accept Edits" },
+        { value: "yolo-mode", name: "YOLO" },
+      ],
+    };
+    expect(pickMode(opt, "bypass", { ask: "default", edits: "accept-edits", bypass: "auto" })).toBe("yolo-mode");
+    const opt2 = {
+      id: "mode",
+      category: "mode",
+      options: [
+        { value: "default", name: "Default" },
+        { value: "auto", name: "Auto" },
+      ],
+    };
+    expect(pickMode(opt2, "bypass", { ask: "default", edits: "accept-edits", bypass: "auto" })).toBe("auto");
+  });
+
+  test("bypass 下权限请求自动选 allow_once（绝不选 allow_always），不打扰手机", async () => {
+    const s = setup({ mode: "bypass" });
+    let ans1: any;
+    let ans2: any;
+    s.fake.prompt = async (_p, l) => {
+      ans1 = await l.h.onPermission({
+        sessionId: "s-1",
+        toolCall: { toolCallId: "c1", kind: "execute", title: "rm -rf tmp" },
+        options: [
+          { optionId: "always", kind: "allow_always", name: "始终允许" },
+          { optionId: "once", kind: "allow_once", name: "仅此一次" },
+          { optionId: "rej", kind: "reject_once", name: "拒绝" },
+        ],
+      });
+      // 只有 allow_always 没有 allow_once 时：不自动选 allow_always，退回问手机
+      ans2 = await l.h.onPermission({
+        sessionId: "s-1",
+        toolCall: { toolCallId: "c2", kind: "execute", title: "echo hi" },
+        options: [
+          { optionId: "always", kind: "allow_always", name: "始终允许" },
+          { optionId: "rej", kind: "reject_once", name: "拒绝" },
+        ],
+      });
+      return { stopReason: "end_turn" };
+    };
+    s.h.send("跑吧");
+    await until(() => s.ends().length === 1);
+    expect(s.fake.calls.find((c) => c.method === "session/set_mode")?.params).toEqual({ sessionId: "s1", modeId: "auto" });
+    expect(ans1).toEqual({ outcome: { outcome: "selected", optionId: "once" } });
+    expect(s.asks.length).toBe(1);
+    expect(ans2).toEqual({ outcome: { outcome: "cancelled" } });
+  });
+
+  test("中途 configure({ mode: 'bypass' }) 下一轮生效（set_mode 和自动放行）", async () => {
+    const s = setup({ mode: "ask", resumeId: "r" });
+    let ans: any;
+    let round = 0;
+    s.fake.prompt = async (_p, l) => {
+      round++;
+      if (round === 2) {
+        ans = await l.h.onPermission({
+          sessionId: "r",
+          toolCall: { toolCallId: "c1", kind: "execute", title: "ls" },
+          options: [
+            { optionId: "once", kind: "allow_once", name: "允许" },
+            { optionId: "rej", kind: "reject_once", name: "拒绝" },
+          ],
+        });
+      }
+      return { stopReason: "end_turn" };
+    };
+    s.h.send("第一句");
+    await until(() => s.ends().length === 1);
+    s.h.configure?.({ mode: "bypass" });
+    s.h.send("第二句");
+    await until(() => s.ends().length === 2);
+    const setModes = s.fake.calls.filter((c) => c.method === "session/set_mode").map((c) => c.params.modeId);
+    expect(setModes).toEqual(["default", "auto"]);
+    expect(ans).toEqual({ outcome: { outcome: "selected", optionId: "once" } });
+    expect(s.asks.length).toBe(0);
+  });
 });

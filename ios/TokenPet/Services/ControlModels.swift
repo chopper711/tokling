@@ -46,6 +46,25 @@ struct ChatItem: Codable, Identifiable, Equatable {
     var failReason: String? = nil
 }
 
+/// 实际用的模型和电脑上不一致时的提醒信息（1.1.2，老手机忽略）
+struct ModelMismatch: Codable, Equatable {
+    struct OldBin: Codable, Equatable {
+        var version: String
+        var newer: String
+    }
+
+    var pcModel: String
+    var pcModelName: String? = nil
+    var pickId: String? = nil
+    var oldBin: OldBin? = nil
+
+    /// 给人看的电脑端模型名，优先 pcModelName
+    var displayName: String {
+        if let n = pcModelName?.trimmingCharacters(in: .whitespacesAndNewlines), !n.isEmpty { return n }
+        return pcModel
+    }
+}
+
 /// 手机发起的对话（小助手那边叫 ManagedSession）
 struct ManagedChat: Codable, Identifiable, Equatable {
     var id: String { key }
@@ -53,7 +72,7 @@ struct ManagedChat: Codable, Identifiable, Equatable {
     var tool: String                // claude / codex
     var project: String
     var title: String
-    var mode: String                // ask / edits
+    var mode: String                // ask / edits / bypass
     var running: Bool
     var updatedAt: String
     // 对话第三版加的（旧版小助手不发）
@@ -70,6 +89,11 @@ struct ManagedChat: Codable, Identifiable, Equatable {
     var clientName: String? = nil
     // 1.1：接过来之前电脑上聊的在哪（原会话 key、编号小于 before 的那些），对话页上面自动拉出来
     var earlier: Earlier? = nil
+    // 1.1.2：AI 实际在用的模型（目前只有 Claude 报），没指定模型时在胶囊里显示
+    var activeModel: String? = nil
+    var activeModelName: String? = nil
+    // 1.1.2：实际模型和电脑上不一致时的提醒
+    var modelMismatch: ModelMismatch? = nil
 
     struct Earlier: Codable, Equatable {
         var key: String
@@ -184,7 +208,7 @@ struct ControlEvent: Decodable, Equatable {
         /// 电脑上开关了总开关、收回了授权（只发给相关的那台手机）
         case control(enabled: Bool, granted: Bool)
         case chat(key: String, item: ChatItem)
-        case chatState(key: String, running: Bool, title: String?)
+        case chatState(key: String, running: Bool, title: String?, mode: String? = nil, activeModel: String? = nil, activeModelName: String? = nil, modelMismatch: ModelMismatch? = nil, clearModelMismatch: Bool = false)
         /// 续不上了，全量重拉
         case resync
         /// 不认识的事件，忽略
@@ -199,7 +223,7 @@ struct ControlEvent: Decodable, Equatable {
         self.kind = kind
     }
 
-    private enum CodingKeys: String, CodingKey { case seq, type, op, approval, id, enabled, granted, key, item, running, title }
+    private enum CodingKeys: String, CodingKey { case seq, type, op, approval, id, enabled, granted, key, item, running, title, mode, activeModel, activeModelName, modelMismatch }
 
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
@@ -220,9 +244,16 @@ struct ControlEvent: Decodable, Equatable {
         case "chat":
             kind = .chat(key: try c.decode(String.self, forKey: .key), item: try c.decode(ChatItem.self, forKey: .item))
         case "chatState":
+            let clearMismatch = (try? c.decodeNil(forKey: .modelMismatch)) ?? false
+            let mismatch = clearMismatch ? nil : (try? c.decodeIfPresent(ModelMismatch.self, forKey: .modelMismatch))
             kind = .chatState(key: try c.decode(String.self, forKey: .key),
                               running: try c.decode(Bool.self, forKey: .running),
-                              title: try c.decodeIfPresent(String.self, forKey: .title))
+                              title: try c.decodeIfPresent(String.self, forKey: .title),
+                              mode: try c.decodeIfPresent(String.self, forKey: .mode),
+                              activeModel: try c.decodeIfPresent(String.self, forKey: .activeModel),
+                              activeModelName: try c.decodeIfPresent(String.self, forKey: .activeModelName),
+                              modelMismatch: mismatch,
+                              clearModelMismatch: clearMismatch)
         case "resync":
             kind = .resync
         default:

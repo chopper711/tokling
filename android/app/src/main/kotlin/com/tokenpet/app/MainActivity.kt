@@ -16,6 +16,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
+import com.tokenpet.core.PetStyle
 import com.tokenpet.core.Prefs
 import com.tokenpet.data.ControlClient
 import com.tokenpet.data.ControlFeed
@@ -49,6 +50,8 @@ class MainActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
+        // 单眼核心下线：存的 core 改成面罩双眼，设置页的选中状态才对得上
+        PetStyle.migrateRaw(Prefs.string("petStyle"))?.let { Prefs.set("petStyle", it) }
         val extras = intent?.extras?.takeIf { applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0 }
         extras?.let { e ->
             if (e.containsKey("skins.override")) Prefs.set("skins.override", e.getBoolean("skins.override"))

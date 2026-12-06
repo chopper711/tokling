@@ -43,6 +43,16 @@
     <string name="chat_screen_tap_to_see_all">"Tap to see all"</string>
     <string name="chat_screen_continue_in_the_same_chat">"Continue in the Same Chat"</string>
     <string name="chat_screen_same_as_computer">"Same as computer"</string>
+    <string name="chat_screen_same_as_computer_with_model">"Same as computer (%1$s)"</string>
+    <string name="chat_screen_model_mismatch_title">"Using %1$s here, while your computer uses %2$s"</string>
+    <string name="chat_screen_model_mismatch_switch">"Switch to %1$s"</string>
+    <string name="chat_screen_model_mismatch_old_bin">"Tokling Helper on your computer is using an older Claude Code (%1$s), while %2$s is also installed. Run claude update in a terminal on your computer, or remove the older version and restart Tokling Helper."</string>
+    <string name="chat_screen_model_mismatch_fallback">"Tap the model pill below to pick %1$s, or run claude update in a terminal on your computer and restart the Helper."</string>
+    <string name="chat_screen_mode_ask">"Ask every step"</string>
+    <string name="chat_screen_mode_edits">"Auto-approve edits"</string>
+    <string name="chat_screen_mode_bypass">"Allow everything"</string>
+    <string name="chat_screen_bypass_confirm_title">"Allow everything?"</string>
+    <string name="chat_screen_bypass_confirm_message">"AI on your computer will run commands and edit files without asking. Only use this in projects you trust."</string>
     <string name="chat_screen_chat_on_your_computer">"Chat on your computer"</string>
     <string name="chat_screen_how_do_you_want_to_continue">"How do you want to continue?"</string>
     <string name="chat_screen_from_next_message">"From next message"</string>

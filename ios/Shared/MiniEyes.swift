@@ -8,6 +8,8 @@ struct MiniEyes: View {
     var color: Color = .cyan
     var mood: Int = 0
     var glow = true
+    /// AI 变装：画哪家的简化配件（Claude 眼镜、Codex 光标块、Cursor 小箭头、Antigravity 小粒子）。颜色由调用方传 color
+    var costume: String? = nil
 
     enum Mood {
         static let normal = 0, happy = 1, worried = 2, focus = 3, stare = 4, glitch = 5, sleep = 6
@@ -17,54 +19,56 @@ struct MiniEyes: View {
         GeometryReader { geo in
             let w = geo.size.width, h = geo.size.height
             ZStack {
-                switch style {
-                case "core":
-                    let d = min(w, h) * 0.9
+                // 单眼核心已下线：旧数据里的 "core" 和其他不认识的值都按双眼画
+                HStack(spacing: w * 0.18) {
+                    eye(w: w * 0.3, h: h * 0.82, color: color)
                     if mood == Mood.glitch {
-                        glitched(core(d: d, color: color), ghost: core(d: d, color: .red.opacity(0.7)), w: d, h: d)
+                        glitched(eye(w: w * 0.3, h: h * 0.82, color: color),
+                                 ghost: eye(w: w * 0.3, h: h * 0.82, color: .red.opacity(0.7)),
+                                 w: w * 0.3, h: h * 0.82)
                     } else {
-                        core(d: d, color: color)
-                    }
-                default:
-                    HStack(spacing: w * 0.18) {
                         eye(w: w * 0.3, h: h * 0.82, color: color)
-                        if mood == Mood.glitch {
-                            glitched(eye(w: w * 0.3, h: h * 0.82, color: color),
-                                     ghost: eye(w: w * 0.3, h: h * 0.82, color: .red.opacity(0.7)),
-                                     w: w * 0.3, h: h * 0.82)
-                        } else {
-                            eye(w: w * 0.3, h: h * 0.82, color: color)
-                        }
                     }
                 }
+                if let costume, mood != Mood.sleep { props(costume, w: w, h: h) }
             }
             .frame(width: w, height: h)
             .shadow(color: glow ? color.opacity(mood == Mood.sleep ? 0.3 : 0.7) : .clear, radius: glow ? min(w, h) * 0.12 : 0)
         }
     }
 
-    // MARK: 单眼核心
+    // MARK: AI 变装的简化配件（只用基本图形，小组件里画不了 Canvas，也不能动）
 
     @ViewBuilder
-    private func core(d: CGFloat, color: Color) -> some View {
-        let irisH: CGFloat = switch mood {
-        case Mood.happy: 0.2
-        case Mood.worried: 0.4
-        case Mood.focus: 0.42
-        case Mood.sleep: 0.07
-        default: 0.62
+    private func props(_ tool: String, w: CGFloat, h: CGFloat) -> some View {
+        let xs = [w * 0.26, w * 0.74] // 两只眼的中心（HStack 两只 0.3w 宽、间距 0.18w，居中）
+        switch tool {
+        case "claude":
+            let d = min(w * 0.44, h * 1.02)
+            ZStack {
+                ForEach(0..<2, id: \.self) { i in
+                    Circle().stroke(color, lineWidth: max(1, d * 0.07)).frame(width: d, height: d).position(x: xs[i], y: h / 2)
+                }
+                Capsule().fill(color).frame(width: xs[1] - xs[0] - d, height: max(1, d * 0.06)).position(x: w / 2, y: h / 2 - d * 0.18)
+            }
+        case "codex":
+            ZStack {
+                ForEach(0..<2, id: \.self) { i in
+                    Rectangle().fill(.black.opacity(0.7)).frame(width: w * 0.07, height: h * 0.3).position(x: xs[i], y: h / 2)
+                }
+            }
+        case "antigravity":
+            ZStack {
+                ForEach(0..<3, id: \.self) { k in
+                    Circle().fill(color).frame(width: h * 0.1, height: h * 0.1)
+                        .position(x: [w * 0.08, w * 0.5, w * 0.92][k], y: [h * 0.15, h * 0.05, h * 0.85][k])
+                }
+            }
+        case "cursor":
+            MiniArrow().fill(color).frame(width: h * 0.24, height: h * 0.32).position(x: w * 0.5, y: h * 0.16)
+        default:
+            EmptyView() // grok 和不认识的工具：只换颜色
         }
-        let irisW: CGFloat = mood == Mood.stare ? 0.72 : 0.62
-        let pupil: CGFloat = mood == Mood.stare ? 0.08 : 0.18
-        ZStack {
-            Circle().stroke(color.opacity(mood == Mood.stare ? 0.85 : 0.5), lineWidth: d * (mood == Mood.stare ? 0.09 : 0.06))
-                .frame(width: d, height: d)
-            Capsule().fill(color).frame(width: d * irisW, height: d * irisH)
-            Circle().fill(.black.opacity(0.85)).frame(width: d * pupil, height: d * pupil)
-                .offset(x: mood == Mood.focus ? d * 0.16 : 0, y: mood == Mood.focus ? -d * 0.04 : 0)
-                .opacity([Mood.happy, Mood.sleep].contains(mood) ? 0 : 1)
-        }
-        .offset(y: mood == Mood.sleep ? d * 0.12 : 0)
     }
 
     // MARK: 双眼（visor / ring / pixel）
@@ -278,6 +282,20 @@ private struct ChamferShape: Shape {
         p.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
         p.addLine(to: CGPoint(x: r.minX + k, y: r.maxY))
         p.addLine(to: CGPoint(x: r.minX, y: r.maxY - k))
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// 普通的鼠标箭头（通用图形），尖朝左上
+private struct MiniArrow: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        let pts: [(CGFloat, CGFloat)] = [(0, 0), (0, 1), (0.37, 0.7), (0.62, 1), (0.8, 0.93), (0.55, 0.65), (1, 0.65)]
+        for (i, q) in pts.enumerated() {
+            let pt = CGPoint(x: r.minX + q.0 * r.width, y: r.minY + q.1 * r.height)
+            if i == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
+        }
         p.closeSubpath()
         return p
     }

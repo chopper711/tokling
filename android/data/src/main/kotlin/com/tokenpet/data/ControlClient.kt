@@ -353,7 +353,7 @@ class ControlClient(private val helper: HelperClient, private val forceDemo: Boo
     }
 
     companion object {
-        private val demoCapabilities = setOf("control", "chatStream", "chatPicker", "chatAdopt", "chatHistory", "adoptChoice")
+        private val demoCapabilities = setOf("control", "chatStream", "chatPicker", "chatAdopt", "chatHistory", "adoptChoice", "bypassMode")
         private val empty = JsonObject(emptyMap())
         val NOT_ACCEPTED get() = localized(R.string.control_client_your_computer_didn_t_accept_it_this)
         private val demoTools = buildJsonObject {

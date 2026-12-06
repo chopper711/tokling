@@ -20,7 +20,7 @@ export interface AcpToolConfig {
   bin: () => string | null;
   args: string[]; // Antigravity: ["acp"]
   env: Record<string, string | undefined>;
-  modes: Record<ChatMode, string>; // Antigravity: { ask: "default", edits: "accept-edits" }
+  modes: { ask: string; edits: string; bypass?: string }; // Antigravity: { ask: "default", edits: "accept-edits", bypass: "auto" }
   /** configOptions 里模型、思考强度那两项的 id */
   modelConfigId?: string; // 不给按 "model"
   effortConfigId?: string; // 不给按 "thought_level"

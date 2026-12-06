@@ -142,6 +142,8 @@ export class SessionTracker {
   private permSaved = "";
   /** 手机接管着的会话（对话第三版）：它们在 /v1/control/sessions 那一路，这一路的列表、详情、事件都不再出现 */
   private hide: (key: string) => boolean = () => false;
+  /** 最近看到过的会话模型（含已退场的），供手机新对话对比电脑上平时用的模型 */
+  private recentModels = new Map<string, { tool: Tool; model: string; at: number }>();
 
   constructor(private opts: TrackerOptions) {
     if (opts.persistSeq) {
@@ -290,6 +292,13 @@ export class SessionTracker {
       const sid = p.sid ?? w.state.sid ?? fileSid(w);
       const s = this.session(w.tool, sid);
       for (const ev of p.evs) s.apply(ev, cx);
+      if (s.model && s.lastT > 0) {
+        this.recentModels.set(s.key, { tool: s.tool, model: s.model, at: s.lastT });
+        if (this.recentModels.size > 300) {
+          const cutoff = now - 7 * 24 * 3600e3;
+          for (const [k, v] of this.recentModels) if (v.at < cutoff) this.recentModels.delete(k);
+        }
+      }
     } finally {
       this.rebuilding = wasRebuilding;
       this.lineReplay = false;
@@ -381,6 +390,17 @@ export class SessionTracker {
     return this.ring.filter((e) => e.seq > since && this.shown(e.key));
   }
 
+  /** 最近的非 progress 会话事件（最新的在前），给电脑端面板“现场”页用 */
+  recentEvents(limit = 15): SessionEvent[] {
+    const out: SessionEvent[] = [];
+    for (let i = this.ring.length - 1; i >= 0 && out.length < limit; i--) {
+      const e = this.ring[i]!;
+      if (e.type === "progress" || !this.shown(e.key)) continue;
+      out.push(e);
+    }
+    return out;
+  }
+
   /** 长轮询：有新事件立刻回，没有就最多等 ms */
   waitEvents(since: number, ms: number): Promise<SessionEvent[] | null> {
     const now = this.eventsSince(since);
@@ -453,6 +473,24 @@ export class SessionTracker {
   /** 会话的工作目录（只给电脑这边用）；追踪器没有这个会话返回 undefined */
   cwdOf(key: string): string | undefined {
     return this.sessions.get(key)?.cwd;
+  }
+
+  /** 会话最后看到的模型（含已退场的，只读） */
+  modelOf(key: string): string | undefined {
+    return this.sessions.get(key)?.model ?? this.recentModels.get(key)?.model;
+  }
+
+  /** 同一个工具最近 withinMs 内电脑上（非手机托管）最新那个会话用的模型；拿不到返回 undefined */
+  recentModel(tool: Tool, withinMs = 7 * 24 * 3600e3, now = Date.now()): string | undefined {
+    let best: { model: string; at: number } | undefined;
+    const consider = (key: string, sTool: Tool, model: string | undefined, at: number) => {
+      if (sTool !== tool || !model || at <= 0 || now - at > withinMs) return;
+      if (!this.shown(key)) return;
+      if (!best || at > best.at) best = { model, at };
+    };
+    for (const [key, r] of this.recentModels) consider(key, r.tool, r.model, r.at);
+    for (const [key, s] of this.sessions) consider(key, s.tool, s.model, s.lastT);
+    return best?.model;
   }
 
   /** 会话详情；会话不存在（或已退场）返回 null */

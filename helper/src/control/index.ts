@@ -85,8 +85,13 @@ export interface ControlDeps {
   models?: Models;
   /** 两家的历史会话（对话第三版） */
   history?: History;
-  /** 会话追踪器：会话的工作目录、窗口还开着没有（接着聊电脑上的会话用） */
-  tracker?: { cwdOf(key: string): string | undefined; isOpen(key: string): boolean };
+  /** 会话追踪器：会话的工作目录、窗口还开着没有、会话模型（只读） */
+  tracker?: {
+    cwdOf(key: string): string | undefined;
+    isOpen(key: string): boolean;
+    modelOf?(key: string): string | undefined;
+    recentModel?(tool: Tool, withinMs: number): string | undefined;
+  };
 }
 
 interface Enrollment {
@@ -671,8 +676,21 @@ export class Control {
     return null;
   }
 
-  /** 本机的 claude / codex / agy 装没装、什么版本。路径里有用户名，手机和面板都不给 */
-  private toolsInfo(): Record<Tool, Omit<BinInfo, "path">> {
+  /** 本机的 claude / codex / agy 装没装、什么版本。路径里有用户名，不给手机 */
+  private toolsInfo(): Record<Tool, { installed: boolean; version?: string }> {
+    const tool = (t: Tool) => {
+      try {
+        const { installed, version } = this.bins(t);
+        return version ? { installed, version } : { installed };
+      } catch {
+        return { installed: false };
+      }
+    };
+    return Object.fromEntries(TOOLS.map((t) => [t, tool(t)]));
+  }
+
+  /** 给本机面板用的工具信息：如果同时存在多个版本且改用了新版，带上被跳过的旧版路径和版本给用户看 */
+  private panelToolsInfo(): Record<Tool, Omit<BinInfo, "path">> {
     const tool = (t: Tool) => {
       try {
         const { path: _path, ...rest } = this.bins(t);
@@ -713,7 +731,7 @@ export class Control {
     return {
       enabled: this.cfg.control.enabled,
       enrolling,
-      tools: this.toolsInfo(),
+      tools: this.panelToolsInfo(),
       hook: { ...this.hook.state(), on: this.cfg.control.hook },
       devices: this.cfg.devices.map((d) => ({
         id: d.id,

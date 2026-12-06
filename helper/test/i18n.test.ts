@@ -9,7 +9,7 @@ import { activityText, Chats, settledActivity } from "../src/control/chats";
 import { describeTool } from "../src/control/describe";
 import { clientName, openOnPc } from "../src/control/pc-log";
 import { deviceLang, recentLang } from "../src/devices";
-import { currentLang, detached, localized, parseLang, relabel, requestLang, setChosenLang, setFallbackLang, systemLang, tr, withLang } from "../src/i18n";
+import { currentLang, detached, localized, osLang, parseLang, relabel, requestLang, setChosenLang, setFallbackLang, systemLang, tr, withLang } from "../src/i18n";
 import { LEVEL_TEXT } from "../src/status";
 import { SERVICE_INFO, toolInstall } from "../src/services";
 
@@ -36,6 +36,16 @@ describe("语言解析", () => {
     expect(systemLang()).toBe("en");
     process.env.TOKENPET_LANG = old;
     expect(systemLang()).toBe("zh");
+  });
+
+  test("osLang 只看系统语言，不受面板上手动选的影响", () => {
+    const old = process.env.TOKENPET_LANG;
+    process.env.TOKENPET_LANG = "en";
+    setChosenLang("zh");
+    expect(osLang()).toBe("en");
+    setChosenLang(null);
+    process.env.TOKENPET_LANG = old;
+    expect(osLang()).toBe("zh");
   });
 
   test("面板上手动选的语言盖过系统语言，选回跟随系统就恢复", () => {

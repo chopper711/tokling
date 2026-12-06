@@ -28,8 +28,8 @@ extension PetRenderer {
     /// g 已经平移到宠物中心并带上歪头、形变；top 是头顶的 y，half 是半宽
     static func drawAccessory(_ g: inout GraphicsContext, _ a: Accessory, unit: CGFloat, style: PetStyle, f: PetFrame, theme: Theme) {
         guard a != .none else { return }
-        let top: CGFloat = style == .core ? -unit * 0.86 : -unit * 0.72
-        let half: CGFloat = style == .core ? unit * 0.86 : unit
+        let top: CGFloat = -unit * 0.72
+        let half: CGFloat = unit
         let gold = theme.gold
         switch a {
         case .none:

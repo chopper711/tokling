@@ -19,7 +19,9 @@ export type AuditAction =
   | "interrupt"
   | "delete"
   // 接着聊电脑上的会话（第三版）
-  | "adopt";
+  | "adopt"
+  // 中途切换批准模式（1.1.2）
+  | "mode";
 export interface AuditLine {
   at: string;
   device?: string;

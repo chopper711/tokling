@@ -5,7 +5,7 @@
 // agy 偶尔没把某一轮存下来（建库时 database is locked），丢了的几轮拼成前情提要放在这条消息前面。
 // 协议细节和翻译在 acp.ts，这里只管一轮的流程、排队、停止和批准。
 import { redact } from "../sessions/privacy";
-import { TOOL_NAME, type ApprovalOutcome, type ChatMode } from "../types";
+import { CHAT_MODES, TOOL_NAME, type ApprovalOutcome, type ChatMode } from "../types";
 import { acpChoices } from "./models";
 import {
   type AcpConnect,
@@ -138,12 +138,13 @@ async function authed<T>(link: AcpLink, fn: () => Promise<T>, ms = AUTH_TIMEOUT_
   }
 }
 
-/** 手机上的两种权限模式 → category 为 mode 的配置项里的值：登记表给的值在里面就用它，否则按名字猜 */
-export function pickMode(opt: any, mode: ChatMode, modes: Record<ChatMode, string>): string {
+/** 手机上的三种权限模式 → category 为 mode 的配置项里的值：登记表给的值在里面就用它，否则按名字猜 */
+export function pickMode(opt: any, mode: ChatMode, modes: { ask: string; edits: string; bypass?: string }): string {
   const choices = acpChoices(opt);
-  if (choices.some((c) => c.value === modes[mode])) return modes[mode];
-  const re = mode === "ask" ? /default|ask|approv|manual/i : /accept|edit|auto/i;
-  return choices.find((c) => re.test(c.value) || re.test(c.name))?.value ?? modes[mode];
+  const want = modes[mode];
+  if (want && choices.some((c) => c.value === want)) return want;
+  const re = mode === "ask" ? /default|ask|approv|manual/i : mode === "bypass" ? /bypass|yolo|auto|full|dangerous/i : /accept|edit|auto/i;
+  return choices.find((c) => re.test(c.value) || re.test(c.name))?.value ?? want ?? modes.edits;
 }
 
 export function makeAcpDriver(
@@ -179,6 +180,8 @@ export function makeAcpDriver(
         ...(opts.model ? { model: opts.model } : {}),
         ...(opts.effort ? { effort: opts.effort } : {}),
       };
+      /** 当前权限模式，configure 换过后下一轮生效，onPermission 也按它判断 */
+      let curMode: ChatMode = opts.mode;
 
       const emit = (e: AgentEvent) => {
         if (closed) return;
@@ -300,8 +303,13 @@ export function makeAcpDriver(
         const title = c.title ?? "";
         const own = acpDetail(c, opts.cwd).detail;
         const detail = (acpKind(c.kind) === "shell" && c.command) || own || acpDetail(req, opts.cwd).detail || title;
+        // 手机选了“全部放行”：工具如果没有真正的全部放行模式（或高危操作仍要问），小助手直接选 allow_once（绝不选 allow_always，免得写进长期规则）
+        if (curMode === "bypass") {
+          const once = options.find((x) => x?.kind === "allow_once");
+          if (once && typeof once.optionId === "string") return { outcome: { outcome: "selected", optionId: once.optionId } };
+        }
         // 手机选了“改文件不用问”、工具又没有这种模式：改文件的直接同意，不打扰手机
-        if (opts.mode === "edits" && cfg.autoApproveEdits && acpKind(c.kind) === "edit") {
+        if (curMode === "edits" && cfg.autoApproveEdits && acpKind(c.kind) === "edit") {
           const once = options.find((x) => x?.kind === "allow_once") ?? options.find((x) => x?.kind === "allow_always");
           if (once) return { outcome: { outcome: "selected", optionId: once.optionId } };
         }
@@ -420,9 +428,9 @@ export function makeAcpDriver(
           }
           if (t.cancelled) return finish(t, { outcome: "aborted" });
           const modeOpt = configOptions.find((o) => o?.category === "mode");
-          if (modeOpt && typeof modeOpt.id === "string") await req(t, "session/set_config_option", { sessionId, configId: modeOpt.id, value: pickMode(modeOpt, opts.mode, cfg.modes) });
-          // 工具不认这个模式就算了：照默认模式跑，批准照样问手机，不让这一轮失败
-          else await req(t, "session/set_mode", { sessionId, modeId: cfg.modes[opts.mode] }).catch(() => {});
+          if (modeOpt && typeof modeOpt.id === "string") await req(t, "session/set_config_option", { sessionId, configId: modeOpt.id, value: pickMode(modeOpt, curMode, cfg.modes) });
+          // 工具不认这个模式就算了：照默认模式跑，批准照样问手机（bypass 档在 onPermission 里自动 allow_once），不让这一轮失败
+          else await req(t, "session/set_mode", { sessionId, modeId: cfg.modes[curMode] ?? cfg.modes.edits }).catch(() => {});
           const idOf = (cat: string, dflt: string) => configOptions.find((o) => o?.category === cat && typeof o.id === "string")?.id ?? dflt;
           if (model.model) await req(t, "session/set_config_option", { sessionId, configId: idOf("model", cfg.modelConfigId ?? "model"), value: model.model });
           if (model.effort) await req(t, "session/set_config_option", { sessionId, configId: idOf("thought_level", cfg.effortConfigId ?? "thought_level"), value: model.effort });
@@ -488,7 +496,7 @@ export function makeAcpDriver(
       // ───── 打开 ─────
 
       const start = async () => {
-        if (opts.mode !== "ask" && opts.mode !== "edits") return fatal(tr("不支持的权限模式", "Unsupported permission mode"));
+        if (!(CHAT_MODES as readonly unknown[]).includes(opts.mode)) return fatal(tr("不支持的权限模式", "Unsupported permission mode"));
         if (opts.fork) return fatal(tr(`${name} 不支持另开一份，可以直接接着聊`, `${name} can’t start a copy. Continue in the same chat instead.`));
         if (opts.resumeId) {
           // 接着聊：先不起进程，发消息时再 resume
@@ -546,6 +554,9 @@ export function makeAcpDriver(
           if (m.effort !== undefined) {
             if (m.effort) model.effort = m.effort;
             else delete model.effort;
+          }
+          if (m.mode !== undefined && (CHAT_MODES as readonly unknown[]).includes(m.mode)) {
+            curMode = m.mode;
           }
         },
         send(text) {

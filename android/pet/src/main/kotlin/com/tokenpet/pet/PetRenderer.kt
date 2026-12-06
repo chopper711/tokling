@@ -251,14 +251,13 @@ object PetRenderer {
         val th = if (pure && f.alert > 0) theme.copy(eye2 = null, effect = EyeEffect.None, eye = if (f.alert > 0.5) theme.warn else theme.eye) else theme
         when (style) {
             PetStyle.Ring -> drawRing(pen, unit, f, th, minimal, pure)
-            PetStyle.Core -> drawCore(pen, unit, f, th, pure)
             else -> drawVisor(pen, unit, f, th, style, minimal, area, pure, density)
         }
         // 简洁模式只剩眼睛，不戴饰品
         if (!minimal) pen.drawAccessory(accessory, unit, style, f, theme)
 
         // 故障闪烁：红青两色错位重影
-        if (f.glitch > 0 && style != PetStyle.Core && !pure) {
+        if (f.glitch > 0 && !pure) {
             val eyes = eyePaths(unit, f, style.form)
             val dy = (((f.time * 97).toInt() % 7) - 3) * unit * 0.004f
             for (i in 0..1) {
@@ -694,94 +693,6 @@ object PetRenderer {
                 pen.c.restore()
             }
         }
-    }
-
-    // ---- 单眼核心
-
-    private fun drawCore(pen: Pen, unit: Float, f: PetFrame, theme: Theme, pure: Boolean) {
-        val c = pen.c
-        val bigR = unit * 0.86f
-        val body = Path().apply { addOval(RectF(-bigR, -bigR, bigR, bigR), Path.Direction.CW) }
-        val eyeR = bigR * 0.62f
-        val gx = (f.gaze.x * bigR * 0.22).toFloat()
-        val gy = (f.gaze.y * bigR * 0.18).toFloat()
-        // 眼睛本体：一只大眼，形状复用 eyeShape
-        val eye = squeezed(
-            eyeShape(RectF(gx - eyeR, gy - eyeR, gx + eyeR, gy + eyeR), f.mood, f.open, 0.0, f.time, f.spin, round = true),
-            gx, gy, f.squeeze,
-        )
-        if (pure) {
-            // 纯净版：不画外壳、刻度和转圈的弧，只剩眼睛本体
-            pen.glowFill(eye, theme.eye, 0.8 * f.glow, unit * 0.12f)
-            if (theme.eye2 != null) fillEye(pen, eye, unit, f, theme)
-            else pen.fill(eye, theme.eye)
-            return
-        }
-        pen.glowStroke(body, theme.eye, 0.4 * f.glow, unit * 0.06f, unit * 0.14f)
-        pen.fillShader(body, RadialGradient(0f, 0f, bigR, pen.argb(theme.plate, 0.85), pen.argb(theme.plate, 1.0), Shader.TileMode.CLAMP))
-        pen.stroke(body, theme.eye, 0.6, unit * 0.02f)
-
-        drawAtmosphere(pen, body, unit, f, theme)
-
-        // 外圈 HUD 刻度，慢慢转
-        c.save()
-        c.rotate(deg(f.time * 0.25 + f.spin))
-        val shortTicks = Path()
-        val longTicks = Path()
-        for (i in 0 until 48) {
-            val a = i / 48.0 * 2 * PI
-            val long = i % 4 == 0
-            val r0 = bigR * 1.06f
-            val r1 = bigR * (if (long) 1.15f else 1.1f)
-            val p = if (long) longTicks else shortTicks
-            p.moveTo((cos(a) * r0).toFloat(), (sin(a) * r0).toFloat())
-            p.lineTo((cos(a) * r1).toFloat(), (sin(a) * r1).toFloat())
-        }
-        pen.stroke(shortTicks, theme.eye, 0.3, unit * 0.012f)
-        pen.stroke(longTicks, theme.eye, 0.7, unit * 0.012f)
-        c.restore()
-        val ar = bigR * 1.22f
-        val arc = Path().apply { addArc(RectF(-ar, -ar, ar, ar), 0f, deg(1.4)) }
-        c.save()
-        c.rotate(deg(-f.time * 0.6))
-        pen.stroke(arc, theme.accent, 0.8, unit * 0.025f, round = true)
-        c.restore()
-
-        c.save()
-        c.clipPath(body)
-        pen.glowFill(eye, theme.eye, 0.8 * f.glow, unit * 0.12f)
-        if (theme.eye2 != null) fillEye(pen, eye, unit, f, theme)
-        else pen.fillShader(eye, RadialGradient(gx, gy, eyeR, pen.argb(theme.eye, 0.75), pen.argb(theme.eye, 1.0), Shader.TileMode.CLAMP))
-        if (f.mood in irisMoods && f.open > 0.3) {
-            // 虹膜环 + 瞳孔
-            c.save()
-            c.clipPath(eye)
-            val ir = (eyeR * 0.62 * f.pupil).toFloat()
-            val icx = gx + (f.gaze.x * bigR * 0.08).toFloat()
-            val icy = gy + (f.gaze.y * bigR * 0.08).toFloat()
-            val ring = Path().apply { addOval(RectF(icx - ir, icy - ir, icx + ir, icy + ir), Path.Direction.CW) }
-            pen.stroke(ring, theme.plate, 0.55, unit * 0.03f)
-            c.save()
-            c.translate(icx, icy)
-            c.rotate(deg(f.time * 0.8))
-            val spokes = Path()
-            for (i in 0 until 6) {
-                val a = i / 6.0 * 2 * PI
-                spokes.moveTo((cos(a) * ir * 0.55).toFloat(), (sin(a) * ir * 0.55).toFloat())
-                spokes.lineTo((cos(a) * ir * 0.9).toFloat(), (sin(a) * ir * 0.9).toFloat())
-            }
-            pen.stroke(spokes, theme.plate, 0.4, unit * 0.02f)
-            c.restore()
-            val pr = ir * 0.42f
-            pen.oval(icx, icy, pr, pr, theme.plate)
-            pen.oval(icx - pr * 0.6f, icy - pr * 0.8f, pr * 0.3f, pr * 0.3f, Color.White, 0.8)
-            c.restore()
-        }
-        if (f.mood == Mood.Thinking) {
-            val y = -bigR + 2 * bigR * f.scan.toFloat()
-            pen.rect(-bigR, y - unit * 0.015f, bigR, y + unit * 0.015f, theme.accent, 0.75)
-        }
-        c.restore()
     }
 
     // ---- 眼睛形状

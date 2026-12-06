@@ -14,8 +14,8 @@ const SUMMARY_MAX = 200;
 /** 回给 Claude 的：提问工具在手机上没法选，让它用文字问 */
 const CHOICE_DENY = () => tr("用户在手机上，看不到选项。请直接用文字把问题和选项写出来，等用户回复。", "The user is on their phone and can’t see the options. Write the question and options as plain text, then wait for their reply.");
 
-/** 手机上的两档 → Claude Code 的权限模式。没有"全部跳过" */
-const PERMISSION_MODE: Record<ChatMode, "default" | "acceptEdits"> = { ask: "default", edits: "acceptEdits" };
+/** 手机上的三档 → Claude Code 的权限模式 */
+const PERMISSION_MODE: Record<ChatMode, "default" | "acceptEdits" | "bypassPermissions"> = { ask: "default", edits: "acceptEdits", bypass: "bypassPermissions" };
 
 /** 往 SDK 里喂用户消息的异步队列；end 之后再 push 直接丢掉 */
 function inbox() {
@@ -119,6 +119,7 @@ export function makeClaudeDriver(deps: {
       if (!bin) return dead(tr("电脑上没找到 Claude Code", "Couldn’t find Claude Code on your computer"));
 
       const input = inbox();
+      let curMode: ChatMode = mode;
       const project = cwd.split(/[\\/]/).filter(Boolean).pop();
       /** tool_use 的 id → 种类、摘要、工具名和参数，tool_result 回来时用 */
       const tools = new Map<string, { kind: ActionKind; summary: string; name: string; input: Record<string, unknown> }>();
@@ -147,6 +148,8 @@ export function makeClaudeDriver(deps: {
           markDenied(opts.toolUseID, opts.agentID, kind, oneLine(target));
           return { behavior: "deny", message: CHOICE_DENY() };
         }
+        // 全部放行下 SDK 仍可能调 canUseTool（比如某些工具或刚切模式）：提问工具上面已拒，别的直接放行
+        if (curMode === "bypass") return { behavior: "allow", updatedInput: toolInput };
         let outcome: ApprovalOutcome;
         try {
           outcome = await ask({ tool, kind, title, detail, canAllowForSession: true, ...(project ? { project } : {}) });
@@ -175,6 +178,8 @@ export function makeClaudeDriver(deps: {
         systemPrompt: { type: "preset", preset: "claude_code" },
         settingSources: ["user", "project", "local"],
         permissionMode: PERMISSION_MODE[mode],
+        // 打开后才允许使用 bypassPermissions（包括中途通过 setPermissionMode 切过去；ask/edits 下不会自动跳过）
+        allowDangerouslySkipPermissions: true,
         ...(resumeId ? { resume: resumeId } : {}),
         // 分出一份新会话：原会话文件不动，新的 id 从 init 消息里拿
         ...(resumeId && fork ? { forkSession: true } : {}),
@@ -228,6 +233,10 @@ export function makeClaudeDriver(deps: {
       const handle = (m: any) => {
         if (!m || typeof m !== "object") return;
         if (m.type === "system" && m.subtype === "init" && typeof m.session_id === "string") {
+          if (typeof m.model === "string" && m.model) {
+            console.log(`Claude 会话 ${m.session_id} 实际模型：${m.model}`);
+            emit({ k: "model", model: m.model });
+          }
           emit({ k: "session", id: m.session_id });
           return;
         }
@@ -296,11 +305,15 @@ export function makeClaudeDriver(deps: {
         configure(m) {
           if (closed || !q) return;
           const it = q;
-          // 中途换模型用 setModel；强度用 applyFlagSettings 的 effortLevel（只改这个会话，不写设置文件）。
-          // 出错只记日志，这一轮照旧用原来的
+          // 中途换模型用 setModel；强度用 applyFlagSettings 的 effortLevel（只改这个会话，不写设置文件）；
+          // 换权限模式用 setPermissionMode。出错只记日志，这一轮照旧用原来的
           if (m.model !== undefined) it.setModel(m.model || undefined).catch((e) => console.error("换模型出错：", fatalReason(e)));
           if (m.effort !== undefined) {
             it.applyFlagSettings({ effortLevel: (m.effort || null) as any }).catch((e) => console.error("换推理强度出错：", fatalReason(e)));
+          }
+          if (m.mode !== undefined && Object.hasOwn(PERMISSION_MODE, m.mode)) {
+            curMode = m.mode;
+            it.setPermissionMode(PERMISSION_MODE[m.mode]).catch((e) => console.error("换权限模式出错：", fatalReason(e)));
           }
         },
         send(text: string) {

@@ -10,6 +10,8 @@ final class WatchStore: NSObject, ObservableObject {
     @Published var snapshot: Snapshot
     @Published var themeId: String
     @Published var styleRaw: String
+    /// AI 变装：手机算好的左右眼各变哪家
+    @Published var cosplay = CosplayPair.none
     @Published var receivedAt: Date?
     @Published var refreshing = false
     @Published var isDemo: Bool
@@ -58,6 +60,7 @@ final class WatchStore: NSObject, ObservableObject {
             SharedStore.defaults.set(p, forKey: "phonePaired")
         }
         // 手机转来的工具名单（名字、颜色），存进手表的 App Group
+        if let c = CosplayPair(payload: ctx["cosplay"]), c != cosplay { cosplay = c }
         if let tools = ctx["agentTools"] as? Data { SharedStore.defaults.set(tools, forKey: AgentToolCache.key) }
         if let o = ctx["helperOld"] as? Bool, o != helperOld {
             helperOld = o

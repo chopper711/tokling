@@ -17,7 +17,7 @@ struct PetLiveActivityWidget: Widget {
             let mood = stale ? MiniEyes.Mood.sleep : s.mood
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    MiniEyes(style: context.attributes.style, color: LiveStyle.eyeColor(s, theme), mood: mood)
+                    MiniEyes(style: context.attributes.style, color: LiveStyle.eyeColor(s, theme), mood: mood, costume: s.costume)
                         .frame(width: 64, height: 34)
                         .padding(.leading, 6)
                 }
@@ -67,12 +67,12 @@ struct PetLiveActivityWidget: Widget {
                     .minimumScaleFactor(0.8)
                 }
             } compactLeading: {
-                MiniEyes(style: context.attributes.style, color: LiveStyle.eyeColor(s, theme), mood: mood)
+                MiniEyes(style: context.attributes.style, color: LiveStyle.eyeColor(s, theme), mood: mood, costume: s.costume)
                     .frame(width: 26, height: 14)
             } compactTrailing: {
                 CompactTrailing(state: s, theme: theme, stale: stale)
             } minimal: {
-                MiniEyes(style: context.attributes.style, color: LiveStyle.minimalColor(s, theme), mood: mood, glow: false)
+                MiniEyes(style: context.attributes.style, color: LiveStyle.minimalColor(s, theme), mood: mood, glow: false, costume: s.costume)
                     .frame(width: 18, height: 10)
             }
             .keylineTint(LiveStyle.eyeColor(s, theme))
@@ -85,9 +85,10 @@ enum LiveStyle {
         s.remain <= 15 ? theme.warn : s.remain <= 40 ? theme.gold : theme.eye
     }
 
-    /// 需要操作、出错时眼睛变警告色，其它时候用主题色
+    /// 需要操作、出错时眼睛变警告色；AI 变装时用那家的颜色；其它时候用主题色
     static func eyeColor(_ s: PetActivityAttributes.ContentState, _ theme: Theme) -> Color {
-        ["needsAction", "failed"].contains(s.sessionState ?? "") ? theme.warn : theme.eye
+        if ["needsAction", "failed"].contains(s.sessionState ?? "") { return theme.warn }
+        return s.costume.flatMap(CosplayTool.color) ?? theme.eye
     }
 
     static func minimalColor(_ s: PetActivityAttributes.ContentState, _ theme: Theme) -> Color {
@@ -233,7 +234,7 @@ struct LockScreenCard: View {
     var body: some View {
         let theme = Theme.byId(attributes.themeId)
         HStack(spacing: 14) {
-            MiniEyes(style: attributes.style, color: LiveStyle.eyeColor(state, theme), mood: stale ? MiniEyes.Mood.sleep : state.mood)
+            MiniEyes(style: attributes.style, color: LiveStyle.eyeColor(state, theme), mood: stale ? MiniEyes.Mood.sleep : state.mood, costume: stale ? nil : state.costume)
                 .frame(width: 64, height: 34)
             if state.hasSession {
                 VStack(alignment: .leading, spacing: 6) {

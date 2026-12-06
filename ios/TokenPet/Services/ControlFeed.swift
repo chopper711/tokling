@@ -90,10 +90,18 @@ struct ControlStore: Equatable {
                 sortChats()
             }
             return []
-        case let .chatState(key, running, title):
+        case let .chatState(key, running, title, mode, activeModel, activeModelName, modelMismatch, clearModelMismatch):
             guard let i = chats.firstIndex(where: { $0.key == key }) else { return [.unknownChat(key)] }
             chats[i].running = running
             if let title, !title.isEmpty { chats[i].title = title }
+            if let mode, !mode.isEmpty { chats[i].mode = mode }
+            if let activeModel, !activeModel.isEmpty { chats[i].activeModel = activeModel }
+            if let activeModelName, !activeModelName.isEmpty { chats[i].activeModelName = activeModelName }
+            if clearModelMismatch {
+                chats[i].modelMismatch = nil
+            } else if let modelMismatch {
+                chats[i].modelMismatch = modelMismatch
+            }
             return []
         case .control, .resync, .unknown:
             return []
@@ -684,7 +692,8 @@ final class ControlFeed: ObservableObject {
 
     /// 先乐观插入一条，事件带着同一个 clientMsgId 回来时替换掉；失败时去掉并返回错误文字
     /// choice：这条消息起换模型 / 强度；nil 或跟电脑上一样都不传
-    func send(_ key: String, _ text: String, choice: ModelChoice? = nil) async -> String? {
+    /// mode：这条消息起换权限模式（ask / edits / bypass）；nil 表示不换
+    func send(_ key: String, _ text: String, choice: ModelChoice? = nil, mode: String? = nil) async -> String? {
         let id = UUID().uuidString
         let now = Self.iso.string(from: Date())
         let model = choice?.model
@@ -709,15 +718,21 @@ final class ControlFeed: ObservableObject {
             store.appendLocal(key, ChatItem(n: 0, at: now, role: "user", text: text, kind: nil, status: nil, clientMsgId: id))
             store.updateChat(key) { c in
                 c.updatedAt = now
-                if let model { c.model = model; c.effort = effort }
+                if let model { c.model = model; c.effort = effort; c.modelMismatch = nil }
+                if let mode { c.mode = mode }
             }
             demoReply(key)
             return nil
         }
         store.insertPlaceholder(key, text: text, clientMsgId: id, at: now)
         do {
-            try await client.send(key, text: text, clientMsgId: id, model: model, effort: effort)
-            if let model { store.updateChat(key) { $0.model = model; $0.effort = effort } }
+            try await client.send(key, text: text, clientMsgId: id, model: model, effort: effort, mode: mode)
+            if model != nil || mode != nil {
+                store.updateChat(key) { c in
+                    if let model { c.model = model; c.effort = effort; c.modelMismatch = nil }
+                    if let mode { c.mode = mode }
+                }
+            }
             return nil
         } catch {
             store.removePlaceholder(key, clientMsgId: id)
@@ -736,7 +751,9 @@ final class ControlFeed: ObservableObject {
             let title = String(text.prefix(20))
             let c = ManagedChat(key: "\(tool):demo-\(UUID().uuidString.prefix(8))", tool: tool, project: name,
                                 title: title, mode: mode, running: true, updatedAt: now, model: choice.model, effort: effort,
-                                origin: "phone")
+                                origin: "phone",
+                                activeModel: tool == "claude" ? "claude-opus-5-5" : nil,
+                                activeModelName: tool == "claude" ? "Opus 5.5" : nil)
             store.addLocalChat(c, items: [ChatItem(n: 1, at: now, role: "user", text: text, kind: nil, status: nil, clientMsgId: UUID().uuidString)])
             demoReply(c.key)
             return .success(c)
@@ -773,7 +790,9 @@ final class ControlFeed: ObservableObject {
             items.append(ChatItem(n: items.count + 1, at: at, role: "user", text: text, kind: nil, status: nil, clientMsgId: clientMsgId))
             let c = ManagedChat(key: key, tool: t.tool, project: t.project, title: t.title, mode: mode, running: true,
                                 updatedAt: at, model: choice.model, effort: effort, origin: "pc", forked: fork ? true : nil,
-                                client: info.client, clientName: info.clientName)
+                                client: info.client, clientName: info.clientName,
+                                activeModel: t.tool == "claude" ? "claude-opus-5-5" : nil,
+                                activeModelName: t.tool == "claude" ? "Opus 5.5" : nil)
             store.addLocalChat(c, items: items)
             demoReply(c.key)
             return .success(c)
@@ -1228,7 +1247,9 @@ enum ControlDemo {
             it(7, 180, "assistant", firstSummary),
         ]
         let chat = ManagedChat(key: chatKey, tool: "claude", project: "my-app", title: String(localized: "修登录按钮点了没反应", bundle: AppLang.bundle),
-                               mode: "edits", running: false, updatedAt: ago(180), model: "opus", effort: "high", origin: "phone")
+                               mode: "edits", running: false, updatedAt: ago(180), model: nil, effort: nil, origin: "phone",
+                               activeModel: "claude-opus-5", activeModelName: "Opus 5",
+                               modelMismatch: ModelMismatch(pcModel: "claude-opus-5-5", pcModelName: "Opus 5.5", pickId: "opus"))
         return ([], [chat], [chatKey: items])
     }
 

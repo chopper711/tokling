@@ -14,10 +14,12 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tokenpet.core.Prefs
 import com.tokenpet.core.Privacy
 import com.tokenpet.data.*
 import com.tokenpet.uikit.*
@@ -33,6 +35,11 @@ private object ChatCopy {
     val computerDefault get() = localized(R.string.chat_screen_same_as_computer)
     val lock get() = localized(R.string.chat_screen_this_chat_is_open_on_your_computer_4a8006)
     val strengths get() = mapOf("none" to localized(R.string.chat_screen_no_thinking), "minimal" to localized(R.string.chat_screen_minimal), "low" to localized(R.string.chat_screen_low), "medium" to localized(R.string.chat_screen_medium), "high" to localized(R.string.chat_screen_high), "xhigh" to localized(R.string.chat_screen_very_high), "max" to localized(R.string.chat_screen_max), "ultra" to localized(R.string.chat_screen_ultra))
+    fun modeLabel(mode: String) = when (mode) {
+        ChatMode.EDITS -> localized(R.string.chat_screen_mode_edits)
+        ChatMode.BYPASS -> localized(R.string.chat_screen_mode_bypass)
+        else -> localized(R.string.chat_screen_mode_ask)
+    }
 }
 
 @Composable
@@ -52,25 +59,78 @@ private fun ChatFrame(title: String, back: () -> Unit, actions: @Composable () -
 }
 
 @Composable
-private fun Chip(label: String, options: List<Pair<String, String>>, selected: String?, change: (String) -> Unit) {
+private fun Chip(
+    label: String,
+    options: List<Pair<String, String>>,
+    selected: String?,
+    containerColor: Color = Sheet.group,
+    textColor: Color = Sheet.text,
+    optionColor: (String) -> Color = { if (it == selected) Sheet.accent else Sheet.text },
+    change: (String) -> Unit,
+) {
     var show by remember { mutableStateOf(false) }
     Box {
         TextButton(onClick = { show = true }, enabled = options.isNotEmpty(),
-            colors = ButtonDefaults.textButtonColors(containerColor = Sheet.group)) { Text(label, color = Sheet.text) }
+            colors = ButtonDefaults.textButtonColors(containerColor = containerColor)) { Text(label, color = textColor) }
         DropdownMenu(show, onDismissRequest = { show = false }, containerColor = Sheet.group) {
             options.forEach { (id, name) ->
-                DropdownMenuItem(text = { Text(name, color = if (id == selected) Sheet.accent else Sheet.text) },
+                DropdownMenuItem(text = { Text(name, color = optionColor(id)) },
                     onClick = { show = false; change(id) })
             }
         }
     }
 }
 
+/** 批准模式胶囊：选“全部放行”先弹确认框，当前是全部放行时用警示色提醒。 */
+@Composable
+private fun ModeChip(mode: String, capabilities: Set<String>, change: (String) -> Unit) {
+    var confirming by remember { mutableStateOf(false) }
+    val bypass = mode == ChatMode.BYPASS
+    val options = ChatMode.options(capabilities).map { it to ChatCopy.modeLabel(it) }
+    Chip(
+        label = ChatCopy.modeLabel(mode),
+        options = options,
+        selected = mode,
+        containerColor = if (bypass) Sheet.orange.copy(alpha = 0.22f) else Sheet.group,
+        textColor = if (bypass) Sheet.orange else Sheet.text,
+        optionColor = { id ->
+            when {
+                id == ChatMode.BYPASS -> Sheet.orange
+                id == mode -> Sheet.accent
+                else -> Sheet.text
+            }
+        },
+    ) { picked ->
+        if (picked == mode) return@Chip
+        if (picked == ChatMode.BYPASS) confirming = true else change(picked)
+    }
+    if (confirming) AlertDialog(
+        onDismissRequest = { confirming = false },
+        title = { Text(localized(R.string.chat_screen_bypass_confirm_title)) },
+        text = { Text(localized(R.string.chat_screen_bypass_confirm_message)) },
+        confirmButton = {
+            TextButton(onClick = { confirming = false; change(ChatMode.BYPASS) }) {
+                Text(localized(R.string.chat_screen_mode_bypass), color = Sheet.orange)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { confirming = false }) {
+                Text(localized(R.string.chat_screen_cancel))
+            }
+        },
+    )
+}
+
 @Composable
 internal fun ComposeChat(feed: ControlFeed, back: () -> Unit, initialAdoptKey: String? = null,
                          initialTool: String? = null, initialProject: String? = null, opened: (String) -> Unit) {
     val tools = feed.toolIds()
-    var choice by remember { mutableStateOf(ChatSelection.saved(initialTool ?: ChatSelection.lastTool())) }
+    val caps = feed.control.capabilities
+    var choice by remember {
+        mutableStateOf(ChatSelection.saved(initialTool ?: ChatSelection.lastTool()).let {
+            it.copy(mode = ChatMode.valid(it.mode, caps))
+        })
+    }
     var projects by remember(choice.tool) { mutableStateOf(emptyList<ControlProject>()) }
     var models by remember(choice.tool) { mutableStateOf(emptyList<ControlModel>()) }
     var history by remember(choice.tool, choice.projectId) { mutableStateOf(emptyList<PCHistoryItem>()) }
@@ -101,7 +161,7 @@ internal fun ComposeChat(feed: ControlFeed, back: () -> Unit, initialAdoptKey: S
         error = null
         if (tools.isEmpty()) return@LaunchedEffect
         if (choice.tool !in tools) {
-            choice = ChatSelection.saved(tools.first())
+            choice = ChatSelection.saved(tools.first()).let { it.copy(mode = ChatMode.valid(it.mode, caps)) }
             return@LaunchedEffect
         }
         remoteAction({ error = it }) {
@@ -110,7 +170,7 @@ internal fun ComposeChat(feed: ControlFeed, back: () -> Unit, initialAdoptKey: S
                 projects.find { it.name == initialProject }?.let { choice = choice.copy(projectId = it.id) }
             }
             if ("chatPicker" in feed.control.capabilities) models = feed.models(choice.tool)
-            choice = choice.resolve(projects, models)
+            choice = choice.resolve(projects, models, caps)
             choice.save()
             ready = true
         }
@@ -121,7 +181,7 @@ internal fun ComposeChat(feed: ControlFeed, back: () -> Unit, initialAdoptKey: S
         }
     }
     fun select(value: ChatSelection) {
-        choice = value.resolve(projects, models)
+        choice = value.resolve(projects, models, caps)
         choice.save()
     }
     val requestId = remember(draft, choice, adopt, fork) { UUID.randomUUID().toString() }
@@ -190,12 +250,17 @@ internal fun ComposeChat(feed: ControlFeed, back: () -> Unit, initialAdoptKey: S
         error?.let { Footnote(it, Sheet.orange); TextButton(onClick = { reload++ }) { Text(localized(R.string.chat_screen_try_again)) } }
         val project = projects.find { it.id == choice.projectId }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            if (initialAdoptKey == null) Chip(RemoteText.name(choice.tool), tools.map { it to RemoteText.name(it) }, choice.tool) { choice = ChatSelection.saved(it) }
+            if (initialAdoptKey == null) Chip(RemoteText.name(choice.tool), tools.map { it to RemoteText.name(it) }, choice.tool) {
+                choice = ChatSelection.saved(it).let { s -> s.copy(mode = ChatMode.valid(s.mode, caps)) }
+            }
             if (initialAdoptKey == null) Chip(Privacy.project(project?.name) ?: localized(R.string.chat_screen_project), projects.map { it.id to Privacy.project(it.name).orEmpty() }, choice.projectId) {
                 select(choice.copy(projectId = it))
             }
-            if ("chatPicker" in feed.control.capabilities) ModelChips(models, choice.model, choice.effort) { modelId, effort ->
+            if ("chatPicker" in caps) ModelChips(models, choice.model, choice.effort) { modelId, effort ->
                 select(choice.copy(model = modelId, effort = effort))
+            }
+            if (tools.isNotEmpty() || initialAdoptKey != null) ModeChip(ChatMode.valid(choice.mode, caps), caps) { mode ->
+                select(choice.copy(mode = mode))
             }
         }
         if (adopt != null) LabeledRow(if (fork) ChatCopy.fork else ChatCopy.same, localized(R.string.chat_screen_cancel), onClick = { if (initialAdoptKey == null) adopt = null else back() })
@@ -225,10 +290,21 @@ internal fun ComposeChat(feed: ControlFeed, back: () -> Unit, initialAdoptKey: S
 }
 
 @Composable
-private fun ModelChips(models: List<ControlModel>, modelId: String?, effort: String?, change: (String?, String?) -> Unit) {
+private fun ModelChips(
+    models: List<ControlModel>,
+    modelId: String?,
+    effort: String?,
+    activeModel: String? = null,
+    change: (String?, String?) -> Unit,
+) {
     val selected = models.find { it.id == modelId }
     val effective = selected ?: models.find { it.isDefault }
-    Chip(selected?.name ?: localized(R.string.chat_screen_default_model), listOf("" to ChatCopy.computerDefault) + models.map { it.id to it.name }, modelId.orEmpty()) { id ->
+    // 没指定模型时优先在“跟电脑上一样”后括号里显示小助手报的实际模型名
+    val label = selected?.name
+        ?: modelId
+        ?: activeModel?.takeIf { it.isNotBlank() }?.let { localized(R.string.chat_screen_same_as_computer_with_model, it) }
+        ?: localized(R.string.chat_screen_default_model)
+    Chip(label, listOf("" to ChatCopy.computerDefault) + models.map { it.id to it.name }, modelId.orEmpty()) { id ->
         val model = models.find { it.id == id }
         change(model?.id, model?.defaultEffort?.takeIf { it in model.efforts })
     }
@@ -265,8 +341,11 @@ internal fun Conversation(feed: ControlFeed, key: String, back: () -> Unit) {
     var loaded by remember(key) { mutableStateOf(false) }
     val list = rememberLazyListState()
     var next by remember(key) { mutableStateOf<ChatSelection?>(null) }
+    var nextMode by remember(key) { mutableStateOf<String?>(null) }
     var models by remember(key) { mutableStateOf(emptyList<ControlModel>()) }
     var delete by remember(key) { mutableStateOf(false) }
+    val caps = feed.control.capabilities
+    val canSwitchMode = ChatMode.BYPASS in ChatMode.options(caps)
     val enabled = feed.isDemo || feed.control.state == "granted" && feed.control.scope == "full"
     LaunchedEffect(enabled, chat?.tool) {
         val tool = chat?.tool
@@ -280,7 +359,7 @@ internal fun Conversation(feed: ControlFeed, key: String, back: () -> Unit) {
             .sortedBy { time(it.first.createdAt) }
             .groupBy { (approval, _) -> messages.indexOfLast { time(it.at) <= time(approval.createdAt) } }
     }
-    val requestId = remember(key, draft, next) { UUID.randomUUID().toString() }
+    val requestId = remember(key, draft, next, nextMode) { UUID.randomUUID().toString() }
     DisposableEffect(feed, key) { onDispose { feed.closeChat(key) } }
     LaunchedEffect(key, retry) { remoteAction({ error = it }) { feed.openChat(key); loaded = true } }
     LaunchedEffect(messages.lastOrNull()) {
@@ -308,7 +387,28 @@ internal fun Conversation(feed: ControlFeed, key: String, back: () -> Unit) {
             }
             if (!Privacy.on) Footnote(hint)
         }
-        chat?.let { Footnote(listOfNotNull(RemoteText.name(it.tool), Privacy.project(it.project), it.model).joinToString(" · ")) }
+        chat?.let { Footnote(listOfNotNull(RemoteText.name(it.tool), Privacy.project(it.project), it.model ?: it.activeModelName ?: it.activeModel).joinToString(" · ")) }
+        chat?.modelMismatch?.takeIf { chat.model == null && next?.model == null }?.let { mismatch ->
+            val dismissKey = "chat.modelMismatch.dismissed.${chat.key}.${mismatch.pcModel}"
+            var dismissed by remember(dismissKey) { mutableStateOf(Prefs.bool(dismissKey)) }
+            if (!dismissed) {
+                ModelMismatchBanner(
+                    activeModel = chat.activeModelName?.takeIf { it.isNotBlank() } ?: chat.activeModel ?: "—",
+                    mismatch = mismatch,
+                    onSwitch = mismatch.pickId?.let { pickId ->
+                        {
+                            val m = models.find { it.id == pickId }
+                            val effort = m?.defaultEffort?.takeIf { it in m.efforts }
+                            next = ChatSelection(chat.tool, model = pickId, effort = effort)
+                        }
+                    },
+                    onDismiss = {
+                        Prefs.set(dismissKey, true)
+                        dismissed = true
+                    },
+                )
+            }
+        }
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (messages.isEmpty() && loaded) item { Footnote(localized(R.string.chat_screen_no_messages_yet)) }
             fun LazyListScope.approvalsAfter(index: Int) {
@@ -342,12 +442,25 @@ internal fun Conversation(feed: ControlFeed, key: String, back: () -> Unit) {
         if (list.canScrollForward) TextButton(onClick = { scope.launch { list.animateScrollToItem((list.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)) } },
             modifier = Modifier.align(Alignment.End)) { Text(localized(R.string.chat_screen_latest)) }
         error?.let { Footnote(it, Sheet.red); if (!loaded) TextButton(onClick = { retry++ }) { Text(localized(R.string.chat_screen_retry)) } }
-        if (enabled && chat != null && models.isNotEmpty()) {
-            Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
-                ModelChips(models, if (next != null) next?.model else chat.model, if (next != null) next?.effort else chat.effort) { model, effort ->
-                    next = ChatSelection(chat.tool, model = model, effort = effort)
+        if (enabled && chat != null && (models.isNotEmpty() || canSwitchMode)) {
+            val pendingMode = nextMode?.takeIf { it != chat.mode }
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (models.isNotEmpty()) {
+                    ModelChips(
+                        models,
+                        if (next != null) next?.model else chat.model,
+                        if (next != null) next?.effort else chat.effort,
+                        activeModel = if (chat.model == null) chat.activeModelName ?: chat.activeModel else null,
+                    ) { model, effort ->
+                        next = if (model == chat.model && effort == chat.effort) null else ChatSelection(chat.tool, model = model, effort = effort)
+                    }
                 }
-                if (next != null) Footnote(localized(R.string.chat_screen_from_next_message))
+                if (canSwitchMode) {
+                    ModeChip(pendingMode ?: chat.mode, caps) { picked ->
+                        nextMode = if (picked == chat.mode) null else picked
+                    }
+                }
+                if (next != null || pendingMode != null) Footnote(localized(R.string.chat_screen_from_next_message))
             }
         }
         if (!enabled) Footnote(localized(R.string.chat_screen_remote_control_was_turned_off_on_your))
@@ -355,10 +468,13 @@ internal fun Conversation(feed: ControlFeed, key: String, back: () -> Unit) {
             enabled && !busy, stop = if (chat?.running == true) ({ run { feed.stop(key) } }) else null) {
             val text = draft
             val pick = next
+            val rawMode = nextMode
+            val pickedMode = rawMode?.takeIf { canSwitchMode && it != chat?.mode }
             run {
-                feed.send(key, text.trim(), requestId, pick)
+                feed.send(key, text.trim(), requestId, pick, mode = pickedMode)
                 if (draft == text) draft = ""
                 if (next == pick) next = null
+                if (nextMode == rawMode) nextMode = null
             }
         }
     }
@@ -366,6 +482,71 @@ internal fun Conversation(feed: ControlFeed, key: String, back: () -> Unit) {
         text = { Text(localized(R.string.chat_screen_anything_running_on_your_computer_will_stop)) },
         confirmButton = { TextButton(onClick = { delete = false; run { feed.deleteChat(key); back() } }) { Text(localized(R.string.chat_screen_delete_chat), color = Sheet.red) } },
         dismissButton = { TextButton(onClick = { delete = false }) { Text(localized(R.string.chat_screen_cancel)) } })
+}
+
+/** 实际模型和电脑上不一致时的顶部黄色提示条 */
+@Composable
+private fun ModelMismatchBanner(
+    activeModel: String,
+    mismatch: ModelMismatch,
+    onSwitch: (() -> Unit)?,
+    onDismiss: () -> Unit,
+) {
+    val yellow = Color(0xFFFFD84A)
+    val pcName = mismatch.displayName
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .background(yellow.copy(alpha = 0.14f), RoundedCornerShape(12.dp))
+            .border(1.dp, yellow.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+            Text(
+                localized(R.string.chat_screen_model_mismatch_title, activeModel, pcName),
+                color = Sheet.text,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f).padding(top = 2.dp),
+            )
+            Text(
+                "×",
+                color = Sheet.dim,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .clickable(onClick = onDismiss)
+                    .padding(horizontal = 6.dp),
+            )
+        }
+        mismatch.oldBin?.let { old ->
+            Text(
+                localized(R.string.chat_screen_model_mismatch_old_bin, old.version, old.newer),
+                color = Sheet.dim,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+            )
+        }
+        if (onSwitch != null) {
+            TextButton(
+                onClick = onSwitch,
+                colors = ButtonDefaults.textButtonColors(containerColor = yellow, contentColor = Color(0xFF1C1C1E)),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                modifier = Modifier.height(30.dp),
+            ) {
+                Text(localized(R.string.chat_screen_model_mismatch_switch, pcName), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+        } else if (mismatch.oldBin == null) {
+            Text(
+                localized(R.string.chat_screen_model_mismatch_fallback, pcName),
+                color = Sheet.dim,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+            )
+        }
+    }
 }
 
 @Composable

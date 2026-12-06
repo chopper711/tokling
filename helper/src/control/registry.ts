@@ -10,8 +10,8 @@ export type ToolKind = "claude" | "codex" | "acp";
 export interface AcpSpec {
   args: string[];
   env?: Record<string, string>;
-  /** 手机上的“每一步都问我”“改文件不用问”对应的模式 id */
-  modes: { ask: string; edits: string };
+  /** 手机上的“每一步都问我”“改文件不用问”“全部放行”对应的模式 id */
+  modes: { ask: string; edits: string; bypass?: string };
   /** configOptions 里模型、思考强度那两项的 id，不给就按 "model"、"thought_level" */
   modelConfigId?: string;
   effortConfigId?: string;
@@ -107,7 +107,8 @@ let registry: ToolDef[] = [
     kind: "acp",
     commands: ["agy"],
     // 强制文件存储（T3 Code 的做法，实测和不加列出的是同一批会话）、不自动更新；不设 GEMINI_HOME，共用用户自己的登录和历史
-    acp: { args: ["acp"], env: { AGY_ACP_FORCE_FILE_STORAGE: "1", AGY_CLI_DISABLE_AUTO_UPDATE: "1" }, modes: { ask: "default", edits: "accept-edits" }, allowAlwaysPersistent: true },
+    // 2026-12-06 实测 agy acp：availableModes 只有 default/accept-edits/auto/plan，auto 仍会问不可逆操作，bypass 档由 acp-driver 兜底放行 allow_once
+    acp: { args: ["acp"], env: { AGY_ACP_FORCE_FILE_STORAGE: "1", AGY_CLI_DISABLE_AUTO_UPDATE: "1" }, modes: { ask: "default", edits: "accept-edits", bypass: "auto" }, allowAlwaysPersistent: true },
     canFork: false,
     resumeCommand: "agy --conversation {id}",
     loginCommand: "agy",
@@ -131,9 +132,9 @@ let registry: ToolDef[] = [
       const exe = process.platform === "win32" ? "grok.exe" : "grok";
       return [process.env.GROK_CLI_PATH ?? "", join(home, "bin", exe), join(homedir(), ".local", "bin", exe), ...(process.platform === "win32" ? [] : ["/usr/local/bin/grok", "/opt/homebrew/bin/grok"])].filter(Boolean);
     },
-    // 真 Grok（2026-12-02 实测）只认 default/plan/ask/agent 四种模式，没有“改文件不用问”：两档都用 default，
-    // 改文件的批准在 edits 档由小助手自己同意。Grok 的总结常比 prompt 返回晚两秒多，收尾等 3 秒（T3 Code adapter.ts:173-174）
-    acp: { args: ["agent", "stdio"], modes: { ask: "default", edits: "default" }, autoApproveEdits: true, finalizeDelayMs: 3000 },
+    // 真 Grok（2026-12-02 实测）只认 default/plan/ask/agent 四种模式，没有“改文件不用问”和“全部放行”：
+    // 都用 default，edits 档改文件由小助手同意，bypass 档所有请求由 acp-driver 选 allow_once。Grok 的总结常比 prompt 返回晚两秒多，收尾等 3 秒（T3 Code adapter.ts:173-174）
+    acp: { args: ["agent", "stdio"], modes: { ask: "default", edits: "default", bypass: "default" }, autoApproveEdits: true, finalizeDelayMs: 3000 },
     canFork: false,
     install: () => ({
       before: tr("在电脑上装 Grok 命令行（docs.grok.com 里的 Grok Build）", "Install the Grok CLI on your computer (Grok Build at docs.grok.com)"),
@@ -156,9 +157,9 @@ let registry: ToolDef[] = [
       const exe = process.platform === "win32" ? "agent.exe" : "agent";
       return [join(homedir(), ".local", "bin", exe), join(homedir(), ".local", "bin", process.platform === "win32" ? "cursor-agent.exe" : "cursor-agent")];
     },
-    // Cursor 的 ask 模式是“只回答不改文件”，和手机上“每一步都问我”不是一回事：两档都用 agent，批准走权限请求
+    // Cursor 的 ask 模式是“只回答不改文件”，和手机上“每一步都问我”不是一回事：三档都用 agent，批准走权限请求（bypass 档由 acp-driver 选 allow_once）
     // 真 Cursor（2026-12-02 实测）：改文件从不先问，跑命令会问；Always allow 会写进 ~/.cursor/cli-config.json 的永久白名单
-    acp: { args: ["acp"], modes: { ask: "agent", edits: "agent" }, allowAlwaysPersistent: true, editsNeverAsk: true, startupMs: 45_000 },
+    acp: { args: ["acp"], modes: { ask: "agent", edits: "agent", bypass: "agent" }, allowAlwaysPersistent: true, editsNeverAsk: true, startupMs: 45_000 },
     canFork: false,
     install: () => ({
       before: runInTerminal(),

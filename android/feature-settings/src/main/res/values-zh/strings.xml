@@ -43,6 +43,16 @@
     <string name="chat_screen_tap_to_see_all">"点开看全部"</string>
     <string name="chat_screen_continue_in_the_same_chat">"接在原对话上"</string>
     <string name="chat_screen_same_as_computer">"跟电脑上一样"</string>
+    <string name="chat_screen_same_as_computer_with_model">"跟电脑上一样（%1$s）"</string>
+    <string name="chat_screen_model_mismatch_title">"这次用的是 %1$s，电脑上用的是 %2$s"</string>
+    <string name="chat_screen_model_mismatch_switch">"改用 %1$s"</string>
+    <string name="chat_screen_model_mismatch_old_bin">"电脑上的小助手用的是旧版 Claude Code %1$s，本机还有 %2$s。在电脑终端运行 claude update，或删掉旧版后重启 Tokling 小助手"</string>
+    <string name="chat_screen_model_mismatch_fallback">"点下方模型胶囊选 %1$s，或在电脑终端运行 claude update 后重启小助手"</string>
+    <string name="chat_screen_mode_ask">"每步都问我"</string>
+    <string name="chat_screen_mode_edits">"改文件不用问"</string>
+    <string name="chat_screen_mode_bypass">"全部放行"</string>
+    <string name="chat_screen_bypass_confirm_title">"开启全部放行？"</string>
+    <string name="chat_screen_bypass_confirm_message">"电脑上的 AI 会直接运行命令、改文件、不再问你；只在信得过的项目里用。"</string>
     <string name="chat_screen_chat_on_your_computer">"电脑上的对话"</string>
     <string name="chat_screen_how_do_you_want_to_continue">"怎么接着聊？"</string>
     <string name="chat_screen_from_next_message">"下一条起生效"</string>
