@@ -447,7 +447,7 @@ struct RootView: View {
     /// 会话全貌变了：重算眼睛的常驻状态和卫星
     /// 变装：买了才变；没配对的演示剧本免费演给人看（假数据，也方便审核和截图）
     private var activeCosplay: CosplayPair {
-        store.cosplay || feed.isDemo ? cosplay.pair : .none
+        store.cosplay || (feed.isDemo && Entitlements.storeEnabled) ? cosplay.pair : .none
     }
 
     /// 按电脑上的会话和手机发起的遥控对话重算变装；都停下后过几秒再算一次，让它变回去

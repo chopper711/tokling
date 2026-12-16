@@ -42,7 +42,7 @@ struct StyleCarousel: View {
             }
             .frame(height: 132)
             dots
-            previewBar
+            if Entitlements.storeEnabled { previewBar }
         }
         .onAppear {
             centered = PetStyle(rawValue: styleRaw) ?? .visor

@@ -1,12 +1,13 @@
 #!/bin/bash
-# 发布到公开仓库 github.com/chopper711/tokling
-#   scripts/publish.sh code "说明"   把当前 HEAD 的代码作为一个新提交推到公开仓库的 main（不带本地提交历史）
+# 发布到公开仓库 github.com/chopper711/tokling，代码同时推一份到 gitee.com/chopper711/tokling（国内访问快）
+#   scripts/publish.sh code "说明"   把当前 HEAD 的代码作为一个新提交推到 GitHub 和 Gitee 公开仓库的 main（不带本地提交历史，两边提交完全相同）
 #   scripts/publish.sh site          把 website/ 推到 gh-pages，GitHub Pages 从这里出网站（不带 website/downloads/）
 #   scripts/publish.sh release       把 website/downloads/ 里的安装包传到 GitHub Releases（标签 v<小助手版本>），要先 gh auth login
 # 公开提交的作者用 GitHub 的 noreply 邮箱，不暴露个人邮箱
 set -euo pipefail
 cd "$(dirname "$0")/.."
 REMOTE=git@github.com:chopper711/tokling.git
+GITEE_REMOTE=git@gitee.com:chopper711/tokling.git
 # 2026-11-29 前仓库叫 tokenpet。老地址 chopper711.github.io/tokenpet 由同名小仓库接着：
 # 每次发官网都给它推跳转页 + 一份 helper/latest.json（老版本小助手在那里查更新）
 LEGACY_REMOTE=git@github.com:chopper711/tokenpet.git
@@ -29,7 +30,10 @@ case "${1:-}" in
     fi
     C=$(git commit-tree "HEAD^{tree}" ${PARENT[@]+"${PARENT[@]}"} -m "$MSG")
     git push $FORCE "$REMOTE" "$C:refs/heads/main"
-    echo "✓ 代码已发布：$C"
+    echo "✓ 代码已发布到 GitHub：$C"
+    # Gitee 只做镜像：以 GitHub 为准，强推保证两边一致
+    git push --force "$GITEE_REMOTE" "$C:refs/heads/main"
+    echo "✓ 代码已发布到 Gitee：https://gitee.com/chopper711/tokling"
     ;;
   site)
     [[ -d website ]] || { echo "✗ 没有 website/" >&2; exit 1; }

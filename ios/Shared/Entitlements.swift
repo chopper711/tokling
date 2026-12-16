@@ -6,8 +6,9 @@ import Foundation
 enum Entitlements {
     static let cosplayKey = "cosplay"
 
-    /// 付费入口开关。1.0、1.1 没卖东西；1.2 起卖 AI 变装（发版前要在 App Store Connect 建好内购、签付费协议）
-    static let storeEnabled = true
+    /// 付费入口开关，也管 AI 变装整个功能露不露面（设置入口、预览条、演示剧本里的变装）。
+    /// 1.0～1.1.x 不卖东西：关着。等 App Store Connect 签好付费协议、建好内购（com.tokling.ios.cosplay）再打开
+    static let storeEnabled = false
 
     /// AI 变装：手机、手表（经同步）、灵动岛都按它决定变不变
     static var cosplay: Bool { SharedStore.defaults.bool(forKey: cosplayKey) }
