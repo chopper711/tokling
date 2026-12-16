@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="168" height="128" viewBox="0 0 168 128" role="img" aria-label="Tokling">
+<defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<style>
+.look{animation:look 6s ease-in-out infinite}
+.blink{transform-box:fill-box;transform-origin:center;animation:blink 3.6s infinite}
+.bob{animation:bob 3s ease-in-out infinite}
+@keyframes look{0%,20%{transform:translate(0,0)}28%,45%{transform:translate(-6px,2px)}53%,70%{transform:translate(6px,-2px)}78%,100%{transform:translate(0,0)}}
+@keyframes blink{0%,88%,100%{transform:scaleY(1)}93%{transform:scaleY(.08)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+</style>
+<g class="bob">
+<rect x="14" y="10" width="140" height="104" rx="34" fill="#060a12" stroke="#2ee6f5" stroke-opacity=".8" stroke-width="3" filter="url(#glow)"/>
+<g class="look"><g filter="url(#glow)">
+<rect class="blink" x="48" y="38" width="26" height="46" rx="11" fill="#3ff0ff"/>
+<rect class="blink" x="94" y="38" width="26" height="46" rx="11" fill="#3ff0ff"/></g>
+<circle cx="57" cy="48" r="3.5" fill="#fff" opacity=".9"/><circle cx="103" cy="48" r="3.5" fill="#fff" opacity=".9"/></g>
+</g></svg>

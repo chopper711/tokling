@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="200" viewBox="0 0 820 200" role="img" aria-label="Tokling">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1424"/><stop offset="1" stop-color="#140f2a"/></linearGradient>
+  <radialGradient id="g1" cx="0.12" cy="0.2" r="0.55"><stop offset="0" stop-color="#2ee6f5" stop-opacity=".22"/><stop offset="1" stop-color="#2ee6f5" stop-opacity="0"/></radialGradient>
+  <radialGradient id="g2" cx="0.95" cy="1" r="0.6"><stop offset="0" stop-color="#8b5cf6" stop-opacity=".35"/><stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/></radialGradient>
+  <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#fff" stroke-opacity=".04"/></pattern>
+  <clipPath id="card"><rect width="820" height="200" rx="24"/></clipPath>
+</defs>
+<style>
+  .look{animation:look 7s ease-in-out infinite}
+  .blink{transform-box:fill-box;transform-origin:center;animation:blink 4.2s infinite}
+  .nm{font:800 40px -apple-system,BlinkMacSystemFont,'SF Pro Display','PingFang SC','Microsoft YaHei','Segoe UI',sans-serif;opacity:0;animation:cyc 12.5s infinite;transform-box:fill-box}
+  .t{font:800 40px -apple-system,BlinkMacSystemFont,'SF Pro Display','PingFang SC','Microsoft YaHei','Segoe UI',sans-serif;fill:#fff}
+  .s{font:500 17px -apple-system,BlinkMacSystemFont,'SF Pro Display','PingFang SC','Microsoft YaHei','Segoe UI',sans-serif;fill:#8ea2bd}
+  .dot{animation:pulse 1.6s ease-in-out infinite}
+  @keyframes look{0%,18%{transform:translate(0,0)}24%,42%{transform:translate(-7px,1px)}48%,66%{transform:translate(7px,-2px)}72%,100%{transform:translate(0,0)}}
+  @keyframes blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.08)}}
+  @keyframes cyc{0%{opacity:0;transform:translateY(14px)}3%{opacity:1;transform:translateY(0)}17%{opacity:1;transform:translateY(0)}20%{opacity:0;transform:translateY(-14px)}100%{opacity:0}}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+</style>
+<g clip-path="url(#card)">
+  <rect width="820" height="200" fill="url(#bg)"/>
+  <rect width="820" height="200" fill="url(#grid)"/>
+  <rect width="820" height="200" fill="url(#g1)"/>
+  <rect width="820" height="200" fill="url(#g2)"/>
+</g>
+<rect x=".5" y=".5" width="819" height="199" rx="24" fill="none" stroke="#fff" stroke-opacity=".08"/>
+<!-- 脸 -->
+<rect x="40" y="38" width="160" height="124" rx="40" fill="#060a12" stroke="#2ee6f5" stroke-opacity=".75" stroke-width="3" filter="url(#glow)"/>
+<g class="look">
+  <g filter="url(#glow)">
+    <rect class="blink" x="78" y="70" width="32" height="56" rx="13" fill="#3ff0ff"/>
+    <rect class="blink" x="132" y="70" width="32" height="56" rx="13" fill="#3ff0ff"/>
+  </g>
+  <circle cx="90" cy="82" r="4" fill="#fff" opacity=".9"/>
+  <circle cx="144" cy="82" r="4" fill="#fff" opacity=".9"/>
+</g>
+<!-- 文案 -->
+<text class="t" x="238" y="96">盯着</text>
+<text class="nm" x="334" y="96" fill="#FF8A3D" style="animation-delay:0.00s">Claude Code</text><text class="nm" x="334" y="96" fill="#2EE6C9" style="animation-delay:2.50s">Codex</text><text class="nm" x="334" y="96" fill="#8B7CFF" style="animation-delay:5.00s">Antigravity</text><text class="nm" x="334" y="96" fill="#E8E8E8" style="animation-delay:7.50s">Grok</text><text class="nm" x="334" y="96" fill="#4C8DFF" style="animation-delay:10.00s">Cursor</text>
+<text class="s" x="240" y="136">把闲置手机变成 AI 编程助手的桌宠</text>
+<circle class="dot" cx="246" cy="168" r="5" fill="#34d399"/>
+<text x="260" y="173" style="font:600 14px -apple-system,BlinkMacSystemFont,'SF Pro Display','PingFang SC','Microsoft YaHei','Segoe UI',sans-serif;fill:#5f7491;letter-spacing:.5px">iPhone · Apple Watch · Android · macOS · Windows</text>
+</svg>

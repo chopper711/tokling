@@ -19,12 +19,29 @@ case "${1:-}" in
   code)
     MSG=${2:-"更新"}
     [[ -z "$(git status --porcelain)" ]] || { echo "✗ 工作区有没提交的改动，先提交" >&2; exit 1; }
+    # 快照会把公开仓库整个换成当前代码：当前分支缺了本地 main 上的提交，那些改动就会从公开仓库里消失
+    # （2026-12-06 从功能分支发布，main 上的 README 截图就这样丢了）
+    BEHIND=$(git rev-list --count HEAD..main 2>/dev/null || echo 0)
+    if [[ "$BEHIND" != 0 ]]; then
+      echo "✗ 当前分支缺本地 main 上的 $BEHIND 个提交，发布会把它们从公开仓库里抹掉：" >&2
+      git log --format='    %h %s' HEAD..main | cut -c1-100 >&2
+      echo "  先把 main 合进来（git merge main），确实不要这些改动时用 PUBLISH_IGNORE_MAIN=1 跳过" >&2
+      [[ "${PUBLISH_IGNORE_MAIN:-}" == 1 ]] || exit 1
+    fi
     git fetch -q "$REMOTE" +main:refs/remotes/public/main 2>/dev/null || true  # 加 + 号：本机旧记录和远端分叉时也要更新，否则会误判成第一次发布而强推覆盖
     PARENT=()
     # 公开 main 是我们之前发布的快照就接在后面；否则（第一次）从头开始
     if git rev-parse -q --verify refs/remotes/public/main >/dev/null && git cat-file -e "refs/remotes/public/main:helper/package.json" 2>/dev/null; then
       PARENT=(-p refs/remotes/public/main)
       FORCE=""
+      # 这次会从公开仓库删掉的文件先列出来，确认后再发
+      GONE=$(git diff --name-only --diff-filter=D refs/remotes/public/main HEAD)
+      if [[ -n "$GONE" ]]; then
+        echo "⚠ 这次发布会从公开仓库删掉 $(echo "$GONE" | wc -l | tr -d ' ') 个文件：" >&2
+        echo "$GONE" | head -30 | sed 's/^/    /' >&2
+        read -r -p "  确定要删？输入 y 继续：" OK
+        [[ "$OK" == y ]] || { echo "✗ 已取消" >&2; exit 1; }
+      fi
     else
       FORCE="--force"
     fi
